@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Saree Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet"/>
+<style>
+/*
+VOICE  calm, dense, Airtable-like work tool; staff screens big and obvious
+IDEA   an atelier production ledger: teal workbench + warm paper stat cards
+PICTURE the working grid / staff cards themselves, with real photos
+COLOUR teal primary, warm off-white ground, rust for overdue, amber for today
+TYPE   Inter for UI, Fraunces for page titles only
+*/
+:root{
+  --bg:#f7f6f2;--surface:#fff;--surface-2:#f4f3ef;--surface-3:#ecebe6;
+  --line:#e3e1da;--line-2:#d6d3ca;
+  --ink:#1a1b22;--ink-2:#3e4947;--ink-3:#6e7977;--ink-4:#9aa3a1;
+  --teal:#0f766e;--teal-d:#005c55;--teal-l:#b5ede7;--teal-xl:#e6f6f4;
+  --rust:#a1542c;--rust-l:#ffdbcc;--red:#ba1a1a;--red-l:#ffdad6;
+  --amber:#8a5a00;--amber-l:#fdecc2;--green:#1d6b3a;--green-l:#d5f0dc;
+  --r:6px;--rl:10px;--rf:999px;
+  --font:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --display:'Fraunces',Georgia,serif;
+  --shadow:0 1px 2px rgba(20,20,10,.06);--shadow-2:0 8px 28px rgba(20,20,10,.14);
+  --side:232px;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--font);-webkit-font-smoothing:antialiased;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+input,select,textarea{border:1px solid var(--line-2);border-radius:var(--r);background:#fff;padding:7px 10px;min-height:36px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--teal);outline-offset:-1px;border-color:var(--teal)}
+button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.hidden{display:none!important}
+.muted{color:var(--ink-3)}
+.mono{font-variant-numeric:tabular-nums}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 14px;border-radius:var(--r);border:1px solid var(--line-2);background:#fff;font-weight:500;white-space:nowrap}
+.btn:hover{background:var(--surface-2)}
+.btn-primary{background:var(--teal);border-color:var(--teal);color:#fff}
+.btn-primary:hover{background:var(--teal-d)}
+.btn-ghost{border-color:transparent;background:transparent}
+.btn-lg{height:48px;padding:0 20px;font-size:16px;border-radius:var(--rl)}
+.btn-danger{color:var(--red)}
+.icon-btn{width:32px;height:32px;border-radius:var(--r);display:inline-flex;align-items:center;justify-content:center;color:var(--ink-3)}
+.icon-btn:hover{background:var(--surface-3);color:var(--ink)}
+svg.i{width:16px;height:16px;flex:none}
+
+/* pills */
+.pill{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 9px;border-radius:var(--rf);font-size:12px;font-weight:600;white-space:nowrap;background:var(--surface-3);color:var(--ink-2)}
+.pill .dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+.st-onme{background:var(--rust-l);color:#76330d}
+.st-onvendor{background:var(--teal-l);color:#144f4b}
+.st-done{background:var(--green-l);color:var(--green)}
+.st-hold{background:var(--red-l);color:#93000a}
+.st-notstarted{background:var(--surface-3);color:var(--ink-3)}
+.sg-designing{background:var(--surface-3);color:var(--ink-2)}
+.sg-cad{background:#e6e3f3;color:#41386b}
+.sg-sampling{background:var(--amber-l);color:var(--amber)}
+.sg-approved{background:#efe2f7;color:#5b2e86}
+.sg-production{background:var(--teal);color:#fff}
+.sg-done{background:var(--green-l);color:var(--green)}
+.sg-hold{background:var(--red-l);color:#93000a}
+.comp-badge{background:#e3e7f8;color:#2f3a7a}
+.urg-overdue{background:var(--red-l);color:#93000a}
+.urg-today{background:var(--amber-l);color:var(--amber)}
+.urg-vendor{background:var(--teal-l);color:#144f4b}
+.urg-nodate{background:var(--surface-3);color:var(--ink-3)}
+
+/* ── AUTH ── */
+.auth{min-height:100%;display:flex;align-items:center;justify-content:center;padding:24px}
+.auth-card{width:100%;max-width:440px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:28px;box-shadow:var(--shadow)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px}
+.brand-mark{width:30px;height:30px;border-radius:8px;background:var(--teal);color:#fff;display:flex;align-items:center;justify-content:center}
+.auth h1{font-family:var(--display);font-weight:600;font-size:30px;line-height:1.1;margin:22px 0 6px}
+.auth p{margin:0 0 18px;color:var(--ink-3)}
+.name-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.name-btn{display:flex;align-items:center;gap:10px;padding:14px;border:1px solid var(--line-2);border-radius:var(--rl);background:#fff;text-align:left;font-weight:600;font-size:15px;min-height:56px}
+.name-btn:hover{border-color:var(--teal);background:var(--teal-xl)}
+.avatar{width:32px;height:32px;border-radius:50%;background:var(--teal-l);color:var(--teal-d);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex:none}
+.pin-dots{display:flex;gap:12px;justify-content:center;margin:18px 0}
+.pin-dots span{width:14px;height:14px;border-radius:50%;border:2px solid var(--line-2)}
+.pin-dots span.on{background:var(--teal);border-color:var(--teal)}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.key{height:58px;border-radius:var(--rl);background:var(--surface-2);font-size:22px;font-weight:600}
+.key:hover{background:var(--surface-3)}
+.auth-err{color:var(--red);font-weight:600;min-height:20px;text-align:center;margin-top:10px}
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:14px}
+.field label{font-size:13px;font-weight:600;color:var(--ink-2)}
+.field input,.field select{min-height:44px;font-size:16px}
+
+/* ── SHELL ── */
+.shell{display:flex;min-height:100%}
+.side{position:fixed;inset:0 auto 0 0;width:var(--side);background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;z-index:60;overflow-y:auto}
+.side-top{height:52px;padding:0 14px;display:flex;align-items:center;border-bottom:1px solid var(--line)}
+.side-sec{padding:10px}
+.mode-toggle{display:flex;background:var(--surface-3);border-radius:var(--r);padding:3px}
+.mode-toggle button{flex:1;height:28px;border-radius:5px;font-size:12px;font-weight:600;color:var(--ink-3)}
+.mode-toggle button.on{background:#fff;color:var(--ink);box-shadow:var(--shadow)}
+.nav-label{font-size:11px;font-weight:600;color:var(--ink-4);text-transform:uppercase;letter-spacing:.06em;padding:10px 8px 4px;display:flex;justify-content:space-between;align-items:center}
+.nav-item{display:flex;align-items:center;gap:8px;width:100%;height:32px;padding:0 8px;border-radius:var(--r);color:var(--ink-2);font-size:13.5px;text-align:left}
+.nav-item:hover{background:var(--surface-2);color:var(--ink)}
+.nav-item.on{background:var(--teal-xl);color:var(--teal-d);font-weight:600}
+.nav-item .count{margin-left:auto;font-size:11px;font-weight:600;background:var(--surface-3);color:var(--ink-3);padding:1px 7px;border-radius:var(--rf)}
+.nav-item.on .count{background:var(--teal-l);color:var(--teal-d)}
+.nav-item .x{margin-left:auto;color:var(--ink-4);width:20px;height:20px;border-radius:4px;display:none;align-items:center;justify-content:center}
+.nav-item:hover .x{display:inline-flex}
+.side-foot{margin-top:auto;padding:12px;border-top:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.side-foot .who{flex:1;line-height:1.2}
+.side-foot .who b{display:block;font-size:13px}
+.side-foot .who span{font-size:11px;color:var(--ink-3)}
+.view-input{display:flex;gap:6px;padding:4px 8px}
+.view-input input{min-height:30px;padding:4px 8px;font-size:13px;flex:1}
+
+.main{flex:1;margin-left:var(--side);min-height:100vh;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:40;height:52px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:0 18px}
+.topbar .crumb{font-size:13px;color:var(--ink-3);display:flex;gap:6px;align-items:center;white-space:nowrap}
+.topbar .crumb b{color:var(--teal-d);font-weight:600}
+.search{position:relative;margin-left:auto;width:min(300px,40vw)}
+.search input{width:100%;padding-left:30px;min-height:34px}
+.search svg{position:absolute;left:9px;top:9px;color:var(--ink-4)}
+.burger{display:none}
+
+.page{padding:20px 22px 40px;flex:1}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.page-head h1{font-family:var(--display);font-weight:600;font-size:clamp(26px,3vw,34px);line-height:1.05;margin:0;text-wrap:balance}
+.page-head .sub{color:var(--ink-3);margin-top:6px}
+
+/* stat cards (from gold board) */
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:var(--rl);padding:14px 16px;text-align:left;display:flex;flex-direction:column;gap:2px;box-shadow:var(--shadow)}
+.stat:hover{border-color:var(--line-2)}
+.stat.on{border-color:var(--teal);box-shadow:0 0 0 1px var(--teal)}
+.stat .k{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3)}
+.stat .v{font-family:var(--display);font-size:34px;font-weight:600;line-height:1.1}
+.stat .d{font-size:12px;color:var(--ink-3)}
+.stat.red .v{color:var(--red)} .stat.amber .v{color:var(--amber)} .stat.rust .v{color:var(--rust)} .stat.teal .v{color:var(--teal)}
+
+/* toolbar + chips */
+.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.chip{flex:none;height:30px;padding:0 12px;border-radius:var(--rf);border:1px solid var(--line-2);background:#fff;font-size:13px;font-weight:500;color:var(--ink-2);display:inline-flex;align-items:center;gap:6px}
+.chip:hover{border-color:var(--ink-4)}
+.chip.on{background:var(--teal);border-color:var(--teal);color:#fff}
+.tb-sep{width:1px;height:20px;background:var(--line)}
+.tb-select{height:30px;min-height:30px;padding:0 8px;font-size:13px;border-radius:var(--r)}
+.tb-count{margin-left:auto;font-size:12px;color:var(--ink-3)}
+.seg{display:inline-flex;background:var(--surface-3);border-radius:var(--r);padding:2px}
+.seg button{height:26px;padding:0 10px;border-radius:5px;font-size:12px;font-weight:600;color:var(--ink-3)}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:var(--shadow)}
+
+/* ── GRID ── */
+.grid-wrap{background:#fff;border:1px solid var(--line);border-radius:var(--rl);overflow:hidden;box-shadow:var(--shadow)}
+.grid-scroll{overflow:auto;max-height:calc(100vh - 230px)}
+table.sheet{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%;font-size:13px}
+.sheet th{position:sticky;top:0;z-index:3;background:var(--surface-2);height:34px;padding:0 10px;text-align:left;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-3);border-bottom:1px solid var(--line);white-space:nowrap}
+.sheet td{height:44px;padding:0 10px;border-bottom:1px solid #efeee9;white-space:nowrap;background:#fff;vertical-align:middle}
+.sheet.comfy td{height:64px}
+.sheet tr:hover td{background:#fafaf7}
+.sheet td.edit{cursor:pointer}
+.sheet td.edit:hover{box-shadow:inset 0 0 0 1px var(--line-2)}
+.sheet td.active{box-shadow:inset 0 0 0 2px var(--teal)}
+.sheet .fz{position:sticky;z-index:2}
+.sheet th.fz{z-index:4}
+.sheet .fz1{left:0;width:44px;min-width:44px;text-align:center;color:var(--ink-4);font-size:11px}
+.sheet .fz2{left:44px;width:56px;min-width:56px;padding:0 6px}
+.sheet .fz3{left:100px;min-width:220px;max-width:260px;box-shadow:2px 0 4px rgba(0,0,0,.04)}
+.thumb{width:40px;height:40px;border-radius:5px;object-fit:cover;background:var(--surface-3);display:block}
+.sheet.comfy .thumb{width:52px;height:52px}
+.thumb-ph{width:40px;height:40px;border-radius:5px;background:var(--surface-3);display:flex;align-items:center;justify-content:center;color:var(--ink-4)}
+.name-link{font-weight:600;color:var(--ink);text-align:left;overflow:hidden;text-overflow:ellipsis;max-width:230px;display:block}
+.name-link:hover{color:var(--teal-d);text-decoration:underline}
+.sub-line{font-size:11px;color:var(--ink-4)}
+.dash{color:var(--ink-4)}
+.na{color:#d0d0c8}
+.vendor{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:5px;font-size:12.5px;font-weight:500;max-width:190px}
+.vendor span.n{overflow:hidden;text-overflow:ellipsis}
+.vendor .dot{width:7px;height:7px;border-radius:50%;flex:none}
+.grid-foot{height:36px;display:flex;align-items:center;gap:14px;padding:0 14px;background:var(--surface-2);border-top:1px solid var(--line);font-size:12px;color:var(--ink-3)}
+.save-dot{display:inline-flex;align-items:center;gap:6px;margin-left:auto}
+.save-dot i{width:7px;height:7px;border-radius:50%;background:var(--teal)}
+.save-dot.saving i{background:var(--amber)} .save-dot.err i{background:var(--red)}
+.cell-input{width:100%;min-height:30px;padding:4px 8px;font-size:13px}
+
+/* ── KANBAN ── */
+.kanban{display:flex;gap:14px;overflow-x:auto;padding-bottom:12px;align-items:flex-start}
+.kcol{flex:0 0 290px;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--rl);display:flex;flex-direction:column;max-height:calc(100vh - 200px)}
+.kcol-h{display:flex;align-items:center;gap:8px;padding:12px 12px 8px;font-weight:700}
+.kcol-h .dot{width:9px;height:9px;border-radius:50%}
+.kcol-h .c{margin-left:auto;font-size:12px;background:#fff;border:1px solid var(--line);padding:0 8px;border-radius:var(--rf);color:var(--ink-3)}
+.kcards{overflow-y:auto;padding:4px 10px 12px;display:flex;flex-direction:column;gap:10px}
+.kcard{background:#fff;border:1px solid var(--line);border-radius:var(--rl);overflow:hidden;text-align:left;display:flex;flex-direction:column;box-shadow:var(--shadow);transition:box-shadow .15s,transform .15s}
+.kcard:hover{box-shadow:0 4px 14px rgba(0,0,0,.1);transform:translateY(-1px)}
+.kcard .ph{height:170px;background:var(--surface-3);display:flex;align-items:center;justify-content:center;color:var(--ink-4);overflow:hidden}
+.kcard .ph img{width:100%;height:100%;object-fit:contain;display:block}
+.kcard .b{padding:10px 12px 12px}
+.kcard .t{font-weight:700;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kcard .s{font-size:12.5px;color:var(--ink-3);margin:2px 0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pills{display:flex;flex-wrap:wrap;gap:5px}
+
+/* ── TODAY TABLE ── */
+.tabs{display:flex;gap:4px;background:#fff;border:1px solid var(--line);border-radius:var(--rl);padding:4px;margin-bottom:12px;overflow-x:auto}
+.tab{flex:none;height:32px;padding:0 12px;border-radius:var(--r);font-size:13px;font-weight:600;color:var(--ink-3);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.tab .c{font-size:11px;background:var(--surface-3);padding:0 7px;border-radius:var(--rf)}
+.tab.on{background:var(--teal-xl);color:var(--teal-d)}
+.task-sec{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);padding:14px 4px 6px;display:flex;gap:8px;align-items:center}
+.trow{display:grid;grid-template-columns:minmax(220px,2fr) 120px minmax(140px,1.2fr) auto 150px 110px;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:var(--rl);padding:8px 12px;margin-bottom:6px}
+.trow .who{display:flex;align-items:center;gap:10px;min-width:0}
+.trow .who .thumb{width:44px;height:44px}
+.trow .due{font-size:12px;font-weight:600}
+.due.overdue{color:var(--red)} .due.today{color:var(--amber)} .due.later{color:var(--ink-3)} .due.none{color:var(--ink-4)}
+.sbtns{display:inline-flex;border:1px solid var(--line-2);border-radius:var(--r);overflow:hidden}
+.sbtns button{height:30px;padding:0 10px;font-size:12px;font-weight:600;color:var(--ink-3);border-right:1px solid var(--line-2)}
+.sbtns button:last-child{border-right:0}
+.sbtns button:hover{background:var(--surface-2)}
+.sbtns button.on.onme{background:var(--rust-l);color:#76330d}
+.sbtns button.on.onvendor{background:var(--teal-l);color:#144f4b}
+.sbtns button.on.done{background:var(--green-l);color:var(--green)}
+.sbtns button.on.hold{background:var(--red-l);color:#93000a}
+.date-in{min-height:32px;padding:4px 8px;font-size:13px;width:100%}
+.date-in.need{border-color:#e0a83a;background:#fff8e6}
+.empty{padding:48px 20px;text-align:center;color:var(--ink-3);background:#fff;border:1px dashed var(--line-2);border-radius:var(--rl)}
+
+/* ── RECORD PANEL ── */
+.veil{position:fixed;inset:0;background:rgba(20,20,10,.32);z-index:80;opacity:0;pointer-events:none;transition:opacity .2s}
+.veil.open{opacity:1;pointer-events:auto}
+.rpanel{position:fixed;top:0;right:0;bottom:0;width:min(1080px,100vw);background:var(--bg);z-index:81;display:flex;flex-direction:column;transform:translateX(100%);transition:transform .22s cubic-bezier(.4,0,.2,1);box-shadow:var(--shadow-2)}
+.rpanel.open{transform:none}
+.rp-head{display:flex;align-items:center;gap:10px;padding:12px 18px;background:#fff;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.rp-name{flex:1;min-width:200px;font-family:var(--display);font-size:24px;font-weight:600;border:1px solid transparent;background:transparent;padding:4px 8px;border-radius:var(--r)}
+.rp-name:hover{border-color:var(--line)}
+.rp-body{flex:1;overflow-y:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px;padding:18px}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--rl);box-shadow:var(--shadow)}
+.card-h{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3)}
+.attr{display:grid;grid-template-columns:130px minmax(0,1fr);gap:10px;align-items:center;padding:7px 16px;border-bottom:1px solid #f1f0eb}
+.attr:last-child{border-bottom:0}
+.attr>label{font-size:13px;color:var(--ink-3);font-weight:500}
+.attr input,.attr select,.attr textarea{width:100%;border-color:transparent;background:transparent;min-height:34px}
+.attr input:hover,.attr select:hover,.attr textarea:hover{border-color:var(--line-2);background:#fff}
+.attr textarea{min-height:90px;resize:vertical}
+.attr.top{align-items:start}
+.attr.top>label{padding-top:8px}
+.stage-chips{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0}
+.stage-chip{height:28px;padding:0 11px;border-radius:var(--rf);border:1px solid var(--line-2);font-size:12.5px;font-weight:600;color:var(--ink-3)}
+.stage-chip:not(.on){background:#fff}
+.stage-chip.on{border-color:transparent}
+.photo{position:relative;height:300px;background:var(--surface-3);border-radius:var(--rl) var(--rl) 0 0;overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--ink-4);width:100%}
+.photo img{width:100%;height:100%;object-fit:contain;display:block}
+.photo .ov{position:absolute;inset:0;background:rgba(0,0,0,.45);color:#fff;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;opacity:0;transition:opacity .15s}
+.photo:hover .ov{opacity:1}
+.comp{padding:12px 16px;border-bottom:1px solid #f1f0eb;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px}
+.comp:last-child{border-bottom:0}
+.comp-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.comp-name{font-weight:700;font-size:15px}
+.round{display:inline-flex;align-items:center;border:1px solid var(--line-2);border-radius:var(--rf);height:24px;font-size:12px;font-weight:600;color:var(--ink-2)}
+.round button{width:22px;height:22px;border-radius:50%;color:var(--ink-3)}
+.round button:hover{background:var(--surface-3)}
+.comp-row2{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:8px}
+.comp-row2 .note{grid-column:1/-1}
+.vbtn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:1px dashed var(--line-2);border-radius:var(--r);font-size:13px;color:var(--ink-3);max-width:100%;overflow:hidden}
+.vbtn.set{border-style:solid;border-color:transparent;color:var(--ink);font-weight:600}
+.note{min-height:32px;font-size:13px;padding:5px 9px;border-color:transparent;background:var(--surface-2)}
+.note:hover{border-color:var(--line-2)}
+
+/* ── POPOVER / MODAL / TOAST ── */
+.pop{position:fixed;z-index:200;background:#fff;border:1px solid var(--line-2);border-radius:var(--rl);box-shadow:var(--shadow-2);width:250px;max-height:340px;display:flex;flex-direction:column;overflow:hidden}
+.pop-search{border:0;border-bottom:1px solid var(--line);border-radius:0;min-height:38px}
+.pop-search:focus{outline:none}
+.pop-list{overflow-y:auto;padding:4px}
+.pop-item{display:flex;align-items:center;gap:8px;width:100%;padding:8px 10px;border-radius:var(--r);text-align:left;font-size:13.5px}
+.pop-item:hover{background:var(--surface-2)}
+.pop-item.on{background:var(--teal-xl);color:var(--teal-d);font-weight:600}
+.pop-item .dot{width:8px;height:8px;border-radius:50%;flex:none}
+.pop-add{display:flex;gap:6px;padding:8px;border-top:1px solid var(--line)}
+.pop-add input{flex:1;min-height:32px;padding:4px 8px;font-size:13px}
+.pop-hint{padding:8px 10px;font-size:12px;color:var(--ink-4)}
+.modal-veil{position:fixed;inset:0;background:rgba(20,20,10,.45);z-index:150;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal{background:#fff;border-radius:16px;box-shadow:var(--shadow-2);width:100%;max-width:520px;max-height:88vh;display:flex;flex-direction:column;overflow:hidden}
+.modal-h{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--line)}
+.modal-h h2{font-family:var(--display);font-size:22px;font-weight:600;margin:0}
+.modal-b{padding:18px 20px;overflow-y:auto}
+.modal-f{display:flex;justify-content:flex-end;gap:8px;padding:14px 20px;border-top:1px solid var(--line)}
+.confirm{max-width:420px;padding:24px;text-align:left}
+.confirm h3{margin:0 0 6px;font-size:19px}
+.confirm p{margin:0 0 20px;color:var(--ink-2)}
+.drop{border:2px dashed var(--line-2);border-radius:var(--rl);padding:18px;text-align:center;cursor:pointer;background:var(--surface-2);margin-bottom:14px;display:block}
+.drop:hover,.drop.over{border-color:var(--teal);background:var(--teal-xl)}
+.drop img{max-height:160px;max-width:100%;border-radius:8px;display:block;margin:0 auto 6px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.req::after{content:' *';color:var(--red)}
+.list-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #f1f0eb}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:10px 18px;border-radius:var(--rf);font-weight:500;opacity:0;transition:all .2s;z-index:300;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%)}
+
+/* ── STAFF TASKS ── */
+.staff-bar{position:sticky;top:0;z-index:40;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:10px 18px;flex-wrap:wrap}
+.staff-bar h1{font-family:var(--display);font-size:26px;font-weight:600;margin:0}
+.staff-bar .cnt{background:var(--teal-l);color:var(--teal-d);font-weight:700;font-size:13px;padding:3px 11px;border-radius:var(--rf)}
+.staff-bar .right{margin-left:auto;display:flex;align-items:center;gap:10px;color:var(--ink-3);font-size:13px}
+.staff-page{padding:16px 18px 60px;max-width:1200px}
+.s-sec{display:flex;align-items:center;gap:10px;margin:22px 0 10px}
+.s-sec h2{font-size:21px;font-weight:700;margin:0}
+.s-sec .bul{width:10px;height:10px;border-radius:50%}
+.s-sec .n{font-size:13px;font-weight:700;padding:2px 10px;border-radius:var(--rf)}
+.s-sec .hint{margin-left:auto;font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-4)}
+.scard{display:grid;grid-template-columns:240px minmax(0,1fr);background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:12px;box-shadow:var(--shadow);transition:opacity .3s,transform .3s}
+.scard.gone{opacity:0;transform:translateX(30px)}
+.scard .ph{position:relative;background:var(--surface-3);min-height:230px;display:flex;align-items:center;justify-content:center;color:var(--ink-4)}
+.scard .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.scard .c{padding:18px 20px;display:flex;flex-direction:column;gap:12px}
+.scard .row1{display:flex;align-items:flex-start;gap:10px}
+.scard h3{font-size:22px;font-weight:800;margin:0;line-height:1.2;flex:1}
+.scard .tags{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.scard .tags .pill{height:30px;font-size:14px;padding:0 12px;border-radius:8px}
+.scard .lbl{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);margin-bottom:6px;display:flex;justify-content:space-between}
+.scard .lbl .warn{color:var(--rust);text-transform:none;letter-spacing:0;font-size:13px}
+.scard .acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.1fr);gap:12px;align-items:end}
+.sbig{height:52px;border-radius:var(--rl);font-size:16px;font-weight:700;border:2px solid var(--line-2);background:#fff;color:var(--ink-2);display:flex;align-items:center;justify-content:center;gap:8px;width:100%}
+.sbig.vendor.on{background:var(--teal-l);border-color:var(--teal);color:#144f4b}
+.sbig.done:hover{border-color:var(--green);color:var(--green)}
+.sdate{height:52px;font-size:17px;border-width:2px;width:100%}
+.sdate.need{border-color:#e0a83a;background:#fff8e6}
+.sfoot{font-size:13px;color:var(--ink-3);display:flex;align-items:center;gap:6px}
+.sfoot i{width:8px;height:8px;border-radius:50%;background:var(--teal)}
+.sfoot.need i{background:var(--rust)}
+
+/* ── RESPONSIVE ── */
+@media(max-width:1100px){
+  .rp-body{grid-template-columns:1fr}
+  .trow{grid-template-columns:minmax(0,1fr) auto;row-gap:8px}
+  .trow .who{grid-column:1/-1}
+}
+@media(max-width:900px){
+  .side{transform:translateX(-100%);transition:transform .2s;box-shadow:var(--shadow-2)}
+  .side.open{transform:none}
+  .main{margin-left:0}
+  .burger{display:inline-flex}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .scard .acts{grid-template-columns:1fr 1fr}
+  .scard .acts .dwrap{grid-column:1/-1}
+}
+@media(max-width:600px){
+  .page{padding:14px 12px 40px}
+  .topbar{padding:0 10px}
+  .topbar .crumb{display:none}
+  .search{width:100%}
+  .scard{grid-template-columns:1fr}
+  .scard .ph{min-height:260px}
+  .scard h3{font-size:20px}
+  .staff-page{padding:10px 10px 60px}
+  .attr{grid-template-columns:1fr;gap:2px}
+  .two{grid-template-columns:1fr}
+  .comp-row2{grid-template-columns:1fr}
+  .kcol{flex-basis:82vw}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+</style>
+</head>
+<body>
+
+<!-- AUTH -->
+<div id="auth" class="auth hidden"><div class="auth-card" id="auth-card"></div></div>
+
+<!-- OWNER APP -->
+<div id="owner" class="shell hidden">
+  <aside class="side" id="side">
+    <div class="side-top"><div class="brand"><div class="brand-mark"><svg class="i" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C12 3 7 7 7 13a5 5 0 0 0 10 0c0-6-5-10-5-10Z"/></svg></div>Saree Tracker</div></div>
+    <div class="side-sec">
+      <div class="mode-toggle"><button class="on" data-act="mode" data-v="owner">Owner</button><button data-act="mode" data-v="staff">Staff tasks</button></div>
+    </div>
+    <div class="side-sec" style="padding-top:0"><button class="btn btn-primary" style="width:100%" data-act="new-design">+ New design</button></div>
+    <nav class="side-sec" id="nav" style="padding-top:0"></nav>
+    <div class="side-foot" id="side-foot"></div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn burger" data-act="burger" aria-label="Menu"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      <div class="crumb"><b>Saree Production</b><span>›</span><span id="crumb">Today</span></div>
+      <label class="search"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="search" type="search" placeholder="Search designs, vendors, fabric…" autocomplete="off"/></label>
+      <button class="icon-btn" data-act="refresh" title="Reload from database" aria-label="Reload"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
+    </header>
+    <main class="page" id="page"></main>
+  </div>
+</div>
+
+<!-- STAFF APP -->
+<div id="staff" class="hidden">
+  <div class="staff-bar" id="staff-bar"></div>
+  <div class="staff-page" id="staff-page"></div>
+</div>
+
+<!-- RECORD PANEL -->
+<div class="veil" id="veil" data-act="close-panel"></div>
+<section class="rpanel" id="rpanel" aria-label="Design record"></section>
+
+<input type="file" id="file-in" accept="image/*" class="hidden"/>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+// ── CONFIG ───────────────────────────────────────────────────────────────────
+const SB_URL='https://dwibbzunmhhnwxcwhexe.supabase.co';
+const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR3aWJienVubWhobnd4Y3doZXhlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM3NDk1MTQsImV4cCI6MjA4OTMyNTUxNH0.ZJctkMluI4vTyvPzChGN0fl9HN_uxaN2Ezp69_QWVo8';
+
+const COMPS=[
+  {k:'mainsaree',l:'Saree'},{k:'blouse',l:'Blouse'},{k:'embroidery',l:'Embroidery'},
+  {k:'jhalar',l:'Jhalar'},{k:'border',l:'Border'},{k:'blouseembroidery',l:'Blouse Embroidery',s:'Blouse Emb.'},
+  {k:'printing',l:'Printing'},{k:'dupatta',l:'Dupatta',suit:true}];
+const CL=Object.fromEntries(COMPS.map(c=>[c.k,c.l]));
+const STATUS={onme:'On Me',onvendor:'With Vendor',done:'Done',hold:'Hold',notstarted:'Not started'};
+const STDOT={onme:'#c2410c',onvendor:'#0f766e',done:'#1d6b3a',hold:'#ba1a1a',notstarted:'#9aa3a1'};
+const STAGES=['Designing','CAD Stage','Sampling','Design Approved','Production','Done','Hold'];
+const SGC={'Designing':'sg-designing','CAD Stage':'sg-cad','Sampling':'sg-sampling','Design Approved':'sg-approved','Production':'sg-production','Done':'sg-done','Hold':'sg-hold'};
+const TYPES=['Top Dyed Weaving','Print','Weave','Embroidered','Other'];
+const SOURCES=['Pure Reference','Modified from Pure','In-house'];
+const LEGACY={blouse:'blouse_manufacturer',embroidery:'embroidery',jhalar:'jhalar',border:'lace_border',blouseembroidery:'blouse_embroidery',printing:'printing'};
+const PAL=[['#dbeafe','#1e40af'],['#dcfce7','#166534'],['#fef3c7','#854d0e'],['#f3e8ff','#6b21a8'],['#fee2e2','#991b1b'],['#ffedd5','#9a3412'],['#ccfbf1','#0f766e'],['#fce7f3','#9d174d'],['#e0e7ff','#3730a3'],['#e7e5e4','#44403c']];
+
+const S={session:null,me:null,designs:[],mfrs:[],mode:'owner',view:'today',filter:'all',
+  search:'',product:'all',hideDone:true,group:'vendor',sort:'name',todayTab:'all',comfy:false,
+  openId:null,views:[],addingView:false,nd:null,fileTarget:null,mcat:'mainsaree'};
+
+// ── HELPERS ──────────────────────────────────────────────────────────────────
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const dayDiff=(a,b)=>Math.round((new Date(a+'T00:00:00')-new Date(b+'T00:00:00'))/86400000);
+const fmtD=s=>s?new Date(s+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):'';
+const plural=(n,w)=>n+' '+w+(n===1?'':'s');
+const initials=n=>String(n||'?').trim().split(/\s+/).map(p=>p[0]).slice(0,2).join('').toUpperCase();
+function vcol(n){let h=0;for(const ch of String(n))h=(h*31+ch.charCodeAt(0))|0;return PAL[Math.abs(h)%PAL.length]}
+function vendorTag(n,st){if(!n)return '<span class="dash">—</span>';const [bg,fg]=vcol(n);return `<span class="vendor" style="background:${bg};color:${fg}">${st?`<span class="dot" style="background:${STDOT[st]||'#bbb'}"></span>`:''}<span class="n">${esc(n)}</span></span>`}
+function stPill(st){return st?`<span class="pill st-${st}">${esc(STATUS[st]||st)}</span>`:'<span class="dash">—</span>'}
+function stagePill(s){return `<span class="pill ${SGC[s]||''}">${esc(s)}</span>`}
+const IMG_PH='<svg class="i" style="width:22px;height:22px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>';
+function thumb(d){return d.image_url?`<img class="thumb" src="${esc(d.image_url)}" alt="" loading="lazy"/>`:`<div class="thumb-ph">${IMG_PH}</div>`}
+let toastT;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2600)}
+function lsGet(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+function lsSet(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+
+// ── API + AUTH ───────────────────────────────────────────────────────────────
+function setSession(j){S.session={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600),user_id:j.user&&j.user.id};lsSet('st_session',S.session)}
+function jwtSub(t){try{return JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).sub}catch(e){return null}}
+async function refreshSession(){
+  if(!S.session||!S.session.refresh_token)return false;
+  try{const r=await fetch(SB_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:S.session.refresh_token})});
+    if(!r.ok)return false;setSession(await r.json());return true}catch(e){return false}
+}
+async function api(path,opts={},retried){
+  if(S.session&&!retried&&Date.now()/1000>S.session.expires_at-60)await refreshSession();
+  const h={apikey:SB_KEY,'Content-Type':'application/json',...(opts.headers||{})};
+  h.Authorization='Bearer '+(S.session?S.session.access_token:SB_KEY);
+  const r=await fetch(SB_URL+path,{...opts,headers:h});
+  if(r.status===401&&S.session&&!retried){if(await refreshSession())return api(path,opts,true);signOut('Please sign in again.');throw new Error('Signed out')}
+  if(!r.ok){let m='Error '+r.status;try{const j=await r.json();m=j.message||j.msg||j.error_description||j.error||m}catch(e){}throw new Error(m)}
+  if(r.status===204)return null;const t=await r.text();return t?JSON.parse(t):null;
+}
+const rest=(t,q,o)=>api('/rest/v1/'+t+(q?'?'+q:''),o||{});
+const rpc=(fn,args)=>api('/rest/v1/rpc/'+fn,{method:'POST',body:JSON.stringify(args||{})});
+
+async function doLogin(uid,pin){
+  const email=await rpc('resolve_staff_login',{p_user_id:uid});
+  if(!email)throw new Error('This login is switched off. Ask the owner.');
+  const r=await fetch(SB_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password:pin})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(r.status===400?'Wrong PIN. Try again.':(j.error_description||j.msg||'Sign-in failed ('+r.status+')'));
+  setSession(j);
+}
+async function signOut(msg){
+  const s=S.session;S.session=null;S.me=null;lsSet('st_session',null);
+  if(s)fetch(SB_URL+'/auth/v1/logout',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+s.access_token}}).catch(()=>{});
+  closePanel();closeModal();showAuth(msg);
+}
+
+// ── DATA ─────────────────────────────────────────────────────────────────────
+async function loadData(){
+  const [sar,ws,mf]=await Promise.all([rest('sarees','select=*&order=name.asc'),rest('workstreams','select=*'),rest('manufacturers','select=*&order=name.asc')]);
+  const by={};(ws||[]).forEach(w=>{(by[w.saree_id]=by[w.saree_id]||{})[w.componenttype]=w});
+  S.designs=(sar||[]).map(s=>({...s,product:s.product||'Saree',stages:(s.stage||'').split(',').map(x=>x.trim()).filter(Boolean),ws:by[s.id]||{}}));
+  S.mfrs=mf||[];
+}
+const D=id=>S.designs.find(d=>d.id===id);
+const compsFor=d=>COMPS.filter(c=>!c.suit||d.product==='Suit');
+const vendorOf=(d,k)=>{const w=d.ws[k];return (w&&w.manufacturer)||(LEGACY[k]&&d[LEGACY[k]])||''};
+const statusOf=(d,k)=>{const w=d.ws[k];return w?w.status:''};
+const daysIn=d=>d.design_begin_date?dayDiff(todayStr(),d.design_begin_date):null;
+const isDone=d=>d.stages.includes('Done');
+function overall(st){if(st.includes('Done'))return'done';if(st.includes('Hold'))return'hold';if(st.includes('Production'))return'onvendor';return st.length?'onme':'notstarted'}
+
+// ── SAVING ───────────────────────────────────────────────────────────────────
+let pending=0,saveState='ok';
+function paintSave(){document.querySelectorAll('[data-save]').forEach(el=>{el.className='save-dot '+(saveState==='ok'?'':saveState);el.innerHTML='<i></i><span>'+(saveState==='saving'?'Saving…':saveState==='err'?'Save failed':'All changes saved')+'</span>'})}
+async function saving(p){pending++;saveState='saving';paintSave();
+  try{const r=await p;pending--;if(!pending){saveState='ok';paintSave()}return r}
+  catch(e){pending--;saveState='err';paintSave();toast('Could not save: '+e.message);throw e}}
+async function patchSaree(d,obj){Object.assign(d,obj);if('stage' in obj)d.stages=(obj.stage||'').split(',').filter(Boolean);
+  return saving(rest('sarees','id=eq.'+d.id,{method:'PATCH',body:JSON.stringify(obj),headers:{Prefer:'return=minimal'}}))}
+async function upsertWs(d,k,obj){
+  d.ws[k]={saree_id:d.id,componenttype:k,status:'notstarted',iteration_count:1,...(d.ws[k]||{}),...obj};
+  const body={saree_id:d.id,componenttype:k,...obj,updated_at:new Date().toISOString()};
+  const rows=await saving(rest('workstreams','on_conflict=saree_id,componenttype',{method:'POST',body:JSON.stringify(body),headers:{Prefer:'resolution=merge-duplicates,return=representation'}}));
+  const row=Array.isArray(rows)?rows[0]:rows;if(row)d.ws[k]={...d.ws[k],...row};return d.ws[k];
+}
+function setStatus(d,k,st){
+  const w=d.ws[k]||{};const o={status:st,next_action_by:st==='onvendor'?'vendor':st==='onme'?'me':null};
+  if(st==='done')o.completed_date=todayStr();else if(w.completed_date)o.completed_date=null;
+  if((st==='onme'||st==='onvendor')&&!w.started_date)o.started_date=todayStr();
+  return upsertWs(d,k,o);
+}
+async function uploadImage(file,name){
+  const ext=((file.name||'').split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';
+  const fn=(name||'design').replace(/[^a-z0-9]+/gi,'_').slice(0,40)+'_'+Date.now()+'.'+ext;
+  await api('/storage/v1/object/design-images/'+encodeURIComponent(fn),{method:'POST',body:file,headers:{'Content-Type':file.type||'image/jpeg','x-upsert':'true'}});
+  return SB_URL+'/storage/v1/object/public/design-images/'+encodeURIComponent(fn);
+}
+
+// ── AUTH SCREENS ─────────────────────────────────────────────────────────────
+const AUTH={staff:[],pick:null,pin:'',busy:false};
+const BRAND='<div class="brand"><div class="brand-mark"><svg class="i" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C12 3 7 7 7 13a5 5 0 0 0 10 0c0-6-5-10-5-10Z"/></svg></div>Saree Tracker</div>';
+async function showAuth(msg){
+  $('owner').classList.add('hidden');$('staff').classList.add('hidden');$('auth').classList.remove('hidden');
+  const c=$('auth-card');c.innerHTML=BRAND+'<p style="margin-top:20px">Loading…</p>';
+  try{
+    if(!(await rpc('owner_exists')))return renderSetup();
+    AUTH.staff=(await rpc('list_staff_names'))||[];renderNames(msg);
+  }catch(e){c.innerHTML=BRAND+`<h1>Can't reach the database</h1><p>${esc(e.message)}</p><button class="btn btn-primary btn-lg" data-act="auth-retry">Try again</button>`}
+}
+function renderSetup(err){
+  $('auth-card').innerHTML=BRAND+`<h1>Set up your owner login</h1><p>First time only. Afterwards everyone signs in by tapping their name and typing a PIN.</p>
+  <div class="field"><label for="su-name">Your name</label><input id="su-name" autocomplete="name"/></div>
+  <div class="two"><div class="field"><label for="su-pin">PIN (4–8 digits)</label><input id="su-pin" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"/></div>
+  <div class="field"><label for="su-pin2">Type PIN again</label><input id="su-pin2" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"/></div></div>
+  <button class="btn btn-primary btn-lg" style="width:100%" data-act="setup">Create owner login</button><div class="auth-err">${esc(err||'')}</div>`;
+}
+function renderNames(msg){
+  const c=$('auth-card');
+  c.innerHTML=BRAND+`<h1>Who's working?</h1><p>Tap your name.</p><div class="name-grid">${AUTH.staff.map(s=>
+    `<button class="name-btn" data-act="pick" data-id="${esc(s.user_id)}" data-name="${esc(s.name)}"><span class="avatar">${esc(initials(s.name))}</span>${esc(s.name)}</button>`).join('')}</div><div class="auth-err">${esc(msg||'')}</div>`;
+}
+function renderPin(err){
+  const n=Math.max(4,AUTH.pin.length);
+  $('auth-card').innerHTML=BRAND+`<h1>${esc(AUTH.pick.name)}</h1><p>Enter your PIN.</p>
+  <div class="pin-dots">${Array.from({length:n},(_,i)=>`<span class="${i<AUTH.pin.length?'on':''}"></span>`).join('')}</div>
+  <div class="keypad">${[1,2,3,4,5,6,7,8,9].map(k=>`<button class="key" data-act="key" data-k="${k}">${k}</button>`).join('')}
+  <button class="key" data-act="key" data-k="back" aria-label="Delete">⌫</button><button class="key" data-act="key" data-k="0">0</button>
+  <button class="key" style="background:var(--teal);color:#fff;font-size:17px" data-act="key" data-k="ok">${AUTH.busy?'…':'Sign in'}</button></div>
+  <div class="auth-err">${esc(err||'')}</div><div style="text-align:center;margin-top:8px"><button class="btn btn-ghost" data-act="not-me">Not you?</button></div>`;
+}
+async function pinKey(k){
+  if(AUTH.busy)return;
+  if(k==='back')AUTH.pin=AUTH.pin.slice(0,-1);
+  else if(k==='ok'){
+    if(AUTH.pin.length<4)return renderPin('PIN is at least 4 digits');
+    AUTH.busy=true;renderPin();
+    try{await doLogin(AUTH.pick.id,AUTH.pin);AUTH.busy=false;AUTH.pin='';await start();return}
+    catch(e){AUTH.busy=false;AUTH.pin='';return renderPin(e.message)}
+  }else if(AUTH.pin.length<8)AUTH.pin+=k;
+  renderPin();
+}
+async function start(){
+  const uid=S.session.user_id||jwtSub(S.session.access_token);
+  const rows=await rest('staff_members','select=user_id,name,role,is_active&user_id=eq.'+uid);
+  const me=rows&&rows[0];
+  if(!me||!me.is_active){signOut('This login is switched off. Ask the owner.');return}
+  S.me=me;S.mode=me.role==='owner'?'owner':'staff';S.views=lsGet('st_views2',[]);
+  await loadData();$('auth').classList.add('hidden');showMode();
+}
+function showMode(){
+  if(S.me.role!=='owner')S.mode='staff';
+  $('owner').classList.toggle('hidden',S.mode!=='owner');$('staff').classList.toggle('hidden',S.mode!=='staff');
+  document.querySelectorAll('.mode-toggle button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.mode));
+  S.mode==='owner'?renderOwner():renderStaff();window.scrollTo(0,0);
+}
+
+// ── POPOVER ──────────────────────────────────────────────────────────────────
+let POP=null;
+function closePop(){if(POP){POP.remove();POP=null;document.removeEventListener('mousedown',popOut,true)}document.querySelectorAll('td.active').forEach(t=>t.classList.remove('active'))}
+function popOut(e){if(POP&&!POP.contains(e.target))closePop()}
+function openPop(anchor,html){
+  closePop();const p=document.createElement('div');p.className='pop';p.innerHTML=html;document.body.appendChild(p);
+  const r=anchor.getBoundingClientRect(),ph=Math.min(340,p.offsetHeight||300);
+  p.style.left=Math.max(8,Math.min(r.left,innerWidth-258))+'px';
+  p.style.top=(r.bottom+ph+8<innerHeight?r.bottom+4:Math.max(8,r.top-ph-4))+'px';
+  POP=p;setTimeout(()=>document.addEventListener('mousedown',popOut,true),0);return p;
+}
+function popList(anchor,items,cur,onPick){
+  const p=openPop(anchor,`<div class="pop-list">${items.map(it=>`<button class="pop-item ${it.v===cur?'on':''}" data-v="${esc(it.v)}">${it.html||esc(it.label)}</button>`).join('')}</div>`);
+  p.addEventListener('click',e=>{const b=e.target.closest('.pop-item');if(!b)return;closePop();onPick(b.dataset.v)});
+}
+function vendorPicker(anchor,k,cur,onPick){
+  const names=new Set(S.mfrs.filter(m=>m.category===k).map(m=>m.name));
+  S.designs.forEach(d=>{const w=d.ws[k];if(w&&w.manufacturer)names.add(w.manufacturer)});
+  const all=[...names].sort((a,b)=>a.localeCompare(b));const owner=S.me&&S.me.role==='owner';
+  const p=openPop(anchor,`<input class="pop-search" placeholder="Search ${esc(CL[k])} vendors…"/><div class="pop-list"></div>${owner?'<div class="pop-add"><input placeholder="New vendor name"/><button class="btn btn-primary" style="height:32px">Add</button></div>':''}`);
+  const list=p.querySelector('.pop-list'),q=p.querySelector('.pop-search');
+  const draw=()=>{const f=all.filter(n=>n.toLowerCase().includes(q.value.trim().toLowerCase()));
+    list.innerHTML=`<button class="pop-item ${!cur?'on':''}" data-v="">— None</button>`+f.map(n=>`<button class="pop-item ${n===cur?'on':''}" data-v="${esc(n)}"><span class="dot" style="background:${vcol(n)[1]}"></span>${esc(n)}</button>`).join('')+(f.length?'':`<div class="pop-hint">No ${esc(CL[k])} vendor matches.</div>`)};
+  draw();q.addEventListener('input',draw);setTimeout(()=>q.focus(),0);
+  list.addEventListener('click',e=>{const b=e.target.closest('.pop-item');if(!b)return;closePop();onPick(b.dataset.v)});
+  if(owner){const ai=p.querySelector('.pop-add input'),ab=p.querySelector('.pop-add button');ai.value='';
+    const add=async()=>{const n=ai.value.trim()||q.value.trim();if(!n)return ai.focus();
+      try{const r=await rest('manufacturers','',{method:'POST',body:JSON.stringify({name:n,category:k}),headers:{Prefer:'return=representation'}});if(r&&r[0])S.mfrs.push(r[0])}
+      catch(e){if(!/duplicate|unique/i.test(e.message)){toast('Could not add vendor: '+e.message);return}}
+      closePop();onPick(n)};
+    ab.addEventListener('click',add);ai.addEventListener('keydown',e=>{if(e.key==='Enter')add()});}
+}
+function stagePop(anchor,d,after){
+  const p=openPop(anchor,'<div class="pop-list"></div>');const list=p.querySelector('.pop-list');
+  const draw=()=>{list.innerHTML=STAGES.map(s=>`<button class="pop-item ${d.stages.includes(s)?'on':''}" data-v="${esc(s)}">${d.stages.includes(s)?'✓ ':''}${stagePill(s)}</button>`).join('')};draw();
+  list.addEventListener('click',e=>{const b=e.target.closest('.pop-item');if(!b)return;toggleStage(d,b.dataset.v);draw();after&&after()});
+}
+function toggleStage(d,s){const st=d.stages.includes(s)?d.stages.filter(x=>x!==s):[...d.stages,s];const ord=STAGES.filter(x=>st.includes(x));patchSaree(d,{stage:ord.join(',')||null,current_status:overall(ord)})}
+
+// ── OWNER SHELL ──────────────────────────────────────────────────────────────
+const TITLES={today:'Today',grid:'Spreadsheet grid',kanban:'Kanban board'};
+function taskPool(){
+  const t=todayStr(),out=[];
+  S.designs.forEach(d=>compsFor(d).forEach(c=>{const w=d.ws[c.k];if(!w||w.status==='done'||w.status==='hold')return;
+    const date=w.next_action_date;if(!(w.status==='onme'||w.status==='onvendor'||date))return;
+    out.push({d,c,w,date,diff:date?dayDiff(date,t):null})}));
+  return out;
+}
+function buckets(pool){
+  const b={overdue:[],today:[],onme:[],onvendor:[],nodate:[]};
+  pool.forEach(x=>{if(x.diff!==null&&x.diff<0)b.overdue.push(x);else if(x.diff===0)b.today.push(x);else if(x.w.status==='onme')b.onme.push(x);else if(x.w.status==='onvendor')b.onvendor.push(x);if(x.diff===null)b.nodate.push(x)});
+  const s=(a,c)=>(a.date||'9999')<(c.date||'9999')?-1:1;Object.values(b).forEach(a=>a.sort(s));return b;
+}
+function navCounts(){const ds=S.designs;return{all:ds.filter(d=>!isDone(d)).length,pme:ds.filter(d=>Object.values(d.ws).some(w=>w.status==='onme')).length,
+  pven:ds.filter(d=>Object.values(d.ws).some(w=>w.status==='onvendor')).length,done:ds.filter(isDone).length}}
+function renderNav(){
+  const c=navCounts(),b=buckets(taskPool()),todayN=b.overdue.length+b.today.length+b.onme.length;
+  const item=(act,v,label,count,on,extra='')=>`<button class="nav-item ${on?'on':''}" data-act="${act}" data-v="${esc(v)}" ${extra}><span>${esc(label)}</span>${count!=null?`<span class="count">${count}</span>`:''}</button>`;
+  const lv=S.view!=='today';
+  $('nav').innerHTML=`<div class="nav-label">Views</div>${item('view','today','Today',todayN,S.view==='today')}
+  <div class="nav-label">All designs</div>${item('view','grid','Spreadsheet grid',null,S.view==='grid')}${item('view','kanban','Kanban board',null,S.view==='kanban')}
+  <div class="nav-label">Filters</div>${item('filter','all','In progress',c.all,lv&&S.filter==='all')}${item('filter','pme','Pending on me',c.pme,lv&&S.filter==='pme')}${item('filter','pven','Pending on vendor',c.pven,lv&&S.filter==='pven')}${item('filter','done','Completed',c.done,lv&&S.filter==='done')}
+  <div class="nav-label"><span>My views</span><button class="icon-btn" style="width:22px;height:22px" data-act="add-view" title="Save current view">+</button></div>
+  ${S.addingView?'<div class="view-input"><input id="view-name" placeholder="Name this view"/><button class="btn btn-primary" style="height:30px;padding:0 10px" data-act="save-view">Save</button></div>':''}
+  ${S.views.length?S.views.map((v,i)=>`<button class="nav-item" data-act="apply-view" data-v="${i}"><span>${esc(v.name)}</span><span class="x" data-act="del-view" data-v="${i}" title="Delete">×</span></button>`).join(''):(S.addingView?'':'<div class="muted" style="padding:2px 8px;font-size:12px">No saved views yet</div>')}
+  <div class="nav-label">Settings</div>${item('manufacturers','','Manufacturers',S.mfrs.length,false)}${item('staff-logins','','Staff logins',null,false)}`;
+  $('side-foot').innerHTML=`<span class="avatar">${esc(initials(S.me.name))}</span><div class="who"><b>${esc(S.me.name)}</b><span>Owner</span></div><button class="btn btn-ghost" data-act="signout" style="height:30px;padding:0 8px">Sign out</button>`;
+  if(S.addingView)setTimeout(()=>{const i=$('view-name');i&&i.focus()},0);
+}
+function renderOwner(){
+  if(S.mode!=='owner')return;renderNav();$('crumb').textContent=TITLES[S.view];
+  const pg=$('page'),sc=pg.querySelector('.grid-scroll,.kanban'),sl=sc?sc.scrollLeft:0,st=sc?sc.scrollTop:0;
+  pg.innerHTML=S.view==='today'?todayHtml():S.view==='grid'?gridHtml():kanbanHtml();
+  const sc2=pg.querySelector('.grid-scroll,.kanban');if(sc2){sc2.scrollLeft=sl;sc2.scrollTop=st}paintSave();
+}
+function filtered(){
+  const q=S.search.trim().toLowerCase();
+  let ds=S.designs.filter(d=>{
+    if(S.filter==='pme'&&!Object.values(d.ws).some(w=>w.status==='onme'))return false;
+    if(S.filter==='pven'&&!Object.values(d.ws).some(w=>w.status==='onvendor'))return false;
+    if(S.filter==='done'){if(!isDone(d))return false}else if(S.hideDone&&isDone(d))return false;
+    if(S.product!=='all'&&d.product!==S.product)return false;
+    if(q){const hay=[d.name,d.fabric,d.saree_type,d.design_source,d.designer_name,...COMPS.map(c=>vendorOf(d,c.k))].join(' ').toLowerCase();if(!hay.includes(q))return false}
+    return true});
+  const by={name:(a,b)=>(a.name||'').localeCompare(b.name||''),newest:(a,b)=>(b.created_at||'').localeCompare(a.created_at||''),
+    oldest:(a,b)=>(a.design_begin_date||'9999').localeCompare(b.design_begin_date||'9999')};
+  return ds.sort(by[S.sort]||by.name);
+}
+function toolbar(extra){
+  const ch=(act,v,l,on)=>`<button class="chip ${on?'on':''}" data-act="${act}" data-v="${v}">${l}</button>`;
+  return `<div class="toolbar">${ch('product','all','All',S.product==='all')}${ch('product','Saree','Sarees',S.product==='Saree')}${ch('product','Suit','Suits',S.product==='Suit')}
+  <span class="tb-sep"></span>${S.filter==='done'?'':ch('hide-done','',S.hideDone?'Hiding done':'Showing done',S.hideDone)}${extra||''}
+  <select class="tb-select" data-chg="sort" aria-label="Sort"><option value="name" ${S.sort==='name'?'selected':''}>Sort: Name A–Z</option><option value="newest" ${S.sort==='newest'?'selected':''}>Sort: Newest added</option><option value="oldest" ${S.sort==='oldest'?'selected':''}>Sort: Started earliest</option></select></div>`;
+}
+const FTITLE={all:'Designs in progress',pme:'Pending on me',pven:'Pending on vendor',done:'Completed designs'};
+
+// ── TODAY ────────────────────────────────────────────────────────────────────
+function dueLabel(x){if(x.diff===null)return['none','No date'];if(x.diff<0)return['overdue',plural(-x.diff,'day')+' overdue'];if(x.diff===0)return['today','Today'];return['later','In '+plural(x.diff,'day')]}
+function trow(x){
+  const {d,c,w}=x,[dc,dl]=dueLabel(x),need=!x.date;
+  return `<div class="trow"><div class="who">${thumb(d)}<div style="min-width:0"><button class="name-link" data-act="open" data-id="${d.id}">${esc(d.name||'Untitled')}</button><div class="sub-line">${esc(d.product)}${d.stages.length?' · '+esc(d.stages.join(', ')):''}</div></div></div>
+  <div><span class="pill comp-badge">${esc(c.l)}</span></div><div>${vendorTag(vendorOf(d,c.k))}</div>
+  <div class="sbtns">${['onme','onvendor','done','hold'].map(s=>`<button class="${s} ${w.status===s?'on':''}" data-act="tstatus" data-id="${d.id}" data-k="${c.k}" data-v="${s}">${{onme:'Me',onvendor:'Vendor',done:'Done',hold:'Hold'}[s]}</button>`).join('')}</div>
+  <div><input type="date" class="date-in ${need?'need':''}" data-chg="tdate" data-id="${d.id}" data-k="${c.k}" value="${esc(x.date||'')}" aria-label="Follow-up date"/></div><div class="due ${dc}">${dl}</div></div>`;
+}
+function todayHtml(){
+  const q=S.search.trim().toLowerCase();
+  const pool=taskPool().filter(x=>!q||[x.d.name,vendorOf(x.d,x.c.k),x.c.l].join(' ').toLowerCase().includes(q));
+  const b=buckets(pool),tab=S.todayTab;
+  const stat=(k,cls,label,n,desc)=>`<button class="stat ${cls} ${tab===k?'on':''}" data-act="ttab" data-v="${k}"><span class="k">${label}</span><span class="v">${String(n).padStart(2,'0')}</span><span class="d">${desc}</span></button>`;
+  const tabs=[['all','All',b.overdue.length+b.today.length+b.onme.length+b.onvendor.length],['overdue','Overdue',b.overdue.length],['today','Due today',b.today.length],['onme','On me',b.onme.length],['onvendor','With vendors',b.onvendor.length],['nodate','No date',b.nodate.length]];
+  let body='';const sec=(t,arr)=>arr.length?`<div class="task-sec">${t}<span class="pill">${arr.length}</span></div>`+arr.map(trow).join(''):'';
+  if(tab==='all')body=sec('Overdue',b.overdue)+sec('Due today',b.today)+sec('On me',b.onme)+sec('With vendors',b.onvendor);
+  else body=b[tab].map(trow).join('');
+  if(!body)body='<div class="empty">Nothing here. Every follow-up is on track.</div>';
+  return `<div class="page-head"><div><h1>Daily action board</h1><div class="sub">Every component that needs a follow-up, soonest first.</div></div><button class="btn btn-primary" data-act="new-design">+ New design</button></div>
+  <div class="stats">${stat('overdue','red','Overdue',b.overdue.length,'Follow-up date has passed')}${stat('today','amber','Due today',b.today.length,'Follow up before end of day')}${stat('onme','rust','On me',b.onme.length,'Waiting on you')}${stat('onvendor','teal','With vendors',b.onvendor.length,'Staff are chasing these')}</div>
+  <div class="tabs">${tabs.map(([k,l,n])=>`<button class="tab ${tab===k?'on':''}" data-act="ttab" data-v="${k}">${l}<span class="c">${n}</span></button>`).join('')}</div>${body}`;
+}
+
+// ── GRID ─────────────────────────────────────────────────────────────────────
+const GCOLS=[{id:'product',l:'Product'},{id:'stage',l:'Stage'},{id:'status',l:'Saree status'},...COMPS.map(c=>({id:'v:'+c.k,l:c.s||c.l})),
+  {id:'saree_type',l:'Saree type'},{id:'fabric',l:'Fabric'},{id:'design_source',l:'Design source'},{id:'design_begin_date',l:'Begin date'},{id:'days',l:'Days in'}];
+function gcell(d,col){
+  const id=col.id;let v;
+  if(id==='product')v=`<span class="pill">${esc(d.product)}</span>`;
+  else if(id==='stage')v=d.stages.length?`<span class="pills" style="flex-wrap:nowrap">${d.stages.map(stagePill).join('')}</span>`:'<span class="dash">—</span>';
+  else if(id==='status')v=stPill(statusOf(d,'mainsaree'));
+  else if(id.startsWith('v:')){const k=id.slice(2);if(k==='dupatta'&&d.product!=='Suit')return `<td><span class="na" title="Dupatta is only for suits">—</span></td>`;v=vendorTag(vendorOf(d,k),statusOf(d,k))}
+  else if(id==='design_begin_date')v=d.design_begin_date?`<span class="mono">${esc(fmtD(d.design_begin_date))}</span>`:'<span class="dash">—</span>';
+  else if(id==='days'){const n=daysIn(d);return `<td class="mono ${n>60?'due overdue':''}">${n==null?'<span class="dash">—</span>':n+'d'}</td>`}
+  else v=d[id]?esc(d[id]):'<span class="dash">—</span>';
+  return `<td class="edit" data-act="cell" data-id="${d.id}" data-col="${id}">${v}</td>`;
+}
+function gridHtml(){
+  const ds=filtered();
+  const rows=ds.map((d,i)=>`<tr><td class="fz fz1">${i+1}</td><td class="fz fz2">${thumb(d)}</td><td class="fz fz3"><button class="name-link" data-act="open" data-id="${d.id}">${esc(d.name||'Untitled')}</button><div class="sub-line">${esc(d.designer_name||d.fabric||'')}</div></td>${GCOLS.map(c=>gcell(d,c)).join('')}</tr>`).join('');
+  return `<div class="page-head"><div><h1>${FTITLE[S.filter]}</h1><div class="sub">Click any cell to edit. Click a name to open the full record.</div></div><button class="btn btn-primary" data-act="new-design">+ New design</button></div>
+  ${toolbar(`<span class="tb-sep"></span><span class="seg"><button class="${S.comfy?'':'on'}" data-act="density" data-v="0">Compact</button><button class="${S.comfy?'on':''}" data-act="density" data-v="1">Comfortable</button></span>`)}
+  <div class="grid-wrap"><div class="grid-scroll"><table class="sheet ${S.comfy?'comfy':''}"><thead><tr><th class="fz fz1">#</th><th class="fz fz2"></th><th class="fz fz3">Design</th>${GCOLS.map(c=>`<th>${esc(c.l)}</th>`).join('')}</tr></thead><tbody>${rows||`<tr><td colspan="${GCOLS.length+3}" style="text-align:center;color:var(--ink-3);height:80px">No designs match.</td></tr>`}</tbody></table></div>
+  <div class="grid-foot"><span><b>${ds.length}</b> shown of ${S.designs.length} designs</span><span class="save-dot" data-save></span></div></div>`;
+}
+function cellEdit(td){
+  const d=D(td.dataset.id),col=td.dataset.col;if(!d)return;closePop();td.classList.add('active');
+  const re=()=>renderOwner();
+  if(col==='product')return popList(td,['Saree','Suit'].map(v=>({v,label:v})),d.product,v=>patchSaree(d,{product:v}).finally(re));
+  if(col==='saree_type'||col==='design_source'){const opts=col==='saree_type'?TYPES:SOURCES;
+    return popList(td,[{v:'',label:'— None'},...opts.map(v=>({v,label:v}))],d[col]||'',v=>patchSaree(d,{[col]:v||null}).finally(re))}
+  if(col==='stage')return stagePop(td,d,re);
+  if(col==='status')return popList(td,Object.keys(STATUS).map(s=>({v:s,html:stPill(s)})),statusOf(d,'mainsaree'),v=>setStatus(d,'mainsaree',v).finally(re));
+  if(col.startsWith('v:')){const k=col.slice(2);return vendorPicker(td,k,vendorOf(d,k),v=>upsertWs(d,k,{manufacturer:v||null}).finally(re))}
+  if(col==='fabric'||col==='design_begin_date'){
+    const type=col==='fabric'?'text':'date',cur=d[col]||'';
+    td.innerHTML=`<input class="cell-input" type="${type}" value="${esc(cur)}"/>`;const inp=td.querySelector('input');inp.focus();if(type==='text')inp.select();
+    let done=false;const commit=save=>{if(done)return;done=true;const v=inp.value.trim();if(save&&v!==cur)patchSaree(d,{[col]:v||null}).finally(re);else re()};
+    inp.addEventListener('keydown',e=>{if(e.key==='Enter')commit(true);if(e.key==='Escape')commit(false)});inp.addEventListener('blur',()=>commit(true));
+  }
+}
+
+// ── KANBAN ───────────────────────────────────────────────────────────────────
+function kanbanHtml(){
+  const ds=filtered();let groups;
+  if(S.group==='stage'){groups=STAGES.map(s=>({l:s,dot:'',cls:SGC[s],items:ds.filter(d=>d.stages.includes(s))}));groups.push({l:'No stage',items:ds.filter(d=>!d.stages.length)})}
+  else if(S.group==='status'){groups=Object.keys(STATUS).map(s=>({l:STATUS[s],dot:STDOT[s],items:ds.filter(d=>(statusOf(d,'mainsaree')||'notstarted')===s)}))}
+  else{const names=[...new Set(ds.map(d=>vendorOf(d,'mainsaree')).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+    groups=names.map(n=>({l:n,dot:vcol(n)[1],items:ds.filter(d=>vendorOf(d,'mainsaree')===n)}));groups.push({l:'No saree vendor',dot:'#bbb',items:ds.filter(d=>!vendorOf(d,'mainsaree'))})}
+  groups=groups.filter(g=>g.items.length);
+  const card=d=>{const n=daysIn(d),st=statusOf(d,'mainsaree');
+    return `<button class="kcard" data-act="open" data-id="${d.id}"><div class="ph">${d.image_url?`<img src="${esc(d.image_url)}" alt="" loading="lazy"/>`:IMG_PH}</div><div class="b"><div class="t">${esc(d.name||'Untitled')}</div>
+    <div class="s">${esc([d.product==='Suit'?'Suit':null,d.fabric,d.saree_type].filter(Boolean).join(' · ')||'No details yet')}</div>
+    <div class="pills">${d.stages.map(stagePill).join('')}${st&&st!=='notstarted'?stPill(st):''}${n!=null?`<span class="pill ${n>60?'urg-overdue':''}">${n}d</span>`:''}</div></div></button>`};
+  return `<div class="page-head"><div><h1>${FTITLE[S.filter]}</h1><div class="sub">${ds.length} designs, grouped by ${{vendor:'saree vendor',stage:'stage',status:'saree status'}[S.group]}.</div></div><button class="btn btn-primary" data-act="new-design">+ New design</button></div>
+  ${toolbar(`<select class="tb-select" data-chg="group" aria-label="Group"><option value="vendor" ${S.group==='vendor'?'selected':''}>Group: Saree vendor</option><option value="stage" ${S.group==='stage'?'selected':''}>Group: Stage</option><option value="status" ${S.group==='status'?'selected':''}>Group: Saree status</option></select>`)}
+  ${groups.length?`<div class="kanban">${groups.map(g=>`<section class="kcol"><div class="kcol-h"><span class="dot" style="background:${g.dot||'var(--ink-4)'}"></span>${esc(g.l)}<span class="c">${g.items.length}</span></div><div class="kcards">${g.items.map(card).join('')}</div></section>`).join('')}</div>`:'<div class="empty">No designs match.</div>'}`;
+}
+
+// ── RECORD PANEL ─────────────────────────────────────────────────────────────
+function openPanel(id){S.openId=id;renderPanel();$('veil').classList.add('open');$('rpanel').classList.add('open')}
+function closePanel(){if(!S.openId)return;S.openId=null;$('veil').classList.remove('open');$('rpanel').classList.remove('open');closePop();if(S.me)S.mode==='owner'?renderOwner():renderStaff()}
+function renderPanel(){
+  const d=D(S.openId);if(!d)return closePanel();const n=daysIn(d);
+  const sel=(f,opts)=>`<select data-chg="r-field" data-f="${f}"><option value="">—</option>${opts.map(o=>`<option ${d[f]===o?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
+  const inp=(f,type,ph)=>`<input type="${type||'text'}" data-chg="r-field" data-f="${f}" value="${esc(d[f]||'')}" placeholder="${esc(ph||'Empty')}"/>`;
+  const comps=compsFor(d).map(c=>{const w=d.ws[c.k]||{},st=w.status||'',v=vendorOf(d,c.k),[bg,fg]=v?vcol(v):['',''];
+    return `<div class="comp"><div class="comp-top"><span class="comp-name">${esc(c.l)}</span>${st?stPill(st):''}
+      <span class="round" title="Sample round"><button data-act="r-round" data-k="${c.k}" data-d="-1" aria-label="Fewer rounds">−</button>Round ${w.iteration_count||1}<button data-act="r-round" data-k="${c.k}" data-d="1" aria-label="More rounds">+</button></span></div>
+      <div class="sbtns">${['onme','onvendor','done','hold'].map(s=>`<button class="${s} ${st===s?'on':''}" data-act="r-status" data-k="${c.k}" data-v="${s}">${{onme:'Me',onvendor:'Vendor',done:'Done',hold:'Hold'}[s]}</button>`).join('')}</div>
+      <div class="comp-row2"><button class="vbtn ${v?'set':''}" ${v?`style="background:${bg};color:${fg}"`:''} data-act="r-vendor" data-k="${c.k}">${v?esc(v):'+ Add vendor'}</button>
+      <input type="date" class="date-in ${!w.next_action_date&&(st==='onme'||st==='onvendor')?'need':''}" data-chg="r-date" data-k="${c.k}" value="${esc(w.next_action_date||'')}" aria-label="${esc(c.l)} follow-up date"/>
+      <input class="note" data-chg="r-note" data-k="${c.k}" value="${esc(w.next_action_note||'')}" placeholder="Note, e.g. sample sent, colour issue"/></div></div>`}).join('');
+  $('rpanel').innerHTML=`<div class="rp-head"><button class="icon-btn" data-act="close-panel" aria-label="Close">✕</button>
+    <input class="rp-name" data-chg="r-field" data-f="name" value="${esc(d.name||'')}" aria-label="Design name"/>
+    <span class="pill">${esc(d.product)}</span>${d.stages.map(stagePill).join('')}${n!=null?`<span class="pill">${n} days in</span>`:''}<span class="save-dot" data-save></span></div>
+  <div class="rp-body"><div style="display:flex;flex-direction:column;gap:18px">
+    <div class="card"><div class="card-h">Design details</div>
+      <div class="attr"><label>Product</label><span class="seg"><button class="${d.product==='Saree'?'on':''}" data-act="r-product" data-v="Saree">Saree</button><button class="${d.product==='Suit'?'on':''}" data-act="r-product" data-v="Suit">Suit</button></span></div>
+      <div class="attr"><label>Saree type</label>${sel('saree_type',TYPES)}</div>
+      <div class="attr"><label>Fabric</label>${inp('fabric','text','e.g. 40s cotton')}</div>
+      <div class="attr"><label>Design source</label>${sel('design_source',SOURCES)}</div>
+      <div class="attr"><label>Designer</label>${inp('designer_name','text','Who designed it')}</div>
+      <div class="attr"><label>Begin date</label>${inp('design_begin_date','date')}</div>
+      <div class="attr top"><label>Stage</label><div class="stage-chips">${STAGES.map(s=>`<button class="stage-chip ${d.stages.includes(s)?'on '+SGC[s]:''}" data-act="r-stage" data-v="${esc(s)}">${esc(s)}</button>`).join('')}</div></div>
+      <div class="attr top"><label>Notes</label><textarea data-chg="r-field" data-f="notes" placeholder="Anything to remember about this design">${esc(d.notes||'')}</textarea></div>
+    </div></div>
+    <div class="card"><button class="photo" data-act="r-photo" aria-label="Replace photo">${d.image_url?`<img src="${esc(d.image_url)}" alt=""/><span class="ov">Replace photo</span>`:`<span style="display:flex;flex-direction:column;align-items:center;gap:6px">${IMG_PH}Add a photo</span>`}</button>
+      <div class="card-h">Components${d.product==='Suit'?' (suit, includes dupatta)':''}<span style="text-transform:none;letter-spacing:0;font-weight:500">Each saves instantly</span></div>${comps}</div>
+  </div>`;
+  paintSave();
+}
+
+// ── MODALS ───────────────────────────────────────────────────────────────────
+function openModal(html,cls){closeModal();const v=document.createElement('div');v.className='modal-veil';v.id='modal';v.innerHTML=`<div class="modal ${cls||''}" role="dialog" aria-modal="true">${html}</div>`;
+  v.addEventListener('mousedown',e=>{if(e.target===v)closeModal()});document.body.appendChild(v)}
+function closeModal(){const m=$('modal');if(m)m.remove()}
+function confirmBox(title,text,okLabel,onOk){
+  openModal(`<h3>${esc(title)}</h3><p>${esc(text)}</p><div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn btn-lg" data-act="close-modal">Cancel</button><button class="btn btn-primary btn-lg" id="cf-ok">${esc(okLabel)}</button></div>`,'confirm');
+  $('cf-ok').addEventListener('click',()=>{closeModal();onOk()});setTimeout(()=>$('cf-ok').focus(),0);
+}
+
+// new design
+function openNewDesign(){
+  S.nd={vendor:'',stages:[],file:null,preview:''};
+  openModal(`<div class="modal-h"><h2>New design</h2><button class="icon-btn" data-act="close-modal" aria-label="Close">✕</button></div><div class="modal-b" id="nd-body"></div>
+  <div class="modal-f"><button class="btn" data-act="close-modal">Cancel</button><button class="btn btn-primary" id="nd-save" data-act="nd-save">Add design</button></div>`);
+  drawNewDesign();setTimeout(()=>$('nd-name').focus(),0);
+}
+function drawNewDesign(keep){
+  const v=k=>keep&&$(k)?$(k).value:'',n=S.nd,[bg,fg]=n.vendor?vcol(n.vendor):['',''];
+  $('nd-body').innerHTML=`<div class="drop" id="nd-drop" data-act="nd-photo">${n.preview?`<img src="${n.preview}" alt=""/><span class="muted">Click to change</span>`:`${IMG_PH}<div style="font-weight:600;margin-top:4px">Add reference photo</div><div class="muted" style="font-size:12px">Click or drag a JPG or PNG here</div>`}</div>
+  <div class="field"><label class="req" for="nd-name">Design name</label><input id="nd-name" value="${esc(v('nd-name'))}" placeholder="e.g. Lotus border"/></div>
+  <div class="two"><div class="field"><label for="nd-product">Product</label><select id="nd-product"><option ${v('nd-product')!=='Suit'?'selected':''}>Saree</option><option ${v('nd-product')==='Suit'?'selected':''}>Suit</option></select></div>
+  <div class="field"><label>Saree vendor</label><button class="vbtn ${n.vendor?'set':''}" style="height:44px;${n.vendor?`background:${bg};color:${fg}`:''}" data-act="nd-vendor">${n.vendor?esc(n.vendor):'+ Pick vendor'}</button></div></div>
+  <div class="nav-label" style="padding:6px 0 8px">Optional details</div>
+  <div class="two"><div class="field"><label for="nd-type">Saree type</label><select id="nd-type"><option value="">—</option>${TYPES.map(t=>`<option ${v('nd-type')===t?'selected':''}>${t}</option>`).join('')}</select></div>
+  <div class="field"><label for="nd-fab">Fabric</label><input id="nd-fab" value="${esc(v('nd-fab'))}" placeholder="e.g. 40s cotton"/></div></div>
+  <div class="two"><div class="field"><label for="nd-src">Design source</label><select id="nd-src"><option value="">—</option>${SOURCES.map(t=>`<option ${v('nd-src')===t?'selected':''}>${t}</option>`).join('')}</select></div>
+  <div class="field"><label for="nd-date">Begin date</label><input id="nd-date" type="date" value="${esc(keep?v('nd-date'):todayStr())}"/></div></div>
+  <div class="field"><label>Stage</label><div class="stage-chips">${STAGES.map(s=>`<button class="stage-chip ${n.stages.includes(s)?'on '+SGC[s]:''}" data-act="nd-stage" data-v="${esc(s)}">${esc(s)}</button>`).join('')}</div></div>
+  <div class="auth-err" id="nd-err" style="text-align:left"></div>`;
+}
+async function saveNewDesign(){
+  const name=$('nd-name').value.trim();if(!name){$('nd-err').textContent='Give the design a name.';$('nd-name').focus();return}
+  const btn=$('nd-save');btn.disabled=true;btn.textContent='Adding…';
+  try{
+    const st=STAGES.filter(s=>S.nd.stages.includes(s));
+    const rows=await rest('sarees','',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({name,product:$('nd-product').value,saree_type:$('nd-type').value||null,
+      fabric:$('nd-fab').value.trim()||null,design_source:$('nd-src').value||null,design_begin_date:$('nd-date').value||null,stage:st.join(',')||null,current_status:overall(st)})});
+    const row=rows[0];const d={...row,product:row.product||'Saree',stages:st,ws:{}};S.designs.push(d);
+    if(S.nd.file){try{const u=await uploadImage(S.nd.file,name);await patchSaree(d,{image_url:u})}catch(e){toast('Design saved, but the photo failed to upload')}}
+    if(S.nd.vendor)await upsertWs(d,'mainsaree',{manufacturer:S.nd.vendor});
+    S.designs.sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+    closeModal();toast('Design added');renderOwner();openPanel(d.id);
+  }catch(e){$('nd-err').textContent='Could not add: '+e.message;btn.disabled=false;btn.textContent='Add design'}
+}
+
+// manufacturers
+function openMfrs(){openModal(`<div class="modal-h"><h2>Manufacturers</h2><button class="icon-btn" data-act="close-modal" aria-label="Close">✕</button></div><div class="modal-b" id="mf-body"></div>`);drawMfrs()}
+function drawMfrs(){
+  const k=S.mcat,list=S.mfrs.filter(m=>m.category===k);
+  const used=n=>S.designs.filter(d=>vendorOf(d,k)===n).length;
+  $('mf-body').innerHTML=`<div class="toolbar">${COMPS.map(c=>`<button class="chip ${c.k===k?'on':''}" data-act="mcat" data-v="${c.k}">${esc(c.l)} <span style="opacity:.7">${S.mfrs.filter(m=>m.category===c.k).length}</span></button>`).join('')}</div>
+  ${list.length?list.map(m=>`<div class="list-row">${vendorTag(m.name)}<span class="muted" style="font-size:12px">${plural(used(m.name),'design')}</span><button class="btn btn-ghost btn-danger" style="margin-left:auto;height:28px" data-act="mfr-del" data-id="${m.id}">Remove</button></div>`).join(''):`<div class="muted" style="padding:10px 0">No ${esc(CL[k])} vendors yet.</div>`}
+  <div style="display:flex;gap:8px;margin-top:14px"><input id="mf-new" placeholder="New ${esc(CL[k])} vendor" style="flex:1"/><button class="btn btn-primary" data-act="mfr-add">Add</button></div>
+  <p class="muted" style="font-size:12px;margin:10px 0 0">Vendors are listed by component, so only embroidery vendors show up when you pick one for Embroidery.</p>`;
+}
+async function addMfr(){
+  const i=$('mf-new'),n=i.value.trim();if(!n)return i.focus();
+  try{const r=await rest('manufacturers','',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({name:n,category:S.mcat})});if(r&&r[0])S.mfrs.push(r[0]);S.mfrs.sort((a,b)=>a.name.localeCompare(b.name));drawMfrs();toast('Vendor added')}
+  catch(e){toast(/duplicate|unique/i.test(e.message)?'That vendor already exists here':'Could not add: '+e.message)}
+}
+
+// staff logins
+async function openStaffLogins(){
+  openModal(`<div class="modal-h"><h2>Staff logins</h2><button class="icon-btn" data-act="close-modal" aria-label="Close">✕</button></div><div class="modal-b" id="sl-body"><p class="muted">Loading…</p></div>`);drawStaffLogins();
+}
+async function drawStaffLogins(){
+  let list=[];try{list=await rpc('list_all_staff')||[]}catch(e){$('sl-body').innerHTML=`<p>${esc(e.message)}</p>`;return}
+  $('sl-body').innerHTML=`<p class="muted" style="margin-top:0">Staff sign in by tapping their name and typing their PIN. Staff only see the Staff tasks screen.</p>
+  ${list.map(s=>`<div class="list-row" style="flex-wrap:wrap"><span class="avatar">${esc(initials(s.name))}</span><div style="flex:1"><b>${esc(s.name)}</b> <span class="pill ${s.role==='owner'?'st-onvendor':''}">${s.role==='owner'?'Owner':'Staff'}</span>${s.is_active?'':' <span class="pill st-hold">Switched off</span>'}</div>
+    <button class="btn" style="height:30px" data-act="pin-show" data-id="${s.user_id}">Change PIN</button>
+    ${s.user_id===S.me.user_id?'':`<button class="btn btn-ghost ${s.is_active?'btn-danger':''}" style="height:30px" data-act="staff-active" data-id="${s.user_id}" data-v="${s.is_active?'0':'1'}">${s.is_active?'Switch off':'Switch on'}</button>`}
+    <div class="hidden" id="pin-${s.user_id}" style="width:100%;display:flex;gap:8px;margin-top:8px"><input type="password" inputmode="numeric" maxlength="8" placeholder="New PIN, 4–8 digits" style="flex:1"/><button class="btn btn-primary" data-act="pin-save" data-id="${s.user_id}">Save PIN</button></div></div>`).join('')}
+  <div class="nav-label" style="padding:18px 0 8px">Add someone</div>
+  <div class="two"><div class="field"><label for="sl-name">Name</label><input id="sl-name" placeholder="e.g. Ramesh"/></div><div class="field"><label for="sl-pin">PIN (4–8 digits)</label><input id="sl-pin" type="password" inputmode="numeric" maxlength="8"/></div></div>
+  <div style="display:flex;gap:8px;align-items:center"><select id="sl-role" class="tb-select" style="height:40px"><option value="staff">Staff (vendor follow-ups only)</option><option value="owner">Owner (full access)</option></select><button class="btn btn-primary" style="height:40px" data-act="staff-add">Add login</button></div>`;
+}
+
+// ── STAFF TASKS ──────────────────────────────────────────────────────────────
+function staffBuckets(){
+  const t=todayStr(),b={overdue:[],today:[],waiting:[],nodate:[]};
+  S.designs.forEach(d=>compsFor(d).forEach(c=>{const w=d.ws[c.k];if(!w||w.status!=='onvendor')return;
+    const x={d,c,w,diff:w.next_action_date?dayDiff(w.next_action_date,t):null};
+    (x.diff===null?b.nodate:x.diff<0?b.overdue:x.diff===0?b.today:b.waiting).push(x)}));
+  const s=(a,c)=>(a.diff??1e9)-(c.diff??1e9);Object.values(b).forEach(a=>a.sort(s));return b;
+}
+function scard(x,sec){
+  const {d,c,w}=x,v=vendorOf(d,c.k),[bg,fg]=v?vcol(v):['',''],need=x.diff===null;
+  const urg=sec==='overdue'?['urg-overdue','Overdue '+(-x.diff)+'d']:sec==='today'?['urg-today','Due today']:sec==='waiting'?['urg-vendor','In '+plural(x.diff,'day')]:['urg-nodate','No date set'];
+  return `<article class="scard" id="sc-${d.id}-${c.k}"><div class="ph">${d.image_url?`<img src="${esc(d.image_url)}" alt="" loading="lazy"/>`:IMG_PH}</div><div class="c">
+  <div class="row1"><h3>${esc(d.name||'Untitled')}</h3><span class="pill ${urg[0]}" style="height:28px;font-size:13px">${urg[1]}</span></div>
+  <div class="tags"><span class="pill comp-badge">${esc(c.l)}</span>${v?`<span class="pill" style="background:${bg};color:${fg}">${esc(v)}</span>`:'<span class="pill">No vendor set</span>'}${(w.iteration_count||1)>1?`<span class="pill">Round ${w.iteration_count}</span>`:''}</div>
+  ${w.next_action_note?`<div class="muted" style="font-size:14px">${esc(w.next_action_note)}</div>`:''}
+  <div class="acts"><div><div class="lbl">Update status</div><button class="sbig vendor on" data-act="s-vendor">Waiting on vendor</button></div>
+  <div><div class="lbl">&nbsp;</div><button class="sbig done" data-act="s-done" data-id="${d.id}" data-k="${c.k}">✓ Mark as done</button></div>
+  <div class="dwrap"><div class="lbl">Next follow-up date${need?'<span class="warn">Required</span>':''}</div><input type="date" class="sdate ${need?'need':''}" data-chg="s-date" data-id="${d.id}" data-k="${c.k}" value="${esc(w.next_action_date||'')}"/></div></div>
+  <div class="sfoot ${need?'need':''}" id="sf-${d.id}-${c.k}"><i></i><span>${need?'Add the date you will call this vendor next':'Saved'}</span></div></div></article>`;
+}
+function renderStaff(){
+  if(S.mode!=='staff')return;
+  const b=staffBuckets(),total=b.overdue.length+b.today.length+b.waiting.length+b.nodate.length,owner=S.me.role==='owner';
+  $('staff-bar').innerHTML=`${owner?'<button class="btn" data-act="mode" data-v="owner">← Back to owner view</button>':''}<h1>Staff tasks</h1><span class="cnt">${plural(total,'vendor job')}</span>
+  <div class="right"><span>Signed in as <b>${esc(S.me.name)}</b></span><button class="icon-btn" data-act="refresh" title="Reload" aria-label="Reload"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>${owner?'':'<button class="btn" data-act="signout">Sign out</button>'}</div>`;
+  const sec=(k,title,color,nbg,hint)=>b[k].length?`<div class="s-sec"><span class="bul" style="background:${color}"></span><h2>${title}</h2><span class="n" style="background:${nbg};color:${color}">${b[k].length}</span><span class="hint">${hint}</span></div>${b[k].map(x=>scard(x,k)).join('')}`:'';
+  $('staff-page').innerHTML=(sec('overdue','Overdue','#ba1a1a','#ffdad6','Chase these first')+sec('today','Due today','#8a5a00','#fdecc2','Before end of day')+
+    sec('waiting','Waiting on vendor','#0f766e','#b5ede7','Next call is booked')+sec('nodate','Missing date','#6e7977','#ecebe6','Add a follow-up date'))||
+    '<div class="empty" style="margin-top:30px;font-size:17px">Nothing to chase right now.</div>';
+}
+
+// ── ACTIONS ──────────────────────────────────────────────────────────────────
+const ACT={
+  'auth-retry':()=>showAuth(),
+  pick:el=>{AUTH.pick={id:el.dataset.id,name:el.dataset.name};AUTH.pin='';renderPin()},
+  key:el=>pinKey(el.dataset.k),
+  'not-me':()=>{AUTH.pick=null;AUTH.pin='';renderNames()},
+  setup:async el=>{
+    const n=$('su-name').value.trim(),p=$('su-pin').value.trim(),p2=$('su-pin2').value.trim();
+    if(!n)return renderSetup('Type your name.');if(!/^\d{4,8}$/.test(p))return renderSetup('PIN must be 4 to 8 digits.');if(p!==p2)return renderSetup('The two PINs do not match.');
+    el.disabled=true;el.textContent='Setting up…';
+    try{const uid=await rpc('bootstrap_owner',{p_name:n,p_pin:p});await doLogin(uid,p);await start()}catch(e){renderSetup(e.message)}
+  },
+  signout:()=>signOut(),
+  mode:el=>{S.mode=el.dataset.v;closePanel();showMode()},
+  burger:()=>$('side').classList.toggle('open'),
+  refresh:async()=>{try{await loadData();S.mode==='owner'?renderOwner():renderStaff();if(S.openId)renderPanel();toast('Up to date')}catch(e){toast('Could not reload: '+e.message)}},
+  view:el=>{S.view=el.dataset.v;$('side').classList.remove('open');closePop();renderOwner()},
+  filter:el=>{S.filter=el.dataset.v;if(S.view==='today')S.view='grid';$('side').classList.remove('open');renderOwner()},
+  product:el=>{S.product=el.dataset.v;renderOwner()},
+  'hide-done':()=>{S.hideDone=!S.hideDone;renderOwner()},
+  density:el=>{S.comfy=el.dataset.v==='1';renderOwner()},
+  ttab:el=>{S.todayTab=S.todayTab===el.dataset.v&&el.classList.contains('stat')?'all':el.dataset.v;renderOwner()},
+  'add-view':()=>{S.addingView=!S.addingView;renderNav()},
+  'save-view':()=>{const n=($('view-name').value||'').trim();if(!n)return $('view-name').focus();
+    S.views.push({name:n,view:S.view==='today'?'grid':S.view,filter:S.filter,product:S.product,hideDone:S.hideDone,group:S.group,sort:S.sort,search:S.search});
+    lsSet('st_views2',S.views);S.addingView=false;renderNav();toast('View saved')},
+  'apply-view':(el,e)=>{if(e.target.closest('.x'))return;const v=S.views[+el.dataset.v];if(!v)return;
+    Object.assign(S,{view:v.view,filter:v.filter,product:v.product,hideDone:v.hideDone,group:v.group,sort:v.sort,search:v.search||''});$('search').value=S.search;$('side').classList.remove('open');renderOwner()},
+  'del-view':(el,e)=>{e.stopPropagation();S.views.splice(+el.dataset.v,1);lsSet('st_views2',S.views);renderNav()},
+  open:el=>openPanel(el.dataset.id),
+  cell:el=>cellEdit(el),
+  tstatus:el=>{const d=D(el.dataset.id);setStatus(d,el.dataset.k,el.dataset.v).catch(()=>{});setTimeout(renderOwner,350);renderOwner()},
+  'close-panel':()=>closePanel(),
+  'r-product':el=>{const d=D(S.openId);if(d.product===el.dataset.v)return;patchSaree(d,{product:el.dataset.v});renderPanel()},
+  'r-stage':el=>{const d=D(S.openId);toggleStage(d,el.dataset.v);renderPanel()},
+  'r-status':el=>{const d=D(S.openId),k=el.dataset.k;if(statusOf(d,k)===el.dataset.v)return;setStatus(d,k,el.dataset.v).then(renderPanel).catch(()=>{});renderPanel()},
+  'r-round':el=>{const d=D(S.openId),k=el.dataset.k,w=d.ws[k]||{},n=Math.max(1,(w.iteration_count||1)+(+el.dataset.d));if(n===(w.iteration_count||1))return;upsertWs(d,k,{iteration_count:n}).catch(()=>{});renderPanel()},
+  'r-vendor':el=>{const d=D(S.openId),k=el.dataset.k;vendorPicker(el,k,vendorOf(d,k),v=>{upsertWs(d,k,{manufacturer:v||null}).then(renderPanel).catch(()=>{});renderPanel()})},
+  'r-photo':()=>{S.fileTarget='design';$('file-in').click()},
+  'new-design':()=>{$('side').classList.remove('open');openNewDesign()},
+  'nd-photo':()=>{S.fileTarget='new';$('file-in').click()},
+  'nd-vendor':el=>vendorPicker(el,'mainsaree',S.nd.vendor,v=>{S.nd.vendor=v;drawNewDesign(true)}),
+  'nd-stage':el=>{const s=el.dataset.v,a=S.nd.stages;S.nd.stages=a.includes(s)?a.filter(x=>x!==s):[...a,s];drawNewDesign(true)},
+  'nd-save':()=>saveNewDesign(),
+  'close-modal':()=>closeModal(),
+  manufacturers:()=>{$('side').classList.remove('open');openMfrs()},
+  mcat:el=>{S.mcat=el.dataset.v;drawMfrs()},
+  'mfr-add':()=>addMfr(),
+  'mfr-del':el=>{const m=S.mfrs.find(x=>x.id===el.dataset.id);if(!m)return;
+    confirmBox('Remove '+m.name+'?','It disappears from the vendor list. Designs already using this name keep it.','Remove',async()=>{
+      try{await rest('manufacturers','id=eq.'+m.id,{method:'DELETE'});S.mfrs=S.mfrs.filter(x=>x.id!==m.id);toast('Removed')}catch(e){toast('Could not remove: '+e.message)}openMfrs()})},
+  'staff-logins':()=>{$('side').classList.remove('open');openStaffLogins()},
+  'staff-add':async el=>{const n=$('sl-name').value.trim(),p=$('sl-pin').value.trim(),r=$('sl-role').value;
+    if(!n)return toast('Type a name');if(!/^\d{4,8}$/.test(p))return toast('PIN must be 4 to 8 digits');
+    el.disabled=true;try{await rpc('add_staff_member',{p_name:n,p_pin:p,p_role:r});toast(n+' can now sign in');drawStaffLogins()}catch(e){toast(e.message);el.disabled=false}},
+  'pin-show':el=>{const b=$('pin-'+el.dataset.id);b.classList.toggle('hidden');b.querySelector('input').focus()},
+  'pin-save':async el=>{const p=$('pin-'+el.dataset.id).querySelector('input').value.trim();if(!/^\d{4,8}$/.test(p))return toast('PIN must be 4 to 8 digits');
+    try{await rpc('set_staff_pin',{p_user_id:el.dataset.id,p_pin:p});toast('PIN changed');drawStaffLogins()}catch(e){toast(e.message)}},
+  'staff-active':async el=>{try{await rpc('set_staff_active',{p_user_id:el.dataset.id,p_active:el.dataset.v==='1'});drawStaffLogins()}catch(e){toast(e.message)}},
+  's-vendor':()=>{},
+  's-done':el=>{const d=D(el.dataset.id),k=el.dataset.k;
+    confirmBox(`Mark “${d.name} – ${CL[k]}” as done?`,'This moves it off the list. The owner sees it as finished.','Confirm done',async()=>{
+      try{await setStatus(d,k,'done');const c=$('sc-'+d.id+'-'+k);if(c)c.classList.add('gone');setTimeout(renderStaff,320);toast('Marked done')}catch(e){}})},
+};
+const CHG={
+  sort:el=>{S.sort=el.value;renderOwner()},
+  group:el=>{S.group=el.value;renderOwner()},
+  tdate:el=>{const d=D(el.dataset.id);upsertWs(d,el.dataset.k,{next_action_date:el.value||null}).then(()=>setTimeout(renderOwner,300)).catch(()=>{})},
+  'r-field':el=>{const d=D(S.openId),f=el.dataset.f;let v=el.value.trim();if(f==='name'&&!v){el.value=d.name||'';return toast('A design needs a name')}
+    if((d[f]||'')===v)return;patchSaree(d,{[f]:v||null}).catch(()=>{});if(f==='name')$('rpanel').querySelector('.rp-name').value=v},
+  'r-date':el=>{const d=D(S.openId);upsertWs(d,el.dataset.k,{next_action_date:el.value||null}).then(renderPanel).catch(()=>{})},
+  'r-note':el=>{const d=D(S.openId),w=d.ws[el.dataset.k]||{};if((w.next_action_note||'')===el.value.trim())return;upsertWs(d,el.dataset.k,{next_action_note:el.value.trim()||null}).catch(()=>{})},
+  's-date':el=>{const d=D(el.dataset.id),k=el.dataset.k,f=$('sf-'+d.id+'-'+k);if(f)f.innerHTML='<i></i><span>Saving…</span>';
+    upsertWs(d,k,{next_action_date:el.value||null}).then(()=>{if(f){f.className='sfoot';f.innerHTML='<i></i><span>Saved</span>'}setTimeout(renderStaff,700)}).catch(()=>{if(f)f.innerHTML='<i></i><span>Could not save. Check your connection.</span>'})},
+};
+
+// ── EVENTS ───────────────────────────────────────────────────────────────────
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const f=ACT[el.dataset.act];if(f)f(el,e)});
+document.addEventListener('change',e=>{const el=e.target.closest('[data-chg]');if(el&&CHG[el.dataset.chg])CHG[el.dataset.chg](el,e)});
+document.addEventListener('keydown',e=>{
+  const t=e.target;
+  if(e.key==='Enter'&&t.matches('input[data-chg]:not([type=date])'))t.blur();
+  if(e.key==='Enter'&&t.id==='view-name')ACT['save-view']();
+  if(e.key==='Enter'&&t.id==='mf-new')addMfr();
+  if(e.key==='Enter'&&(t.id==='su-pin2'||t.id==='su-pin'))ACT.setup(document.querySelector('[data-act=setup]'));
+  if(!$('auth').classList.contains('hidden')&&AUTH.pick&&!t.matches('input')){
+    if(/^\d$/.test(e.key))pinKey(e.key);else if(e.key==='Backspace')pinKey('back');else if(e.key==='Enter')pinKey('ok');}
+  if(e.key==='Escape'){if(POP)return closePop();if($('modal'))return closeModal();if(S.openId)return closePanel();$('side').classList.remove('open')}
+});
+let srchT;$('search').addEventListener('input',e=>{clearTimeout(srchT);srchT=setTimeout(()=>{S.search=e.target.value;renderOwner()},150)});
+$('file-in').addEventListener('change',async e=>{
+  const file=e.target.files[0];e.target.value='';if(!file)return;
+  if(S.fileTarget==='new'){S.nd.file=file;const r=new FileReader();r.onload=()=>{S.nd.preview=r.result;drawNewDesign(true)};r.readAsDataURL(file);return}
+  const d=D(S.openId);if(!d)return;const ph=$('rpanel').querySelector('.photo');if(ph)ph.innerHTML='<span>Uploading…</span>';
+  try{const u=await uploadImage(file,d.name);await patchSaree(d,{image_url:u});toast('Photo updated')}catch(err){toast('Upload failed: '+err.message)}
+  renderPanel();
+});
+document.addEventListener('dragover',e=>{const z=e.target.closest&&e.target.closest('#nd-drop');if(z){e.preventDefault();z.classList.add('over')}});
+document.addEventListener('dragleave',e=>{const z=e.target.closest&&e.target.closest('#nd-drop');if(z)z.classList.remove('over')});
+document.addEventListener('drop',e=>{const z=e.target.closest&&e.target.closest('#nd-drop');if(!z)return;e.preventDefault();const f=e.dataTransfer.files[0];
+  if(f&&f.type.startsWith('image/')){S.nd.file=f;const r=new FileReader();r.onload=()=>{S.nd.preview=r.result;drawNewDesign(true)};r.readAsDataURL(f)}});
+window.addEventListener('focus',()=>{if(S.me&&!S.openId&&!$('modal')&&!POP&&document.activeElement===document.body)loadData().then(()=>S.mode==='owner'?renderOwner():renderStaff()).catch(()=>{})});
+
+// ── BOOT ─────────────────────────────────────────────────────────────────────
+(async()=>{
+  S.session=lsGet('st_session',null);
+  if(S.session){try{await start();return}catch(e){S.session=null;lsSet('st_session',null)}}
+  showAuth();
+})();
+}
+
+</script>
+</body>
+</html>
