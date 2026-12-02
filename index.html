@@ -102,6 +102,8 @@ svg.i{width:18px;height:18px;flex:none}
 .keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;max-width:300px;margin:0 auto}
 .key{height:64px;border-radius:var(--rf);background:var(--fill);font-size:26px;font-weight:500}
 .key:active{background:rgba(118,118,128,.3)}
+.key-ok{background:var(--tint);color:#fff;font-size:17px;font-weight:600}
+.key-ok:disabled{background:var(--tint-l);color:var(--tint);cursor:default}
 .auth-err{color:var(--red);font-weight:600;min-height:22px;text-align:center;margin-top:12px}
 .field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
 .field label{font-size:13px;font-weight:600;color:var(--ink-3)}
@@ -225,7 +227,7 @@ table.sheet{border-collapse:separate;border-spacing:0;width:max-content;min-widt
 .tab .c{font-size:12px;color:var(--ink-3);font-variant-numeric:tabular-nums}
 .tab.on{background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.12)}
 .task-sec{font-size:13px;font-weight:600;color:var(--ink-3);padding:18px 6px 8px;display:flex;gap:8px;align-items:center}
-.trow{display:grid;grid-template-columns:minmax(200px,2fr) 110px minmax(130px,1fr) max-content 220px 110px;gap:14px;align-items:center;background:#fff;padding:12px 16px;border-bottom:1px solid var(--sep)}
+.trow{display:grid;grid-template-columns:minmax(170px,2fr) 100px minmax(110px,1fr) max-content 200px 96px;gap:14px;align-items:center;background:#fff;padding:12px 16px;border-bottom:1px solid var(--sep)}
 .task-sec+.trow,.tabs+.trow{border-radius:var(--rl) var(--rl) 0 0}
 .trow:has(+.task-sec),.trow:last-child{border-radius:0 0 var(--rl) var(--rl);border-bottom:0}
 .task-sec+.trow:has(+.task-sec),.task-sec+.trow:last-child,.tabs+.trow:last-child{border-radius:var(--rl)}
@@ -268,8 +270,8 @@ table.sheet{border-collapse:separate;border-spacing:0;width:max-content;min-widt
 .attr.top{align-items:start;padding-top:12px;padding-bottom:12px}
 .attr.top>label{padding-top:8px}
 .stage-chips{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0}
-.stage-chip{height:30px;padding:0 12px;border-radius:var(--rf);font-size:13px;font-weight:600;color:var(--ink-2)}
-.stage-chip:not(.on){background:var(--fill-2)}
+.stage-chip{height:30px;padding:0 12px;border-radius:var(--rf);font-size:13px;font-weight:600}
+.stage-chip:not(.on){background:var(--fill-2);color:var(--ink-2)}
 .photo{position:relative;height:300px;background:#f4f4f6;overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--ink-3);width:100%;font-weight:600}
 .photo img{width:100%;height:100%;object-fit:contain;display:block}
 .photo .ov{position:absolute;right:12px;bottom:12px;background:rgba(0,0,0,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;font-size:13px;font-weight:600;padding:7px 12px;border-radius:var(--rf);opacity:0;transition:opacity .15s}
@@ -361,6 +363,11 @@ table.sheet{border-collapse:separate;border-spacing:0;width:max-content;min-widt
 
 /* TAB BAR + RESPONSIVE */
 .bnav{display:none}
+@media(max-width:1280px){
+  .trow{grid-template-columns:minmax(0,1fr) auto;row-gap:10px}
+  .trow .who{grid-column:1/-1}
+  .trow .sbtns{justify-self:start}
+}
 @media(max-width:900px){
   .side{transform:translateX(-102%);transition:transform .3s cubic-bezier(.32,.72,0,1);box-shadow:var(--shadow-2);background:#f9f9fb;z-index:120}
   .side.open{transform:none}
@@ -392,6 +399,10 @@ table.sheet{border-collapse:separate;border-spacing:0;width:max-content;min-widt
   .toast{bottom:calc(var(--bn) + 16px + env(safe-area-inset-bottom))}
   .tabs{width:100%}
   .trow{padding:14px}
+  .qd button{height:34px;padding:0 12px;font-size:13.5px}
+  .name-link{padding:6px 0;font-size:16px}
+  .nav-label .icon-btn{width:34px!important;height:34px!important}
+  .list-row .btn{height:36px!important}
   .sbtns{width:100%;display:flex}.sbtns button{flex:1 1 0;min-width:0;height:38px;padding:0 4px;font-size:13.5px}
   .rpanel{width:100vw}
   .rp-head{padding:8px 10px}
@@ -422,6 +433,7 @@ table.sheet{border-collapse:separate;border-spacing:0;width:max-content;min-widt
   .s-sec .hint{display:none}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media(max-width:380px){.sbtns button{font-size:12px;padding:0 2px;letter-spacing:-.01em}}
 
 </style>
 </head>
@@ -656,7 +668,7 @@ function renderPin(err){
   <div class="pin-dots">${Array.from({length:n},(_,i)=>`<span class="${i<AUTH.pin.length?'on':''}"></span>`).join('')}</div>
   <div class="keypad">${[1,2,3,4,5,6,7,8,9].map(k=>`<button class="key" data-act="key" data-k="${k}">${k}</button>`).join('')}
   <button class="key" data-act="key" data-k="back" aria-label="Delete">⌫</button><button class="key" data-act="key" data-k="0">0</button>
-  <button class="key" style="background:var(--teal);color:#fff;font-size:17px" data-act="key" data-k="ok">${AUTH.busy?'…':'Sign in'}</button></div>
+  <button class="key key-ok" data-act="key" data-k="ok" ${AUTH.pin.length<4||AUTH.busy?'disabled':''}>${AUTH.busy?'…':'Sign in'}</button></div>
   <div class="auth-err">${esc(err||'')}</div><div style="text-align:center;margin-top:8px"><button class="btn btn-ghost" data-act="not-me">Not you?</button></div>`;
 }
 async function pinKey(k){
