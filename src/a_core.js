@@ -168,18 +168,53 @@ async function uploadImage(file,name){file=await shrink(file);
 const voiceExt=t=>/mp4|aac/.test(t)?'m4a':/ogg/.test(t)?'ogg':'webm';
 
 // ── VOICE NOTES (recorded audio) ─────────────────────────────────────────────
-// REC holds the live recorder; target is the state object that receives the clip, redraw repaints its form.
+// REC holds the live recorder; target is the state object (update form or sample form) that receives the clip and text.
+// While recording, the phone's own speech recognition writes down what is said; afterwards it is translated to English
+// (MyMemory, free) and added to the note. The audio is kept too, so nothing is lost if the words come out wrong.
+const VLANGS=[['hi-IN','Hindi'],['gu-IN','Gujarati'],['en-IN','English']];
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let REC=null;
-async function recToggle(target,redraw){
-  if(REC){if(REC.mr.state==='recording')REC.mr.stop();return}
+const vlang=()=>lsGet('uvs_vlang','hi-IN');
+async function toEnglish(text,lang){
+  const src=lang.split('-')[0];if(!text||src==='en')return text;
+  const parts=text.match(/[\s\S]{1,450}(?=\s|$)/g)||[text],out=[];
+  for(const p of parts){const r=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(p.trim())+'&langpair='+src+'|en');
+    const j=await r.json(),t=j&&j.responseData&&j.responseData.translatedText;
+    if(String(j.responseStatus)!=='200'||!t||/MYMEMORY WARNING|QUERY LENGTH LIMIT/i.test(t))throw new Error(j.responseDetails||'translation limit reached');out.push(t)}
+  return out.join(' ')}
+async function recToggle(target,redraw,grab){
+  grab=grab||(()=>{});
+  if(REC){REC.stopping=true;if(REC.rec)try{REC.rec.stop()}catch(e){}if(REC.mr.state==='recording')REC.mr.stop();return}
   if(!navigator.mediaDevices||!window.MediaRecorder||!window.isSecureContext)return toast('Voice notes need Chrome or Safari on the https link');
-  try{const st=await navigator.mediaDevices.getUserMedia({audio:true}),mr=new MediaRecorder(st),ch=[],t0=Date.now();
-    REC={mr,t0,target};mr.ondataavailable=e=>e.data.size&&ch.push(e.data);
-    mr.onstop=()=>{st.getTracks().forEach(x=>x.stop());clearInterval(REC&&REC.tick);const tg=REC&&REC.target;REC=null;if(!tg||tg.dead)return;
-      const type=mr.mimeType||'audio/webm';tg.voice=new Blob(ch,{type});tg.voiceType=type;tg.secs=Math.round((Date.now()-t0)/1000);tg.voiceUrl=URL.createObjectURL(tg.voice);redraw()};
-    mr.start();redraw();
-    REC.tick=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);document.querySelectorAll('.rec-t').forEach(e=>e.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0'));if(s>=180&&mr.state==='recording')mr.stop()},300);
+  try{const st=await navigator.mediaDevices.getUserMedia({audio:true}),mr=new MediaRecorder(st),ch=[],t0=Date.now(),lang=vlang();
+    const R=REC={mr,t0,target,lang,finals:[],interim:'',srOk:!!SR,srErr:''};
+    Object.assign(target,{transcript:'',english:'',tlang:lang,tstate:''});
+    mr.ondataavailable=e=>e.data.size&&ch.push(e.data);
+    mr.onstop=()=>{st.getTracks().forEach(x=>x.stop());clearInterval(R.tick);R.stopping=true;if(R.rec)try{R.rec.stop()}catch(e){}
+      setTimeout(async()=>{REC=null;const tg=R.target;if(tg.dead)return;grab();
+        const type=mr.mimeType||'audio/webm';tg.voice=new Blob(ch,{type});tg.voiceType=type;tg.secs=Math.round((Date.now()-t0)/1000);tg.voiceUrl=URL.createObjectURL(tg.voice);
+        const said=(R.finals.join(' ')+' '+R.interim).replace(/\s+/g,' ').trim();tg.transcript=said;
+        if(!said){tg.tstate=R.srOk?(R.srErr?'err':'none'):'nosupport';redraw();return}
+        tg.tstate='translating';redraw();
+        try{const en=await toEnglish(said,R.lang);if(tg.dead)return;grab();tg.english=en;tg.tstate='done';tg.note=(tg.note&&tg.note.trim()?tg.note.trim()+'\n':'')+en}
+        catch(e){if(tg.dead)return;grab();tg.tstate='trfail';tg.note=(tg.note&&tg.note.trim()?tg.note.trim()+'\n':'')+said}
+        redraw()},450)};
+    mr.start();
+    if(SR){const startSR=()=>{const r=new SR();r.lang=R.lang;r.continuous=true;r.interimResults=true;R.rec=r;
+        r.onresult=e=>{let it='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal)R.finals.push(x[0].transcript);else it+=x[0].transcript}
+          R.interim=it;const el=document.querySelector('.rec-live');if(el)el.textContent=(R.finals.join(' ')+' '+it).trim()||'Listening…'};
+        r.onerror=e=>{if(e.error!=='no-speech'&&e.error!=='aborted')R.srErr=e.error};
+        r.onend=()=>{if(R.interim){R.finals.push(R.interim);R.interim=''}if(!R.stopping&&!R.srErr&&mr.state==='recording')try{startSR()}catch(e){}};
+        try{r.start()}catch(e){R.srErr='start'}};startSR()}
+    redraw();
+    R.tick=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);document.querySelectorAll('.rec-t').forEach(e=>e.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0'));if(s>=180&&mr.state==='recording')mr.stop()},300);
   }catch(e){REC=null;toast(e.name==='NotAllowedError'?'Microphone is blocked. Allow it in your browser settings.':'Could not record: '+e.message)}}
-function stopRec(){if(REC){REC.target.dead=true;if(REC.mr.state==='recording')REC.mr.stop()}}
-const voiceBtns=(t,clearAct,recAct)=>t.voiceUrl?`<audio controls src="${t.voiceUrl}"></audio><button class="sec sm" data-act="${clearAct}">Remove voice</button>`
-  :`<button class="sec ${REC&&REC.target===t?'rec-on':''}" data-act="${recAct}">${REC&&REC.target===t?'■ Stop <span class="rec-t">0:00</span>':'● Record voice note'}</button>`;
+function stopRec(){if(REC){REC.target.dead=true;REC.stopping=true;if(REC.rec)try{REC.rec.abort()}catch(e){}if(REC.mr.state==='recording')REC.mr.stop()}}
+const TMSG={translating:'Translating to English…',done:'Added to the note in English. Check it and fix any words.',trfail:'Could not translate right now, so the words were added as spoken.',
+  none:'No words were picked up. The audio is saved.',err:'This phone stopped writing down the words. The audio is saved.',nosupport:'This browser cannot write down speech. The audio is saved.'};
+const voiceBtns=(t,clearAct,recAct)=>{const live=REC&&REC.target===t,lname=(VLANGS.find(x=>x[0]===(t.tlang||vlang()))||[])[1];
+  if(t.voiceUrl)return `<div class="vbox"><div class="row"><audio controls src="${t.voiceUrl}"></audio><button class="sec sm" data-act="${clearAct}">Remove voice</button></div>
+    ${t.transcript?`<div class="said"><b>Said (${esc(lname)}):</b> ${esc(t.transcript)}</div>`:''}${t.tstate?`<div class="mut tstate ${t.tstate}">${TMSG[t.tstate]||''}</div>`:''}</div>`;
+  return `<div class="vbox"><div class="row"><button class="sec ${live?'rec-on':''}" data-act="${recAct}">${live?'■ Stop <span class="rec-t">0:00</span>':'● Record voice note'}</button>
+    ${live?'':`<select class="vlang" data-chg="vlang" aria-label="Language you will speak">${VLANGS.map(([c,l])=>`<option value="${c}" ${vlang()===c?'selected':''}>I'll speak ${l}</option>`).join('')}</select>`}</div>
+    ${live?`<div class="rec-live">${SR?'Listening…':'Recording (this browser cannot write down speech)'}</div>`:''}</div>`};

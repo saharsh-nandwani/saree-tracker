@@ -57,7 +57,7 @@ async function saveUpdate(){
     if(u.types.length||note||u.photo||u.voice){
       const photo=u.photo?await uploadImage(u.photo,d.name):null,voice=u.voice?await uploadBlob(u.voice,'voice_'+slug(d.name)+'_'+Date.now()+'.'+voiceExt(u.voiceType),u.voiceType.split(';')[0]):null;
       const tg=[d.id,...u.also],bt=tg.length>1?crypto.randomUUID():null,body=u.types.length?u.types.join(', ')+(note?' — '+note:''):(note||(voice?'Voice note':'Photo'));
-      for(const id of tg)await logEv(D(id),{event_type:'update',body,update_types:u.types.length?u.types:null,detail:det||null,photo_url:photo,voice_url:voice,voice_secs:voice?u.secs:null,batch_id:bt,is_important:true});
+      for(const id of tg)await logEv(D(id),{event_type:'update',body,update_types:u.types.length?u.types:null,detail:det||null,photo_url:photo,voice_url:voice,voice_secs:voice?u.secs:null,transcript:voice&&u.transcript||null,transcript_lang:voice&&u.transcript?u.tlang:null,batch_id:bt,is_important:true});
     }
     if(u.rd){const r=await saving(ins('reminders',{saree_id:d.id,due_date:u.rd,note:u.rn.trim()||null,assigned_to:u.ra||null}));S.rems.push({status:'open',...r[0]})}
     if(u.voiceUrl)URL.revokeObjectURL(u.voiceUrl);S.up=freshUp(d);toast('Saved');render();

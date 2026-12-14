@@ -105,3 +105,7 @@ button.big{min-height:48px;font-size:16px}.ssec{display:flex;gap:10px;align-item
   header .hbtns .hb{padding:6px 9px}
 }
 @media(max-width:380px){.seg button{font-size:12px}.hb{font-size:12px}}
+
+.vbox{display:flex;flex-direction:column;gap:6px;width:100%}.vlang{width:auto;flex:1;min-width:150px}
+.rec-live{background:#fff8f6;border:1px dashed #e6aea3;border-radius:10px;padding:8px 10px;font-size:14px;min-height:38px}
+.said{font-size:13.5px;background:#f4f6f4;border-radius:8px;padding:6px 9px;margin-top:4px}.tstate.trfail,.tstate.err,.tstate.none,.tstate.nosupport{color:var(--ambt)}

@@ -113,6 +113,10 @@ button.big{min-height:48px;font-size:16px}.ssec{display:flex;gap:10px;align-item
 }
 @media(max-width:380px){.seg button{font-size:12px}.hb{font-size:12px}}
 
+.vbox{display:flex;flex-direction:column;gap:6px;width:100%}.vlang{width:auto;flex:1;min-width:150px}
+.rec-live{background:#fff8f6;border:1px dashed #e6aea3;border-radius:10px;padding:8px 10px;font-size:14px;min-height:38px}
+.said{font-size:13.5px;background:#f4f6f4;border-radius:8px;padding:6px 9px;margin-top:4px}.tstate.trfail,.tstate.err,.tstate.none,.tstate.nosupport{color:var(--ambt)}
+
 </style></head><body>
 <div id="auth" class="hidden"></div>
 <div id="app" class="hidden"><header><div><div class="brand">UVS DESIGN DESK</div><div class="who" id="who"></div></div><div class="hbtns" id="hbtns"></div></header>
@@ -289,21 +293,56 @@ async function uploadImage(file,name){file=await shrink(file);
 const voiceExt=t=>/mp4|aac/.test(t)?'m4a':/ogg/.test(t)?'ogg':'webm';
 
 // ── VOICE NOTES (recorded audio) ─────────────────────────────────────────────
-// REC holds the live recorder; target is the state object that receives the clip, redraw repaints its form.
+// REC holds the live recorder; target is the state object (update form or sample form) that receives the clip and text.
+// While recording, the phone's own speech recognition writes down what is said; afterwards it is translated to English
+// (MyMemory, free) and added to the note. The audio is kept too, so nothing is lost if the words come out wrong.
+const VLANGS=[['hi-IN','Hindi'],['gu-IN','Gujarati'],['en-IN','English']];
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let REC=null;
-async function recToggle(target,redraw){
-  if(REC){if(REC.mr.state==='recording')REC.mr.stop();return}
+const vlang=()=>lsGet('uvs_vlang','hi-IN');
+async function toEnglish(text,lang){
+  const src=lang.split('-')[0];if(!text||src==='en')return text;
+  const parts=text.match(/[\s\S]{1,450}(?=\s|$)/g)||[text],out=[];
+  for(const p of parts){const r=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(p.trim())+'&langpair='+src+'|en');
+    const j=await r.json(),t=j&&j.responseData&&j.responseData.translatedText;
+    if(String(j.responseStatus)!=='200'||!t||/MYMEMORY WARNING|QUERY LENGTH LIMIT/i.test(t))throw new Error(j.responseDetails||'translation limit reached');out.push(t)}
+  return out.join(' ')}
+async function recToggle(target,redraw,grab){
+  grab=grab||(()=>{});
+  if(REC){REC.stopping=true;if(REC.rec)try{REC.rec.stop()}catch(e){}if(REC.mr.state==='recording')REC.mr.stop();return}
   if(!navigator.mediaDevices||!window.MediaRecorder||!window.isSecureContext)return toast('Voice notes need Chrome or Safari on the https link');
-  try{const st=await navigator.mediaDevices.getUserMedia({audio:true}),mr=new MediaRecorder(st),ch=[],t0=Date.now();
-    REC={mr,t0,target};mr.ondataavailable=e=>e.data.size&&ch.push(e.data);
-    mr.onstop=()=>{st.getTracks().forEach(x=>x.stop());clearInterval(REC&&REC.tick);const tg=REC&&REC.target;REC=null;if(!tg||tg.dead)return;
-      const type=mr.mimeType||'audio/webm';tg.voice=new Blob(ch,{type});tg.voiceType=type;tg.secs=Math.round((Date.now()-t0)/1000);tg.voiceUrl=URL.createObjectURL(tg.voice);redraw()};
-    mr.start();redraw();
-    REC.tick=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);document.querySelectorAll('.rec-t').forEach(e=>e.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0'));if(s>=180&&mr.state==='recording')mr.stop()},300);
+  try{const st=await navigator.mediaDevices.getUserMedia({audio:true}),mr=new MediaRecorder(st),ch=[],t0=Date.now(),lang=vlang();
+    const R=REC={mr,t0,target,lang,finals:[],interim:'',srOk:!!SR,srErr:''};
+    Object.assign(target,{transcript:'',english:'',tlang:lang,tstate:''});
+    mr.ondataavailable=e=>e.data.size&&ch.push(e.data);
+    mr.onstop=()=>{st.getTracks().forEach(x=>x.stop());clearInterval(R.tick);R.stopping=true;if(R.rec)try{R.rec.stop()}catch(e){}
+      setTimeout(async()=>{REC=null;const tg=R.target;if(tg.dead)return;grab();
+        const type=mr.mimeType||'audio/webm';tg.voice=new Blob(ch,{type});tg.voiceType=type;tg.secs=Math.round((Date.now()-t0)/1000);tg.voiceUrl=URL.createObjectURL(tg.voice);
+        const said=(R.finals.join(' ')+' '+R.interim).replace(/\s+/g,' ').trim();tg.transcript=said;
+        if(!said){tg.tstate=R.srOk?(R.srErr?'err':'none'):'nosupport';redraw();return}
+        tg.tstate='translating';redraw();
+        try{const en=await toEnglish(said,R.lang);if(tg.dead)return;grab();tg.english=en;tg.tstate='done';tg.note=(tg.note&&tg.note.trim()?tg.note.trim()+'\n':'')+en}
+        catch(e){if(tg.dead)return;grab();tg.tstate='trfail';tg.note=(tg.note&&tg.note.trim()?tg.note.trim()+'\n':'')+said}
+        redraw()},450)};
+    mr.start();
+    if(SR){const startSR=()=>{const r=new SR();r.lang=R.lang;r.continuous=true;r.interimResults=true;R.rec=r;
+        r.onresult=e=>{let it='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal)R.finals.push(x[0].transcript);else it+=x[0].transcript}
+          R.interim=it;const el=document.querySelector('.rec-live');if(el)el.textContent=(R.finals.join(' ')+' '+it).trim()||'Listening…'};
+        r.onerror=e=>{if(e.error!=='no-speech'&&e.error!=='aborted')R.srErr=e.error};
+        r.onend=()=>{if(R.interim){R.finals.push(R.interim);R.interim=''}if(!R.stopping&&!R.srErr&&mr.state==='recording')try{startSR()}catch(e){}};
+        try{r.start()}catch(e){R.srErr='start'}};startSR()}
+    redraw();
+    R.tick=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);document.querySelectorAll('.rec-t').forEach(e=>e.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0'));if(s>=180&&mr.state==='recording')mr.stop()},300);
   }catch(e){REC=null;toast(e.name==='NotAllowedError'?'Microphone is blocked. Allow it in your browser settings.':'Could not record: '+e.message)}}
-function stopRec(){if(REC){REC.target.dead=true;if(REC.mr.state==='recording')REC.mr.stop()}}
-const voiceBtns=(t,clearAct,recAct)=>t.voiceUrl?`<audio controls src="${t.voiceUrl}"></audio><button class="sec sm" data-act="${clearAct}">Remove voice</button>`
-  :`<button class="sec ${REC&&REC.target===t?'rec-on':''}" data-act="${recAct}">${REC&&REC.target===t?'■ Stop <span class="rec-t">0:00</span>':'● Record voice note'}</button>`;
+function stopRec(){if(REC){REC.target.dead=true;REC.stopping=true;if(REC.rec)try{REC.rec.abort()}catch(e){}if(REC.mr.state==='recording')REC.mr.stop()}}
+const TMSG={translating:'Translating to English…',done:'Added to the note in English. Check it and fix any words.',trfail:'Could not translate right now, so the words were added as spoken.',
+  none:'No words were picked up. The audio is saved.',err:'This phone stopped writing down the words. The audio is saved.',nosupport:'This browser cannot write down speech. The audio is saved.'};
+const voiceBtns=(t,clearAct,recAct)=>{const live=REC&&REC.target===t,lname=(VLANGS.find(x=>x[0]===(t.tlang||vlang()))||[])[1];
+  if(t.voiceUrl)return `<div class="vbox"><div class="row"><audio controls src="${t.voiceUrl}"></audio><button class="sec sm" data-act="${clearAct}">Remove voice</button></div>
+    ${t.transcript?`<div class="said"><b>Said (${esc(lname)}):</b> ${esc(t.transcript)}</div>`:''}${t.tstate?`<div class="mut tstate ${t.tstate}">${TMSG[t.tstate]||''}</div>`:''}</div>`;
+  return `<div class="vbox"><div class="row"><button class="sec ${live?'rec-on':''}" data-act="${recAct}">${live?'■ Stop <span class="rec-t">0:00</span>':'● Record voice note'}</button>
+    ${live?'':`<select class="vlang" data-chg="vlang" aria-label="Language you will speak">${VLANGS.map(([c,l])=>`<option value="${c}" ${vlang()===c?'selected':''}>I'll speak ${l}</option>`).join('')}</select>`}</div>
+    ${live?`<div class="rec-live">${SR?'Listening…':'Recording (this browser cannot write down speech)'}</div>`:''}</div>`};
 
 // ── SAMPLE ROUNDS ────────────────────────────────────────────────────────────
 // A sample line is a component (k) or the full design (k='design'), the latter optionally in a colour scheme (cs).
@@ -375,14 +414,14 @@ async function saveSm(){
     if(m.mode==='reject'&&prev){
       if(m.photo)photo=await uploadImage(m.photo,d.name+'_round'+prev.round_no);
       if(m.voice)voice=await uploadBlob(m.voice,'voice_'+slug(d.name)+'_'+Date.now()+'.'+voiceExt(m.voiceType),m.voiceType.split(';')[0]);
-      await updRound(d,prev,{status:'rejected',received_date:prev.received_date||todayStr(),decided_date:todayStr(),changes:m.changes,note:m.note.trim()||null,photo_url:photo,voice_url:voice,voice_secs:voice?m.secs:null});
+      await updRound(d,prev,{status:'rejected',received_date:prev.received_date||todayStr(),decided_date:todayStr(),changes:m.changes,note:m.note.trim()||null,photo_url:photo,voice_url:voice,voice_secs:voice?m.secs:null,transcript:voice&&m.transcript||null,transcript_lang:voice&&m.transcript?m.tlang:null});
     }
     await insRound(d,{componenttype:comp,colour_scheme_id:comp?null:cs,round_no:n,vendor:m.vendor||null,status:'withvendor',sent_date:todayStr(),due_date:m.due,note:m.mode==='send'?(m.note.trim()||null):null});
     if(comp){const w=d.ws[comp]||{},what=m.mode==='reject'?[...m.changes,m.note.trim()].filter(Boolean).join(', '):m.note.trim();
       await upsertWs(d,comp,{status:'onvendor',next_action_by:'vendor',next_action_date:m.due,iteration_count:n,completed_date:null,
         next_action_note:('Round '+n+(what?': '+what:' sent')).slice(0,240),...(m.vendor?{manufacturer:m.vendor}:{}),...(w.started_date?{}:{started_date:todayStr()})})}
     else if(!d.stages.includes('Sampling')&&!d.stages.includes('Design Approved'))toggleStage(d,'Sampling');
-    if(m.mode==='reject')logEv(d,{event_type:'sample',body:`${lineLabel(k,m.cs)} round ${prev.round_no} needs changes. Round ${n} sent to ${m.vendor||'vendor'}`,update_types:m.changes.length?m.changes:null,detail:m.note.trim()||null,photo_url:photo,voice_url:voice,voice_secs:voice?m.secs:null,is_important:true});
+    if(m.mode==='reject')logEv(d,{event_type:'sample',body:`${lineLabel(k,m.cs)} round ${prev.round_no} needs changes. Round ${n} sent to ${m.vendor||'vendor'}`,update_types:m.changes.length?m.changes:null,detail:m.note.trim()||null,photo_url:photo,voice_url:voice,voice_secs:voice?m.secs:null,transcript:voice&&m.transcript||null,transcript_lang:voice&&m.transcript?m.tlang:null,is_important:true});
     else logEv(d,{event_type:'sample',body:`${lineLabel(k,m.cs)} round ${n} sent to ${m.vendor||'vendor'}, back by ${fmtD(m.due)}`,detail:m.note.trim()||null});
     if(m.voiceUrl)URL.revokeObjectURL(m.voiceUrl);
     S.sm=null;closeModal();toast(`Round ${n} sent to ${m.vendor||'vendor'} · back by ${fmtD(m.due)}`);rerender();
@@ -405,7 +444,7 @@ function smpBlock(d,k,cs){
 function histRow(r){
   return `<div class="ev ${r.status==='approved'?'st':r.status==='rejected'?'rj':''}"><time>Round ${r.round_no} · ${esc(r.vendor||'No vendor')} · sent ${fmtD(r.sent_date)||'—'}${r.received_date?' · back '+fmtD(r.received_date):''}</time>
   <div><span class="tag ${r.status==='approved'?'g':r.status==='rejected'?'r':r.status==='received'?'w':''}">${RST[r.status]||r.status}</span>${(r.changes||[]).map(c=>` <span class="tag r">${esc(c)}</span>`).join('')}</div>
-  ${r.note?`<div>${esc(r.note)}</div>`:''}${r.voice_url?`<audio controls preload="none" src="${esc(r.voice_url)}"></audio>`:''}${r.photo_url?`<a href="${esc(r.photo_url)}" target="_blank" rel="noopener"><img src="${esc(r.photo_url)}" alt="Sample photo" loading="lazy"/></a>`:''}</div>`}
+  ${r.note?`<div>${esc(r.note)}</div>`:''}${r.voice_url?`<audio controls preload="none" src="${esc(r.voice_url)}"></audio>`:''}${saidLine(r)}${r.photo_url?`<a href="${esc(r.photo_url)}" target="_blank" rel="noopener"><img src="${esc(r.photo_url)}" alt="Sample photo" loading="lazy"/></a>`:''}</div>`}
 
 // ── AUTH SCREENS ─────────────────────────────────────────────────────────────
 const AUTH={staff:[],pick:null,pin:'',busy:false};
@@ -632,12 +671,13 @@ function venForm(n){const rows=n?S.mfrs.filter(m=>m.name===n):[],m=rows[0]||{},c
 function vendorMessage(v){const L=vendorLoad(v),items=[...L.sp.filter(x=>x.r.status==='withvendor').map(x=>`${x.d.name} – ${lineLabel(x.k,x.cs)} sample (round ${x.r.round_no})`),...L.jobs.map(x=>`${x.d.name} – ${x.c.l}`)];
   return `Hi ${v}, checking on these:\n`+[...new Set(items)].map((t,i)=>`${i+1}. ${t}`).join('\n')+`\nWhen can we expect them? Thanks.`}
 
+const saidLine=x=>x.transcript&&x.transcript_lang&&!/^en/.test(x.transcript_lang)?`<div class="said"><b>Said (${esc((VLANGS.find(v=>v[0]===x.transcript_lang)||[0,''])[1])}):</b> ${esc(x.transcript)}</div>`:'';
 // ── UPDATES FEED ─────────────────────────────────────────────────────────────
 function evHTML(e,showD){const d=D(e.saree_id),t=e.event_type,lk=e.batch_id?S.events.filter(x=>x.batch_id===e.batch_id&&x.id!==e.id).map(x=>(D(x.saree_id)||{}).code).filter(Boolean):[];
   return `<div class="ev ${t==='status'||t==='sample'?'st':''} ${e.is_important?'imp':''}"><time>${when(e.created_at)} · <b>${esc(nm(e.created_by))}</b>${e.voice_url?' · voice note':''}<button class="star" data-act="star" data-id="${e.id}" aria-label="Mark important">${e.is_important?'★':'☆'}</button></time>
   <div>${showD&&d?`<a href="#" data-act="open" data-id="${d.id}"><b>${esc(d.name)}</b></a> · `:''}${esc(e.body||'')}</div>
   ${(e.update_types||[]).length?`<div>${e.update_types.map(c=>`<span class="tag r">${esc(c)}</span>`).join(' ')}</div>`:''}${e.detail?`<div class="mut">${esc(e.detail)}</div>`:''}
-  ${e.voice_url?`<audio controls preload="none" src="${esc(e.voice_url)}"></audio>`:''}${e.photo_url?`<a href="${esc(e.photo_url)}" target="_blank" rel="noopener"><img src="${esc(e.photo_url)}" alt="" loading="lazy"/></a>`:''}${lk.length?`<div class="mut">Same update also on ${esc(lk.join(', '))}</div>`:''}</div>`}
+  ${e.voice_url?`<audio controls preload="none" src="${esc(e.voice_url)}"></audio>`:''}${saidLine(e)}${e.photo_url?`<a href="${esc(e.photo_url)}" target="_blank" rel="noopener"><img src="${esc(e.photo_url)}" alt="" loading="lazy"/></a>`:''}${lk.length?`<div class="mut">Same update also on ${esc(lk.join(', '))}</div>`:''}</div>`}
 function feedV(v){const l=S.events.filter(e=>S.uf==='all'||e.created_by===S.uf).filter((e,i,a)=>!e.batch_id||a.findIndex(x=>x.batch_id===e.batch_id)===i).slice(0,200);
   morph(v,`<h1>Updates</h1><div class="bar"><select data-chg="uf"><option value="all">Everyone</option>${Object.values(S.people).map(p=>`<option value="${p.user_id}" ${S.uf===p.user_id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>
   <div class="tl">${l.length?l.map(e=>evHTML(e,true)).join(''):'<div class="empty">No updates yet.</div>'}</div>`)}
@@ -700,7 +740,7 @@ async function saveUpdate(){
     if(u.types.length||note||u.photo||u.voice){
       const photo=u.photo?await uploadImage(u.photo,d.name):null,voice=u.voice?await uploadBlob(u.voice,'voice_'+slug(d.name)+'_'+Date.now()+'.'+voiceExt(u.voiceType),u.voiceType.split(';')[0]):null;
       const tg=[d.id,...u.also],bt=tg.length>1?crypto.randomUUID():null,body=u.types.length?u.types.join(', ')+(note?' — '+note:''):(note||(voice?'Voice note':'Photo'));
-      for(const id of tg)await logEv(D(id),{event_type:'update',body,update_types:u.types.length?u.types:null,detail:det||null,photo_url:photo,voice_url:voice,voice_secs:voice?u.secs:null,batch_id:bt,is_important:true});
+      for(const id of tg)await logEv(D(id),{event_type:'update',body,update_types:u.types.length?u.types:null,detail:det||null,photo_url:photo,voice_url:voice,voice_secs:voice?u.secs:null,transcript:voice&&u.transcript||null,transcript_lang:voice&&u.transcript?u.tlang:null,batch_id:bt,is_important:true});
     }
     if(u.rd){const r=await saving(ins('reminders',{saree_id:d.id,due_date:u.rd,note:u.rn.trim()||null,assigned_to:u.ra||null}));S.rems.push({status:'open',...r[0]})}
     if(u.voiceUrl)URL.revokeObjectURL(u.voiceUrl);S.up=freshUp(d);toast('Saved');render();
@@ -847,7 +887,7 @@ const ACT={
   'up-type':el=>{const u=S.up,c=el.dataset.v;u.types=u.types.includes(c)?u.types.filter(x=>x!==c):[...u.types,c];render()},
   'up-also':el=>{const u=S.up,c=el.dataset.v;u.also=u.also.includes(c)?u.also.filter(x=>x!==c):[...u.also,c];render()},
   'up-rec':()=>recToggle(S.up,render),
-  'up-voice-x':()=>{const u=S.up;if(u.voiceUrl)URL.revokeObjectURL(u.voiceUrl);Object.assign(u,{voice:null,voiceUrl:'',secs:0});render()},
+  'up-voice-x':()=>{const u=S.up;if(u.voiceUrl)URL.revokeObjectURL(u.voiceUrl);Object.assign(u,{voice:null,voiceUrl:'',secs:0,transcript:'',english:'',tstate:''});render()},
   'up-photo-x':()=>{Object.assign(S.up,{photo:null,photoPrev:''});render()},
   'save-up':()=>saveUpdate(),
   'del-d':()=>trashForm(D(S.openId)),
@@ -864,8 +904,8 @@ const ACT={
   'sm-q':el=>{grabSm();S.sm.due=addDays(+el.dataset.n);drawSm()},
   'sm-chg':el=>{grabSm();const c=el.dataset.v,a=S.sm.changes;S.sm.changes=a.includes(c)?a.filter(x=>x!==c):[...a,c];drawSm()},
   'sm-photo-x':()=>{grabSm();S.sm.photo=null;S.sm.photoPrev='';drawSm()},
-  'sm-rec':()=>{grabSm();recToggle(S.sm,drawSm)},
-  'sm-voice-x':()=>{grabSm();if(S.sm.voiceUrl)URL.revokeObjectURL(S.sm.voiceUrl);Object.assign(S.sm,{voice:null,voiceUrl:'',secs:0});drawSm()},
+  'sm-rec':()=>{grabSm();recToggle(S.sm,drawSm,grabSm)},
+  'sm-voice-x':()=>{grabSm();if(S.sm.voiceUrl)URL.revokeObjectURL(S.sm.voiceUrl);Object.assign(S.sm,{voice:null,voiceUrl:'',secs:0,transcript:'',english:'',tstate:''});drawSm()},
   'sm-save':()=>saveSm(),
   // colours, production, vendors
   'cs-new':()=>csForm(),
@@ -909,6 +949,7 @@ const CHG2={
   'nd-file':el=>{const f=el.files[0];if(!f)return;S.nd.file=f;readImg(f,u=>{S.nd.preview=u;drawNd()})},
   'sm-file':el=>{const f=el.files[0];if(!f||!S.sm)return;grabSm();S.sm.photo=f;readImg(f,u=>{if(S.sm){S.sm.photoPrev=u;drawSm()}})},
   'pf-s':()=>runLines(),
+  vlang:el=>lsSet('uvs_vlang',el.value),
   'pf-v':el=>document.querySelectorAll('.pf-lv').forEach(x=>x.value=el.value),
   's-date':el=>{const x=staffFind(el.dataset.v);if(!x)return;staffSetDate(x,el.value||null).then(()=>{toast('Saved');setTimeout(render,600)}).catch(()=>{})},
 };

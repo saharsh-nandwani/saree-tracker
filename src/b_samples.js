@@ -69,14 +69,14 @@ async function saveSm(){
     if(m.mode==='reject'&&prev){
       if(m.photo)photo=await uploadImage(m.photo,d.name+'_round'+prev.round_no);
       if(m.voice)voice=await uploadBlob(m.voice,'voice_'+slug(d.name)+'_'+Date.now()+'.'+voiceExt(m.voiceType),m.voiceType.split(';')[0]);
-      await updRound(d,prev,{status:'rejected',received_date:prev.received_date||todayStr(),decided_date:todayStr(),changes:m.changes,note:m.note.trim()||null,photo_url:photo,voice_url:voice,voice_secs:voice?m.secs:null});
+      await updRound(d,prev,{status:'rejected',received_date:prev.received_date||todayStr(),decided_date:todayStr(),changes:m.changes,note:m.note.trim()||null,photo_url:photo,voice_url:voice,voice_secs:voice?m.secs:null,transcript:voice&&m.transcript||null,transcript_lang:voice&&m.transcript?m.tlang:null});
     }
     await insRound(d,{componenttype:comp,colour_scheme_id:comp?null:cs,round_no:n,vendor:m.vendor||null,status:'withvendor',sent_date:todayStr(),due_date:m.due,note:m.mode==='send'?(m.note.trim()||null):null});
     if(comp){const w=d.ws[comp]||{},what=m.mode==='reject'?[...m.changes,m.note.trim()].filter(Boolean).join(', '):m.note.trim();
       await upsertWs(d,comp,{status:'onvendor',next_action_by:'vendor',next_action_date:m.due,iteration_count:n,completed_date:null,
         next_action_note:('Round '+n+(what?': '+what:' sent')).slice(0,240),...(m.vendor?{manufacturer:m.vendor}:{}),...(w.started_date?{}:{started_date:todayStr()})})}
     else if(!d.stages.includes('Sampling')&&!d.stages.includes('Design Approved'))toggleStage(d,'Sampling');
-    if(m.mode==='reject')logEv(d,{event_type:'sample',body:`${lineLabel(k,m.cs)} round ${prev.round_no} needs changes. Round ${n} sent to ${m.vendor||'vendor'}`,update_types:m.changes.length?m.changes:null,detail:m.note.trim()||null,photo_url:photo,voice_url:voice,voice_secs:voice?m.secs:null,is_important:true});
+    if(m.mode==='reject')logEv(d,{event_type:'sample',body:`${lineLabel(k,m.cs)} round ${prev.round_no} needs changes. Round ${n} sent to ${m.vendor||'vendor'}`,update_types:m.changes.length?m.changes:null,detail:m.note.trim()||null,photo_url:photo,voice_url:voice,voice_secs:voice?m.secs:null,transcript:voice&&m.transcript||null,transcript_lang:voice&&m.transcript?m.tlang:null,is_important:true});
     else logEv(d,{event_type:'sample',body:`${lineLabel(k,m.cs)} round ${n} sent to ${m.vendor||'vendor'}, back by ${fmtD(m.due)}`,detail:m.note.trim()||null});
     if(m.voiceUrl)URL.revokeObjectURL(m.voiceUrl);
     S.sm=null;closeModal();toast(`Round ${n} sent to ${m.vendor||'vendor'} · back by ${fmtD(m.due)}`);rerender();
@@ -99,4 +99,4 @@ function smpBlock(d,k,cs){
 function histRow(r){
   return `<div class="ev ${r.status==='approved'?'st':r.status==='rejected'?'rj':''}"><time>Round ${r.round_no} · ${esc(r.vendor||'No vendor')} · sent ${fmtD(r.sent_date)||'—'}${r.received_date?' · back '+fmtD(r.received_date):''}</time>
   <div><span class="tag ${r.status==='approved'?'g':r.status==='rejected'?'r':r.status==='received'?'w':''}">${RST[r.status]||r.status}</span>${(r.changes||[]).map(c=>` <span class="tag r">${esc(c)}</span>`).join('')}</div>
-  ${r.note?`<div>${esc(r.note)}</div>`:''}${r.voice_url?`<audio controls preload="none" src="${esc(r.voice_url)}"></audio>`:''}${r.photo_url?`<a href="${esc(r.photo_url)}" target="_blank" rel="noopener"><img src="${esc(r.photo_url)}" alt="Sample photo" loading="lazy"/></a>`:''}</div>`}
+  ${r.note?`<div>${esc(r.note)}</div>`:''}${r.voice_url?`<audio controls preload="none" src="${esc(r.voice_url)}"></audio>`:''}${saidLine(r)}${r.photo_url?`<a href="${esc(r.photo_url)}" target="_blank" rel="noopener"><img src="${esc(r.photo_url)}" alt="Sample photo" loading="lazy"/></a>`:''}</div>`}

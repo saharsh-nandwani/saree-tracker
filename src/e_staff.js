@@ -82,7 +82,7 @@ const ACT={
   'up-type':el=>{const u=S.up,c=el.dataset.v;u.types=u.types.includes(c)?u.types.filter(x=>x!==c):[...u.types,c];render()},
   'up-also':el=>{const u=S.up,c=el.dataset.v;u.also=u.also.includes(c)?u.also.filter(x=>x!==c):[...u.also,c];render()},
   'up-rec':()=>recToggle(S.up,render),
-  'up-voice-x':()=>{const u=S.up;if(u.voiceUrl)URL.revokeObjectURL(u.voiceUrl);Object.assign(u,{voice:null,voiceUrl:'',secs:0});render()},
+  'up-voice-x':()=>{const u=S.up;if(u.voiceUrl)URL.revokeObjectURL(u.voiceUrl);Object.assign(u,{voice:null,voiceUrl:'',secs:0,transcript:'',english:'',tstate:''});render()},
   'up-photo-x':()=>{Object.assign(S.up,{photo:null,photoPrev:''});render()},
   'save-up':()=>saveUpdate(),
   'del-d':()=>trashForm(D(S.openId)),
@@ -99,8 +99,8 @@ const ACT={
   'sm-q':el=>{grabSm();S.sm.due=addDays(+el.dataset.n);drawSm()},
   'sm-chg':el=>{grabSm();const c=el.dataset.v,a=S.sm.changes;S.sm.changes=a.includes(c)?a.filter(x=>x!==c):[...a,c];drawSm()},
   'sm-photo-x':()=>{grabSm();S.sm.photo=null;S.sm.photoPrev='';drawSm()},
-  'sm-rec':()=>{grabSm();recToggle(S.sm,drawSm)},
-  'sm-voice-x':()=>{grabSm();if(S.sm.voiceUrl)URL.revokeObjectURL(S.sm.voiceUrl);Object.assign(S.sm,{voice:null,voiceUrl:'',secs:0});drawSm()},
+  'sm-rec':()=>{grabSm();recToggle(S.sm,drawSm,grabSm)},
+  'sm-voice-x':()=>{grabSm();if(S.sm.voiceUrl)URL.revokeObjectURL(S.sm.voiceUrl);Object.assign(S.sm,{voice:null,voiceUrl:'',secs:0,transcript:'',english:'',tstate:''});drawSm()},
   'sm-save':()=>saveSm(),
   // colours, production, vendors
   'cs-new':()=>csForm(),
@@ -144,6 +144,7 @@ const CHG2={
   'nd-file':el=>{const f=el.files[0];if(!f)return;S.nd.file=f;readImg(f,u=>{S.nd.preview=u;drawNd()})},
   'sm-file':el=>{const f=el.files[0];if(!f||!S.sm)return;grabSm();S.sm.photo=f;readImg(f,u=>{if(S.sm){S.sm.photoPrev=u;drawSm()}})},
   'pf-s':()=>runLines(),
+  vlang:el=>lsSet('uvs_vlang',el.value),
   'pf-v':el=>document.querySelectorAll('.pf-lv').forEach(x=>x.value=el.value),
   's-date':el=>{const x=staffFind(el.dataset.v);if(!x)return;staffSetDate(x,el.value||null).then(()=>{toast('Saved');setTimeout(render,600)}).catch(()=>{})},
 };

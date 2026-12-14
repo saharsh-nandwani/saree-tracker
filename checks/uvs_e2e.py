@@ -52,7 +52,7 @@ def filt(rows, qs):
 def handle(route, req):
     u, m = req.url, req.method
     pd = '' if '/storage/' in u else (req.post_data or '')
-    calls.append((m, u.split('.co')[-1][:100], pd[:180]))
+    calls.append((m, u.split('.co')[-1][:100], pd[:600]))
     j = lambda b, s=200: route.fulfill(status=s, content_type='application/json', body=json.dumps(b))
     if '/rpc/owner_exists' in u: return j(True)
     if '/rpc/list_staff_names' in u: return j([{'user_id':'u1','name':'Saharsh N','role':'owner'},{'user_id':'u2','name':'Ramesh','role':'staff'}])
