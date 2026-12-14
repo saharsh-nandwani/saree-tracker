@@ -29,7 +29,7 @@ with sync_playwright() as p:
         print(tag,'note:',repr(pg.input_value('#ut')))
         pg.click('#sv');pg.wait_for_timeout(700);pg.screenshot(path=f'/home/claude/shots/v-{tag}-3saved.png',full_page=True)
         # sample needs-changes modal
-        pg.click('#dp-comps [data-act=sm-back] >> nth=0');pg.click('#dp-comps [data-act=sm-no] >> nth=0');pg.wait_for_timeout(200)
+        pg.click('#dp-comps [data-act=sm-back] >> nth=0');pg.click('#st-save');pg.wait_for_timeout(200);pg.click('#dp-comps [data-act=sm-no] >> nth=0');pg.wait_for_timeout(200)
         pg.fill('#sm-note','Colour off');pg.click('[data-act=sm-rec]');pg.wait_for_timeout(400);pg.click('[data-act=sm-rec]');pg.wait_for_timeout(900)
         print(tag,'sm note:',repr(pg.input_value('#sm-note')));pg.screenshot(path=f'/home/claude/shots/v-{tag}-4modal.png')
         pg.click('#sm-save');pg.wait_for_timeout(700)

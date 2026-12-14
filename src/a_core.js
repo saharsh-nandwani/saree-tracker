@@ -39,8 +39,8 @@ const IMG_PH='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke
 const thumb=(d,cls='th')=>d&&d.image_url?`<img class="${cls}" src="${esc(d.image_url)}" alt="" loading="lazy"/>`:`<span class="${cls} ph">${IMG_PH}</span>`;
 const PAL=[['#dbeafe','#1e40af'],['#dcfce7','#166534'],['#fef3c7','#854d0e'],['#f3e8ff','#6b21a8'],['#fee2e2','#991b1b'],['#ffedd5','#9a3412'],['#ccfbf1','#0f766e'],['#fce7f3','#9d174d'],['#e0e7ff','#3730a3'],['#e7e5e4','#44403c']];
 function vcol(n){let h=0;for(const ch of String(n))h=(h*31+ch.charCodeAt(0))|0;return PAL[Math.abs(h)%PAL.length]}
-const vtag=n=>{if(!n)return '<span class="mut">No vendor</span>';const [bg,fg]=vcol(n);return `<span class="vtag" style="background:${bg};color:${fg}">${esc(n)}</span>`};
-const STC={'Designing':'','CAD Stage':'b','Sampling':'w','Design Approved':'g','Production':'p','Done':'g','Hold':'r'};
+const vtag=n=>n?`<span class="vn">${esc(n)}</span>`:'<span class="mut">No vendor</span>';
+const STC={'Design Approved':'g','Done':'g','Hold':'r'};
 const stag=s=>`<span class="tag ${STC[s]||''}">${esc(s)}</span>`;
 let toastT,toastUndo=null;
 function toast(m,undo){const t=$('toast');toastUndo=undo||null;t.innerHTML=esc(m)+(undo?' <button class="toast-undo" data-act="undo">Undo</button>':'');

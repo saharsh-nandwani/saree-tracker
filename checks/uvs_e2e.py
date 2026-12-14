@@ -128,7 +128,8 @@ with sync_playwright() as p:
             pg.click('#sv'); pg.wait_for_timeout(700); shot(pg, f'{tag}-4saved')
             # blouse: first sample; saree: came back -> needs changes -> decide later -> send next round
             pg.click('#ln-blouse- [data-act=sm-send]'); pg.wait_for_timeout(300); shot(pg, f'{tag}-5send', False); pg.click('#sm-save'); pg.wait_for_timeout(600)
-            pg.click('#ln-mainsaree- [data-act=sm-back]'); pg.wait_for_timeout(300)
+            pg.click('#ln-mainsaree- [data-act=sm-back]'); pg.fill('#st-note','Looks close'); pg.click('#st-save'); pg.wait_for_timeout(300)
+            assert [r for r in DB['sample_rounds'] if r['id']=='r2'][0].get('back_note')=='Looks close'
             pg.click('#ln-mainsaree- [data-act=sm-no]'); pg.wait_for_timeout(300)
             pg.click('[data-act=sm-chg][data-v="Butta size change"]'); pg.fill('#sm-note', 'Smaller butta'); pg.click('[data-act=sm-later][data-v="1"]'); pg.wait_for_timeout(100)
             assert pg.input_value('#sm-note') == 'Smaller butta'
@@ -148,12 +149,17 @@ with sync_playwright() as p:
             assert [r for r in DB['sample_rounds'] if r['saree_id']=='s1' and r['componenttype']=='mainsaree' and r['round_no']==3], 'round 3 not sent'
             pg.click('.due-btn >> nth=0'); pg.wait_for_timeout(200); shot(pg, f'{tag}-8b-today-edit')
             # vendor visit for Guddu Textiles: tick round 3 came back + full sample came back
-            nav('samples'); pg.click('[data-act=visit-pick]'); pg.wait_for_timeout(200); pg.click('#modal [data-act=visit][data-v=v1]'); pg.wait_for_timeout(300)
+            nav('today'); pg.click('[data-act=tg][data-v=vendor]'); pg.wait_for_timeout(200); shot(pg, f'{tag}-8c-byvendor'); pg.click('#view [data-act=visit][data-v=v1]'); pg.wait_for_timeout(300)
             pg.click('#modal [data-act=vv-back] >> nth=0'); pg.click('#modal [data-act=vv-back] >> nth=1'); pg.wait_for_timeout(100); shot(pg, f'{tag}-9visit', False)
             pg.click('#vv-save'); pg.wait_for_timeout(700)
             assert len([r for r in DB['sample_rounds'] if r.get('vendor_id')=='v1' and r['status']=='received'])>=2, 'visit did not mark came back'
-            pg.click('#view [data-act=sm-ok] >> nth=0'); pg.wait_for_timeout(300); pg.click('#toast [data-act=undo]'); pg.wait_for_timeout(300)
-            pg.click('#view [data-act=sm-ok] >> nth=0'); pg.wait_for_timeout(300); shot(pg, f'{tag}-9b-samples-after')
+            pg.click('[data-act=tg][data-v=date]')
+            pg.click('#view [data-act=sm-ok] >> nth=0'); pg.click('#st-save'); assert pg.inner_text('#st-err'), 'approve without note allowed'
+            pg.fill('#st-note','Pallu as is, colours final'); pg.click('#st-save'); pg.wait_for_timeout(300); pg.click('#toast [data-act=undo]'); pg.wait_for_timeout(300)
+            pg.click('#view [data-act=sm-ok] >> nth=0'); pg.fill('#st-note','Final'); pg.click('#st-save'); pg.wait_for_timeout(300)
+            assert [r for r in DB['sample_rounds'] if r.get('outcome_note')=='Final'], 'approve note not saved'
+            nav('samples'); shot(pg, f'{tag}-9b-samples')
+            nav('today'); pg.click('[data-act=cleanup]'); pg.wait_for_timeout(300); shot(pg, f'{tag}-9c-cleanup', False); pg.click('#cl-save'); pg.wait_for_timeout(700)
             # colours approve + production
             nav('colours'); pg.click('[data-act=cs-st][data-v=Approved]'); pg.wait_for_timeout(200)
             nav('production'); pg.click('[data-act=run-new]'); pg.wait_for_timeout(300)
@@ -181,6 +187,8 @@ with sync_playwright() as p:
             pg.click('[data-act=menu]'); pg.wait_for_timeout(200); shot(pg, f'{tag}-18menu', False); pg.click('#modal [data-act=logins]'); pg.wait_for_timeout(400); pg.keyboard.press('Escape')
             pg.click('[data-act=menu]'); pg.click('#modal [data-act=mode][data-v=staff]'); pg.wait_for_timeout(300); shot(pg, f'{tag}-19staffview')
         else:
+            pg.click('[data-act=staff-note] >> nth=0'); pg.fill('#st-note','Vendor says 2 more days'); pg.click('#st-save'); pg.wait_for_timeout(500)
+            assert [e for e in DB['design_events'] if e.get('body')=='Vendor says 2 more days'], 'staff note not saved'
             pg.click('[data-act=s-qdate] >> nth=0'); pg.wait_for_timeout(500)
             pg.click('[data-act=staff-group][data-v=vendor]'); pg.wait_for_timeout(300); shot(pg, f'{tag}-2byvendor')
             pg.click('[data-act=staff-group][data-v=urgency]'); pg.wait_for_timeout(300)

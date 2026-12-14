@@ -98,7 +98,7 @@ button.big{min-height:48px;font-size:16px}.ssec{display:flex;gap:10px;align-item
   .sph.ph{height:90px}
   .trow{flex-wrap:wrap}.trow .tmain{flex-basis:calc(100% - 70px)}.trow .due{width:100%}.trow .tact{width:100%;justify-content:flex-start}
   .item .tact{width:100%;justify-content:flex-start}.item:has(.tact){flex-wrap:wrap}.item:has(.tact) .tmain{flex-basis:calc(100% - 70px)}
-  .seg{display:grid;grid-template-columns:repeat(4,1fr);width:100%}.seg button{padding:6px 2px}.seg.big{grid-template-columns:1fr 1fr}
+  .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;width:100%}.row.sp>.seg{width:auto}.seg button{padding:6px 2px}.seg.big{grid-template-columns:1fr 1fr}
   .scard{grid-template-columns:1fr}.sph{width:100%;height:200px}.sacts{grid-template-columns:1fr}
   .pl{grid-template-columns:1fr 90px}.pl select{grid-column:1/-1}
   .sb{width:100%}.sb button{flex:1}
@@ -138,3 +138,12 @@ button.big{min-height:48px;font-size:16px}.ssec{display:flex;gap:10px;align-item
   .trow .tmain{min-width:0}
   .dtop .cover{width:96px;height:120px}
 }
+/* neutral labels; colour only for urgency */
+.vn{font-weight:600;font-size:13.5px}.tag{background:#eef1ef;color:#3c4b44}.tag.b,.tag.p{background:#eef1ef;color:#3c4b44}
+.flow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:12px 0 6px;font-size:13px}.flow span{color:var(--mut)}.flow span.past{color:var(--g)}
+.flow span.now{color:var(--g);font-weight:800;border-bottom:2px solid var(--g)}.flow i{color:#b8c7bd;font-style:normal}
+.banner{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--amb);border:1px solid #f0d9a8;border-radius:12px;padding:10px 14px;margin-bottom:12px}
+.vgrp{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:20px 0 10px}.vgrp h2{margin:0;flex:1}
+.clrow{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:10px 0}
+body:has(#modal) #toast{bottom:auto;top:calc(12px + env(safe-area-inset-top))}
+@media(max-width:799px){.bar>input{flex-basis:100%}.card{padding:12px}.clrow .seg{width:100%}.vgrp h2{flex-basis:100%}}

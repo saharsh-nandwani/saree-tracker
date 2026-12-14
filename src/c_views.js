@@ -28,7 +28,7 @@ async function start(){
   const uid=S.session.user_id||jwtSub(S.session.access_token);
   const rows=await rest('staff_members','select=user_id,name,role,is_active&user_id=eq.'+uid),me=rows&&rows[0];
   if(!me||!me.is_active){signOut('This login is switched off. Ask the owner.');return}
-  S.me=me;S.mode=me.role==='owner'?'owner':'staff';S.staffGroup=lsGet('st_sgroup','urgency');S.tab=lsGet('uvs_tab','today');
+  S.me=me;S.mode=me.role==='owner'?'owner':'staff';S.staffGroup=lsGet('st_sgroup','urgency');S.tg=lsGet('uvs_tg','date');S.tab=lsGet('uvs_tab','today');
   await loadData();$('auth').classList.add('hidden');$('app').classList.remove('hidden');S.openId=null;render();scrollTo(0,0)}
 
 // ── SHELL ────────────────────────────────────────────────────────────────────
@@ -43,7 +43,7 @@ function render(){
   $('hbtns').innerHTML=(staff?'':'<button class="hb" data-act="gsearch">Search</button>')+`<button class="hb" data-act="refresh" aria-label="Reload">↻</button><button class="hb" data-act="menu">Menu</button>`;
   if(staff){$('nav').innerHTML='';$('nav').classList.add('hidden');return renderStaff()}
   $('nav').classList.remove('hidden');
-  const tb=todayBuckets(),sp=samplePool(),badge={today:tb.overdue.length+tb.today.length,samples:sp.filter(x=>x.r.status==='received'||isLate(x)).length};
+  const tb=todayBuckets(),sp=samplePool(),badge={today:tb.overdue.length+tb.today.length};
   const xtra=TABS.slice(4).some(([k])=>k===S.tab);
   morph($('nav'),TABS.map(([k,l],i)=>`<button class="${i>3?'xtra ':''}${S.tab===k&&!S.openId?'on':''}" data-act="go" data-v="${k}">${l}${badge[k]?` <span class="nb">${badge[k]}</span>`:''}</button>`).join('')+`<button class="more-btn ${xtra&&!S.openId?'on':''}" data-act="more">More</button>`);
   if(S.openId)return designPage();
@@ -52,7 +52,7 @@ function render(){
 }
 function openModal(html){closeModal();const m=document.createElement('div');m.id='modal';m.innerHTML=`<div class="panel" role="dialog" aria-modal="true">${html}</div>`;
   m.addEventListener('mousedown',e=>{if(e.target===m)closeModal()});document.body.appendChild(m)}
-function closeModal(){const m=$('modal');if(m){stopRec();S.sm&&(S.sm.dead=true);S.sm=null;m.remove()}}
+function closeModal(){const m=$('modal');if(m){stopRec();S.sm&&(S.sm.dead=true);S.sm=null;S.st&&(S.st.dead=true);S.st=null;m.remove()}}
 function confirmBox(title,text,ok,fn){openModal(`<h2>${esc(title)}</h2><p>${esc(text)}</p><div class="mfoot"><button class="sec" data-act="close-modal">Cancel</button><button id="cf-ok">${esc(ok)}</button></div>`);
   $('cf-ok').onclick=()=>{closeModal();fn()};setTimeout(()=>$('cf-ok').focus(),0)}
 // simple form dialog: fn throws Error(message) to keep it open
@@ -82,7 +82,7 @@ const sbtns=(d,k,st,act)=>`<div class="seg">${['onme','onvendor','done','hold'].
 // One compact row per due item: what it is, when, and the one action that moves it on. Tap the date to change it.
 function trow(x){const [dc,dl]=dueLabel(x.diff),d=x.d,key=x.kind==='rem'?'r'+x.r.id:x.kind==='smp'?'s'+d.id+x.k+x.cs:'w'+d.id+x.c.k,open=S.topen.has(key);
   let tag,sub,act,edit='',cls=dc==='od'?'od':'';
-  if(x.kind==='smp'){const st=lineState(d,x.k,x.cs),r=x.r;tag=`<span class="tag w">${esc(smpName(x.k,x.cs))}</span> ${vtag(rv(r))}`;sub=st.line;act=st.btns;if(r.status==='received')cls=cls||'bk';
+  if(x.kind==='smp'){const st=lineState(d,x.k,x.cs),r=x.r;tag=`<span class="tag">${esc(smpName(x.k,x.cs))}</span> ${vtag(rv(r))}`;sub=st.line;act=st.btns;if(r.status==='received')cls=cls||'bk';
     if(r.status==='withvendor')edit=`<label>Expected back</label><input type="date" data-chg="sdate" data-id="${d.id}" data-k="${x.k}" data-cs="${x.cs}" value="${esc(r.due_date||'')}"/>${qd('sqdate',d.id,x.k+'" data-cs="'+x.cs)}`;
     if(r.status==='rejected')edit=`<label>Decide by</label><input type="date" data-chg="ddate" data-id="${d.id}" data-k="${x.k}" data-cs="${x.cs}" value="${esc(r.decide_by||'')}"/>`}
   else if(x.kind==='ws'){const {c,w}=x;tag=`<span class="tag">${esc(c.l)}</span> ${vtag(vendorOf(d,c.k))}`;sub=esc(w.next_action_note||(w.status==='onme'?'With you':'With the vendor, no sample logged'));
@@ -93,14 +93,40 @@ function trow(x){const [dc,dl]=dueLabel(x.diff),d=x.d,key=x.kind==='rem'?'r'+x.r
   <div class="tright">${edit?`<button class="due-btn ${dc}" data-act="t-open" data-v="${key}">${dl}${x.date?' · '+fmtD(x.date):''} <span aria-hidden="true">${open?'▴':'▾'}</span></button>`:`<span class="due ${dc}">${dl}</span>`}<div class="sb">${act}</div></div>
   ${open&&edit?`<div class="tedit">${edit}</div>`:''}</div>`}
 function todayV(v){
-  const q=S.q.toLowerCase(),items=todayItems().filter(x=>!q||[x.d.name,x.d.code,x.kind==='ws'?vendorOf(x.d,x.c.k)+' '+x.c.l:x.kind==='smp'?rv(x.r)+' '+lineLabel(x.k,x.cs):x.r.note].join(' ').toLowerCase().includes(q)),b=todayBuckets(items),tab=S.tt;
-  const tabs=[['all','All',b.overdue.length+b.today.length+b.onme.length+b.onvendor.length+b.later.length],['overdue','Overdue',b.overdue.length],['today','Due today',b.today.length],['onme','Waiting on me',b.onme.length],['onvendor','With vendors',b.onvendor.length],['later','Follow-ups',b.later.length],['nodate','No date',b.nodate.length]];
-  const sec=(t,a)=>a.length?`<h2>${t} <span class="mut">(${a.length})</span></h2>`+a.map(trow).join(''):'';
-  const body=tab==='all'?sec('Overdue',b.overdue)+sec('Due today',b.today)+sec('Waiting on me',b.onme)+sec('With vendors',b.onvendor)+sec('Coming follow-ups',b.later):b[tab].map(trow).join('');
-  morph(v,`<h1>Today</h1><div class="bar"><input id="tq" placeholder="Search design, vendor, part" value="${esc(S.q)}" data-in="q"/>
+  const q=S.q.toLowerCase(),items=todayItems().filter(x=>!q||[x.d.name,x.d.code,x.kind==='ws'?vendorOf(x.d,x.c.k)+' '+x.c.l:x.kind==='smp'?rv(x.r)+' '+lineLabel(x.k,x.cs):x.r.note].join(' ').toLowerCase().includes(q)),b=todayBuckets(items),tab=S.tt in b||S.tt==='all'?S.tt:'all';
+  const tabs=[['all','All',items.length],['overdue','Overdue',b.overdue.length],['onme','Needs me',b.onme.length],['onvendor','With vendors',b.onvendor.length]];
+  const shown=tab==='all'?items:b[tab],byDate=(p,q)=>(p.date||'9999')<(q.date||'9999')?-1:1,sec=(t,a)=>a.length?`<h2>${t} <span class="mut">(${a.length})</span></h2>`+a.map(trow).join(''):'';
+  let body;
+  if(S.tg==='vendor'){const g={};shown.forEach(x=>{const k=(x.kind==='smp'?rvId(x.r):x.kind==='ws'?vendorIdOf(x.d,x.c.k):'')||'_';(g[k]=g[k]||[]).push(x)});
+    const urg=a=>a.filter(x=>x.diff!==null&&x.diff<=0).length;
+    body=Object.keys(g).sort((a,c)=>(a==='_')-(c==='_')||urg(g[c])-urg(g[a])||vname(a).localeCompare(vname(c))).map(k=>`<div class="vgrp"><h2>${k==='_'?'Follow-ups':esc(vname(k))} <span class="mut">(${g[k].length})</span></h2>
+      ${k==='_'?'':`<button class="sm sec" data-act="visit" data-v="${k}">Vendor visit</button><button class="sm sec" data-act="copy-msg" data-v="${k}">Copy message</button>`}</div>`+g[k].sort(byDate).map(trow).join('')).join('')}
+  else body=tab==='all'?sec('Overdue',b.overdue)+sec('Due today',b.today)+sec('Needs me',b.onme)+sec('With vendors',b.onvendor)+sec('Coming follow-ups',b.later):shown.sort(byDate).map(trow).join('');
+  const old=isOwner()?legacyParts().length:0;
+  morph(v,`<div class="row sp"><h1>Today</h1><div class="seg"><button class="${S.tg!=='vendor'?'on':''}" data-act="tg" data-v="date">By date</button><button class="${S.tg==='vendor'?'on':''}" data-act="tg" data-v="vendor">By vendor</button></div></div>
+  ${old?`<div class="banner"><div><b>${plural(old,'old part')}</b> marked "With vendor" with no sample logged.</div><button class="sm" data-act="cleanup">Sort them out</button></div>`:''}
+  <div class="bar"><input id="tq" placeholder="Search design, vendor, part" value="${esc(S.q)}" data-in="q"/>
     <select data-chg="rf"><option value="all" ${S.rf==='all'?'selected':''}>Everyone's follow-ups</option><option value="mine" ${S.rf==='mine'?'selected':''}>My follow-ups</option></select></div>
   <div class="chips">${tabs.map(([k,l,n])=>`<button class="pick ${tab===k?'on':''}" data-act="tt" data-v="${k}">${l} <b>${n}</b></button>`).join('')}</div>
   <div id="tl-body">${body||'<div class="empty">Nothing here. Every follow-up is on track.</div>'}</div>`)}
+// ── ONE-TIME CLEANUP of parts marked "With vendor" before samples were tracked ──
+function legacyParts(){const out=[];live().forEach(d=>compsFor(d).forEach(c=>{const w=d.ws[c.k];if(w&&w.status==='onvendor'&&!roundsOf(d,c.k,'').length)out.push({d,c,w})}));return out}
+function openCleanup(){S.cl={pick:{},sent:addDays(-7)};legacyParts().forEach(x=>S.cl.pick[x.d.id+'|'+x.c.k]='out');
+  openModal(`<h2>Sort out old parts</h2><div id="cl-body"></div><p class="err" id="cl-err"></p><div class="mfoot"><button class="sec" data-act="close-modal">Later</button><button id="cl-save" data-act="cl-save">Save</button></div>`);drawCleanup()}
+function drawCleanup(){const c=S.cl,b=$('cl-body');if(!c||!b)return;if($('cl-sent'))c.sent=$('cl-sent').value;const L=legacyParts();
+  b.innerHTML=`<p class="mut">These were marked "With vendor" before samples were tracked. Say where each one really is. "Out" logs it as sample round 1.</p>
+  <div class="row"><span class="mut">Set all:</span>${[['out','Out with vendor'],['me','With me'],['off','Not active']].map(([v,l])=>`<button class="sm sec" data-act="cl-all" data-v="${v}">${l}</button>`).join('')}</div>
+  <label for="cl-sent">Roughly when were the "out" ones sent?</label><input id="cl-sent" type="date" value="${esc(c.sent)}"/>
+  ${L.map(x=>{const k=x.d.id+'|'+x.c.k,p=c.pick[k];return `<div class="clrow"><div><b>${esc(x.d.name)}</b> <span class="mut">${esc(x.d.code||'')}</span><div class="mut">${esc(x.c.l)} · ${esc(vendorOf(x.d,x.c.k)||'no vendor')}${x.w.next_action_date?' · follow-up '+fmtD(x.w.next_action_date):''}</div></div>
+  <div class="seg">${[['out','Out'],['me','With me'],['off','Not active']].map(([v,l])=>`<button class="${p===v?'on':''}" data-act="cl-set" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div></div>`}).join('')}`}
+async function saveCleanup(){const c=S.cl;if($('cl-sent'))c.sent=$('cl-sent').value;const L=legacyParts(),btn=$('cl-save'),n={out:0,me:0,off:0};btn.disabled=true;btn.textContent='Saving…';
+  try{for(const x of L){const p=c.pick[x.d.id+'|'+x.c.k];if(!p)continue;n[p]++;
+      if(p==='out'){const vid=vendorIdOf(x.d,x.c.k),due=x.w.next_action_date||addDays(7);
+        await insRound(x.d,{componenttype:x.c.k,round_no:1,vendor_id:vid||null,vendor:vname(vid)||null,status:'withvendor',sent_date:c.sent||todayStr(),due_date:due,note:'Logged during cleanup'});
+        await upsertWs(x.d,x.c.k,{next_action_date:due,iteration_count:1})}
+      else await upsertWs(x.d,x.c.k,{status:p==='me'?'onme':'notstarted',next_action_by:p==='me'?'me':null})}
+    S.cl=null;closeModal();toast(`${n.out} logged as samples, ${n.me} with you, ${n.off} not active`);render()}
+  catch(e){$('cl-err').textContent='Could not save: '+e.message;btn.disabled=false;btn.textContent='Save'}}
 
 // ── DASHBOARD ────────────────────────────────────────────────────────────────
 function lastTouch(d){let t=d.created_at||'';const e=S.events.find(x=>x.saree_id===d.id);if(e&&e.created_at>t)t=e.created_at;
@@ -130,36 +156,35 @@ function sampleLine(d){const ls=allLines(d).map(([k,cs])=>({k,cs,r:lastRound(d,k
 function cards(){const q=S.q.toLowerCase(),l=live().filter(d=>(S.fs==='All'||d.stages.includes(S.fs))&&(S.fp==='All'||d.product===S.fp)&&
     `${d.name} ${d.code} ${d.fabric||''} ${d.colours||''} ${d.saree_type||''} ${compsFor(d).map(c=>vendorOf(d,c.k)).join(' ')}`.toLowerCase().includes(q));
   return l.length?l.map(d=>{const n=S.rems.filter(r=>r.saree_id===d.id&&r.status==='open').length,sl=sampleLine(d);
-    return `<div class="card click" data-act="open" data-id="${d.id}" id="cd-${d.id}">${thumb(d,'cimg')}<h3>${esc(d.name)}</h3><div class="mut">${esc([d.code,d.product,d.fabric].filter(Boolean).join(' · '))}</div>
+    return `<div class="card click" data-act="open" data-id="${d.id}" id="cd-${d.id}">${d.image_url?thumb(d,'cimg'):''}<h3>${esc(d.name)}</h3><div class="mut">${esc([d.code,d.product,d.fabric].filter(Boolean).join(' · '))}</div>
     <p>${d.stages.map(stag).join(' ')}</p>${sl?`<div class="mut">${sl}</div>`:''}<div class="mut">${esc(d.colours||'')}${n?`${d.colours?' · ':''}${plural(n,'follow-up')} open`:''}</div></div>`}).join(''):`<div class="empty">${live().length?'No designs match.':'No designs yet. Tap “+ New design” to add the first one.'}</div>`}
 function listD(v){if(S.trash)return trashV(v);
   const tr=S.designs.filter(d=>d.deleted_at).length;
   morph(v,`<h1>Designs</h1><div class="bar"><input id="dq" placeholder="Search name, code, fabric, colour, vendor" value="${esc(S.q)}" data-in="q"/>
   <select data-chg="fs">${['All',...FLOW,'Hold'].map(s=>`<option value="${esc(s)}" ${s===S.fs?'selected':''}>${s==='All'?'All stages':esc(s)}</option>`).join('')}</select>
   <select data-chg="fp">${['All','Saree','Suit'].map(s=>`<option value="${s}" ${s===S.fp?'selected':''}>${s==='All'?'Sarees and suits':s+'s'}</option>`).join('')}</select>
-  <button data-act="new-design">+ New design</button>${tr?`<button class="sec" data-act="trash">Trash (${tr})</button>`:''}</div><div class="cards">${cards()}</div>`)}
+  <button data-act="new-design">+ New design</button></div><div class="cards">${cards()}</div>${tr?`<p><button class="sec sm" data-act="trash">Trash (${tr})</button></p>`:''}`)}
 function trashV(v){const l=S.designs.filter(d=>d.deleted_at);
   morph(v,`<p><button class="sec sm" data-act="go" data-v="designs">← Designs</button></p><h1>Trash</h1>`+(l.length?l.map(d=>`<div class="item"><div><b>${esc(d.name)}</b> <span class="mut">${esc(d.code||'')}</span><div class="mut">Deleted ${when(d.deleted_at)} by ${esc(nm(d.deleted_by))}${d.delete_reason?' · '+esc(d.delete_reason):''}</div></div><button class="sm" data-act="restore" data-id="${d.id}">Restore</button></div>`).join(''):'<div class="empty">Trash is empty.</div>'))}
 
 // ── SAMPLES ──────────────────────────────────────────────────────────────────
-const SF=['Open','Came back','Late','With vendor','Needs changes','Approved','All'];
+const SF=['All','Out','Came back','Late','Needs changes','Approved'];
 function samV(v){
-  const q=S.q.toLowerCase(),pool=samplePool().filter(x=>{const st=x.r.status;
-    if(S.sf==='Open'&&st==='approved')return false;if(S.sf==='Needs changes'&&st!=='rejected')return false;if(S.sf==='Came back'&&st!=='received')return false;if(S.sf==='Late'&&!isLate(x))return false;
-    if(S.sf==='With vendor'&&st!=='withvendor')return false;if(S.sf==='Approved'&&st!=='approved')return false;
+  const q=S.q.toLowerCase(),sf=SF.includes(S.sf)?S.sf:'All',pool=samplePool().filter(x=>{const st=x.r.status;
+    if(sf==='Out'&&st!=='withvendor')return false;if(sf==='Came back'&&st!=='received')return false;if(sf==='Late'&&!isLate(x))return false;
+    if(sf==='Needs changes'&&st!=='rejected')return false;if(sf==='Approved'&&st!=='approved')return false;
     if(S.vf!=='all'&&rvId(x.r)!==S.vf)return false;return !q||[x.d.name,x.d.code,rv(x.r),lineLabel(x.k,x.cs)].join(' ').toLowerCase().includes(q)});
-  const ord={received:0,withvendor:1,approved:2,rejected:3};pool.sort((a,b)=>(ord[a.r.status]-ord[b.r.status])||(isLate(b)-isLate(a))||((a.r.due_date||'9')<(b.r.due_date||'9')?-1:1));
+  pool.sort((a,b)=>(b.r.updated_at||b.r.sent_date||'')>(a.r.updated_at||a.r.sent_date||'')?1:-1);
   const vendors=[...new Set(S.designs.flatMap(d=>d.rounds.map(rvId)).filter(Boolean))].map(V).filter(Boolean).sort((a,b)=>a.name.localeCompare(b.name));
-  const row=x=>{const {d,k,cs,r}=x,A=(act,cls,l)=>`<button class="sm ${cls}" data-act="${act}" data-id="${d.id}" data-k="${k}" data-cs="${cs}">${l}</button>`,late=isLate(x);
-    return `<div class="item ${late?'od':r.status==='received'?'bk':''}" id="sr-${d.id}-${k}-${cs}">${thumb(d)}<div class="tmain"><a href="#" data-act="open" data-id="${d.id}"><b>${esc(d.name)}</b></a> <span class="mut">${esc(d.code||'')} · ${esc(lineLabel(k,cs))} · round ${r.round_no}</span>
-    <div>${vtag(rv(r))} <span class="tag ${r.status==='received'?'w':r.status==='approved'?'g':late?'r':''}">${late?'Late':RST[r.status]}</span></div>
-    <div class="mut">Sent ${fmtD(r.sent_date)||'—'}${r.due_date?' · due '+fmtD(r.due_date):''}${r.received_date?' · back '+fmtD(r.received_date):''}${late?` · <b class="redt">${plural(-x.diff,'day')} late</b>`:''}</div></div>
-    <div class="tact">${lineState(d,k,cs).btns||A('sm-send','sec','New round')}</div></div>`};
+  const row=x=>{const {d,k,cs,r}=x,late=isLate(x),rs=roundsOf(d,k,cs),days=r.received_date&&r.sent_date?dayDiff(r.received_date,r.sent_date):null;
+    return `<div class="item click" data-act="open" data-id="${d.id}">${thumb(d)}<div class="tmain"><b>${esc(d.name)}</b> <span class="mut">${esc(d.code||'')}</span>
+    <div>${esc(lineLabel(k,cs))} · ${vtag(rv(r))} · <span class="tag ${r.status==='received'||r.status==='rejected'?'w':r.status==='approved'?'g':late?'r':''}">${late?'Late':RST[r.status]}</span></div>
+    <div class="mut">${plural(rs.length,'round')} · last sent ${fmtD(r.sent_date)||'—'}${r.received_date?' · back '+fmtD(r.received_date)+(days!=null?' ('+plural(days,'day')+')':''):r.due_date?' · due '+fmtD(r.due_date):''}</div>
+    ${r.outcome_note||r.back_note||r.note?`<div class="mut">“${esc(r.outcome_note||r.back_note||r.note)}”</div>`:''}</div></div>`};
   morph(v,`<h1>Samples</h1><div class="bar"><input id="sq" placeholder="Search design, vendor, part" value="${esc(S.q)}" data-in="q"/>
-  <select data-chg="sf">${SF.map(s=>`<option ${s===S.sf?'selected':''}>${s}</option>`).join('')}</select>
-  <button class="sec" data-act="visit-pick">Vendor visit</button><select data-chg="vf"><option value="all">All vendors</option>${vendors.map(v=>`<option value="${v.id}" ${S.vf===v.id?'selected':''}>${esc(v.name)}</option>`).join('')}</select></div>
-  <p class="mut">Send a sample from any design's page: each part (saree, blouse, border…) and the full design, in base colours or a colour scheme.</p>
-  ${pool.length?pool.map(row).join(''):'<div class="empty">No samples match.</div>'}`)}
+  <select data-chg="sf">${SF.map(s=>`<option ${s===sf?'selected':''}>${s}</option>`).join('')}</select>
+  <select data-chg="vf"><option value="all">All vendors</option>${vendors.map(v=>`<option value="${v.id}" ${S.vf===v.id?'selected':''}>${esc(v.name)}</option>`).join('')}</select></div>
+  ${pool.length?pool.map(row).join(''):'<div class="empty">No samples match. Send one from a design\'s page.</div>'}`)}
 
 // ── COLOUR SCHEMES ───────────────────────────────────────────────────────────
 function colV(v){

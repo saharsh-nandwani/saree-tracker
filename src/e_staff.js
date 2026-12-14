@@ -16,7 +16,7 @@ function scard(x,sec){const d=x.d,need=x.diff===null,id=`${d.id}|${x.k}|${x.cs}|
   ${x.note?`<div class="mut">${esc(x.note)}</div>`:''}
   <div class="sacts"><button class="big ok" data-act="s-done" data-v="${esc(id)}">${x.kind==='smp'||x.round?'✓ Sample came back':'✓ Mark as done'}</button>
   <div><label>Next follow-up${need?' <b class="redt">needed</b>':''}</label><input type="date" class="${need?'need':''}" data-chg="s-date" data-v="${esc(id)}" value="${esc(x.date||'')}"/></div></div>
-  <div class="qd"><span class="mut">Called them? Next follow-up:</span>${[[1,'Tomorrow'],[3,'In 3 days'],[7,'Next week']].map(([n,l])=>`<button data-act="s-qdate" data-v="${esc(id)}" data-n="${n}">${l}</button>`).join('')}</div></div></article>`}
+  <div class="qd"><button class="sec sm" data-act="staff-note" data-id="${d.id}">Add note</button><span class="mut">Called them? Next follow-up:</span>${[[1,'Tomorrow'],[3,'In 3 days'],[7,'Next week']].map(([n,l])=>`<button data-act="s-qdate" data-v="${esc(id)}" data-n="${n}">${l}</button>`).join('')}</div></div></article>`}
 function renderStaff(){
   const b=staffBuckets(),total=b.overdue.length+b.today.length+b.waiting.length+b.nodate.length;
   const seg=`<div class="seg big">${[['urgency','By urgency'],['vendor','By vendor']].map(([k,l])=>`<button class="${S.staffGroup===k?'on':''}" data-act="staff-group" data-v="${k}">${l}</button>`).join('')}</div>`;
@@ -106,8 +106,16 @@ const ACT={
   'show-all':()=>{S.showAll=!S.showAll;render()},
   // samples
   'sm-send':el=>openSm(ds(el),el.dataset.k,el.dataset.cs,'send'),
-  'sm-back':el=>cameBack(ds(el),el.dataset.k,el.dataset.cs),
-  'sm-ok':el=>approveSample(ds(el),el.dataset.k,el.dataset.cs),
+  'sm-back':el=>openStep(ds(el),el.dataset.k,el.dataset.cs,'back'),
+  'sm-ok':el=>openStep(ds(el),el.dataset.k,el.dataset.cs,'ok'),
+  'st-save':()=>saveStep(),'st-rec':()=>{grabSt();recToggle(S.st,drawStep,grabSt)},
+  'st-voice-x':()=>{grabSt();if(S.st.voiceUrl)URL.revokeObjectURL(S.st.voiceUrl);Object.assign(S.st,{voice:null,voiceUrl:'',secs:0,transcript:'',english:'',tstate:''});drawStep()},
+  'st-photo-x':()=>{grabSt();S.st.photo=null;S.st.photoPrev='';drawStep()},
+  'staff-note':el=>openStep(ds(el),'','','note'),
+  tg:el=>{S.tg=el.dataset.v;lsSet('uvs_tg',S.tg);render()},
+  cleanup:()=>openCleanup(),'cl-save':()=>saveCleanup(),
+  'cl-set':el=>{S.cl.pick[el.dataset.k]=el.dataset.v;drawCleanup()},
+  'cl-all':el=>{Object.keys(S.cl.pick).forEach(k=>S.cl.pick[k]=el.dataset.v);legacyParts().forEach(x=>S.cl.pick[x.d.id+'|'+x.c.k]=el.dataset.v);drawCleanup()},
   'sm-no':el=>openSm(ds(el),el.dataset.k,el.dataset.cs,'reject'),
   'sm-hist':el=>{const key=el.dataset.id+':'+el.dataset.k+':'+el.dataset.cs;S.hist.has(key)?S.hist.delete(key):S.hist.add(key);render()},
   'sm-q':el=>{grabSm();S.sm.due=addDays(+el.dataset.n);drawSm()},
@@ -159,6 +167,7 @@ const CHG2={
   'nd-file':el=>{const f=el.files[0];if(!f)return;S.nd.file=f;readImg(f,u=>{S.nd.preview=u;drawNd()})},
   'sm-file':el=>{const f=el.files[0];if(!f||!S.sm)return;grabSm();S.sm.photo=f;readImg(f,u=>{if(S.sm){S.sm.photoPrev=u;drawSm()}})},
   'pf-s':()=>runLines(),
+  'st-file':el=>{const f=el.files[0];if(!f||!S.st)return;grabSt();S.st.photo=f;readImg(f,u=>{if(S.st){S.st.photoPrev=u;drawStep()}})},
   'nd-p':()=>drawNd(),
   ddate:el=>{const d=ds(el),r=lastRound(d,el.dataset.k,el.dataset.cs);if(!r||!el.value)return;updRound(d,r,{decide_by:el.value}).then(render).catch(()=>{});if(el.dataset.k!=='design')upsertWs(d,el.dataset.k,{next_action_date:el.value}).catch(()=>{})},
   'pf-v':el=>document.querySelectorAll('.pf-lv').forEach(x=>x.value=el.value),

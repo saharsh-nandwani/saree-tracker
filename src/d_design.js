@@ -1,11 +1,11 @@
 
 function stageBox(d){const {stage,why,auto}=stageOf(d),i=FLOW.indexOf(stage),early=FLOW.indexOf(stage)<=1;
-  return `<div class="flow">${FLOW.map((s,j)=>`<span class="${j<i?'past':j===i?'now':''}">${esc(s)}</span>`).join('')}</div>
+  return `<div class="flow" aria-label="Stage">${FLOW.map((s,j)=>`<span class="${j<i?'past':j===i?'now':''}">${esc(s)}</span>`).join('<i>›</i>')}</div>
   <div class="mut">${d.on_hold?'<b class="redt">On hold.</b> ':''}${why?esc(why)+'. ':''}The stage moves by itself as samples and production move.</div>
-  <div class="chips" style="margin:8px 0 12px">${early?['Designing','CAD Stage'].map(s=>`<button class="pick ${stage===s?'on':''}" data-act="mstage" data-v="${s}">${s}</button>`).join(''):''}
-    <button class="pick" data-act="hold">${d.on_hold?'Resume':'Put on hold'}</button>
-    ${stage==='Done'&&d.manual_stage==='Done'?'<button class="pick" data-act="mstage" data-v="">Reopen</button>':stage!=='Done'?'<button class="pick" data-act="mstage" data-v="Done">Mark design done</button>':''}
-    ${d.manual_stage&&!early&&d.manual_stage!=='Done'&&(!auto||FLOW.indexOf(auto)<FLOW.indexOf(d.manual_stage))?`<button class="pick" data-act="mstage" data-v="">Use automatic stage</button>`:''}</div>`}
+  <div class="row" style="margin:8px 0 12px">${early?['Designing','CAD Stage'].filter(s=>s!==stage).map(s=>`<button class="sm sec" data-act="mstage" data-v="${s}">Move to ${s}</button>`).join(''):''}
+    <button class="sm sec" data-act="hold">${d.on_hold?'Resume':'Put on hold'}</button>
+    ${stage==='Done'&&d.manual_stage==='Done'?'<button class="sm sec" data-act="mstage" data-v="">Reopen</button>':stage!=='Done'?'<button class="sm sec" data-act="mstage" data-v="Done">Mark design done</button>':''}
+    ${d.manual_stage&&!early&&d.manual_stage!=='Done'&&(!auto||FLOW.indexOf(auto)<FLOW.indexOf(d.manual_stage))?`<button class="sm sec" data-act="mstage" data-v="">Use automatic stage</button>`:''}</div>`}
 // ── DESIGN PAGE ──────────────────────────────────────────────────────────────
 function freshUp(d){const lk=d.link_group_id?live().filter(x=>x.link_group_id===d.link_group_id&&x.id!==d.id).map(x=>x.id):[];
   return {id:d.id,types:[],detail:'',note:'',photo:null,photoPrev:'',voice:null,voiceUrl:'',voiceType:'',secs:0,rd:'',ra:S.me.user_id,rn:'',also:lk}}

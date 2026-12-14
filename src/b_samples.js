@@ -14,24 +14,25 @@ function samplePool(){const t=todayStr(),out=[];
   live().forEach(d=>allLines(d).forEach(([k,cs])=>{const r=lastRound(d,k,cs);if(r)out.push({d,k,cs,r,diff:r.due_date?dayDiff(r.due_date,t):null})}));return out}
 const isLate=x=>x.r.status==='withvendor'&&x.diff!==null&&x.diff<0;
 
-function cameBack(d,k,cs,quiet){
+const evx=ex=>({detail:ex.note||null,photo_url:ex.photo||null,voice_url:ex.voice||null,voice_secs:ex.voice?ex.secs:null,transcript:ex.transcript||null,transcript_lang:ex.transcript?ex.tlang:null});
+function cameBack(d,k,cs,quiet,ex){ex=ex||{};
   const r=lastRound(d,k,cs);if(!r||r.status!=='withvendor')return;
   const prevW=k!=='design'?wsSnap(d.ws[k]||{}):null;
-  updRound(d,r,{status:'received',received_date:todayStr()}).catch(()=>{});
+  updRound(d,r,{status:'received',received_date:todayStr(),...(ex.note?{back_note:ex.note}:{})}).catch(()=>{});
   if(prevW)upsertWs(d,k,{status:'onme',next_action_by:'me',next_action_date:todayStr(),next_action_note:'Round '+r.round_no+' sample came back. Check it.'}).catch(()=>{});
-  logEv(d,{event_type:'sample',body:`${lineLabel(k,cs)} round ${r.round_no} came back from ${rv(r)||'vendor'}`});
+  logEv(d,{event_type:'sample',body:`${lineLabel(k,cs)} round ${r.round_no} came back from ${rv(r)||'vendor'}`,...evx(ex)});
   if(quiet)return;
   toast(`${lineLabel(k,cs)} round ${r.round_no} came back`,()=>{updRound(d,r,{status:'withvendor',received_date:null}).catch(()=>{});if(prevW)upsertWs(d,k,prevW).catch(()=>{});rerender()});
   rerender()}
-function approveSample(d,k,cs){
+function approveSample(d,k,cs,ex){ex=ex||{};
   const r=lastRound(d,k,cs);if(!r||r.status==='approved'||r.status==='rejected')return;
   const prevR={status:r.status,received_date:r.received_date||null,decided_date:null},prevW=k!=='design'?wsSnap(d.ws[k]||{}):null;
   const cw=cs?S.cways.find(c=>c.saree_id===d.id&&c.colour_scheme_id===cs):null,cwPrev=cw&&cw.status;
-  updRound(d,r,{status:'approved',received_date:r.received_date||todayStr(),decided_date:todayStr()}).catch(()=>{});
+  updRound(d,r,{status:'approved',received_date:r.received_date||todayStr(),decided_date:todayStr(),outcome_note:ex.note||null,outcome_photo:ex.photo||null}).catch(()=>{});
   if(prevW)upsertWs(d,k,{status:'done',completed_date:todayStr(),next_action_by:null,next_action_note:'Approved in round '+r.round_no}).catch(()=>{});
   else if(cw){cw.status='Approved';saving(patch('colourways','id=eq.'+cw.id,{status:'Approved'})).catch(()=>{})}
 
-  logEv(d,{event_type:'sample',body:`${lineLabel(k,cs)} approved in round ${r.round_no}`,is_important:true});
+  logEv(d,{event_type:'sample',body:`${lineLabel(k,cs)} approved in round ${r.round_no}`,...evx(ex),is_important:true});
   toast(`${lineLabel(k,cs)} approved in round ${r.round_no}`,()=>{updRound(d,r,prevR).catch(()=>{});if(prevW)upsertWs(d,k,prevW).catch(()=>{});
     else if(cw){cw.status=cwPrev;patch('colourways','id=eq.'+cw.id,{status:cwPrev}).catch(()=>{})}rerender()});
   rerender()}
@@ -111,4 +112,26 @@ function lineBlock(d,k,cs,label,extra){
 function histRow(r){
   return `<div class="ev ${r.status==='approved'?'st':r.status==='rejected'?'rj':''}"><time>Round ${r.round_no} · ${esc(rv(r)||'No vendor')} · sent ${fmtD(r.sent_date)||'—'}${r.received_date?' · back '+fmtD(r.received_date):''}</time>
   <div><span class="tag ${r.status==='approved'?'g':r.status==='rejected'?'r':r.status==='received'?'w':''}">${RST[r.status]||r.status}</span>${(r.changes||[]).map(c=>` <span class="tag r">${esc(c)}</span>`).join('')}</div>
-  ${r.note?`<div>${esc(r.note)}</div>`:''}${r.voice_url?`<audio controls preload="none" src="${esc(r.voice_url)}"></audio>`:''}${saidLine(r)}${r.photo_url?`<a href="${esc(r.photo_url)}" target="_blank" rel="noopener"><img src="${esc(r.photo_url)}" alt="Sample photo" loading="lazy"/></a>`:''}</div>`}
+  ${r.note?`<div>${esc(r.note)}</div>`:''}${r.back_note?`<div><b>Came back:</b> ${esc(r.back_note)}</div>`:''}${r.outcome_note?`<div><b>Approved:</b> ${esc(r.outcome_note)}</div>`:''}${r.outcome_photo?`<a href="${esc(r.outcome_photo)}" target="_blank" rel="noopener"><img src="${esc(r.outcome_photo)}" alt="Approved sample" loading="lazy"/></a>`:''}${r.voice_url?`<audio controls preload="none" src="${esc(r.voice_url)}"></audio>`:''}${saidLine(r)}${r.photo_url?`<a href="${esc(r.photo_url)}" target="_blank" rel="noopener"><img src="${esc(r.photo_url)}" alt="Sample photo" loading="lazy"/></a>`:''}</div>`}
+
+// Note sheet for "came back", "approve" and plain notes. Text is the record; photo and voice are optional.
+function openStep(d,k,cs,kind){
+  S.st={id:d.id,k,cs:cs||'',kind,note:'',photo:null,photoPrev:'',voice:null,voiceUrl:'',voiceType:'',secs:0};
+  openModal(`<h2>${kind==='back'?'Sample came back':kind==='ok'?'Approve sample':'Add a note'}</h2><div id="st-body"></div><p class="err" id="st-err"></p>
+  <div class="mfoot"><button class="sec" data-act="close-modal">Cancel</button><button id="st-save" data-act="st-save" class="${kind==='ok'?'ok':''}">${kind==='back'?'Mark came back':kind==='ok'?'✓ Approve':'Save note'}</button></div>`);
+  drawStep();setTimeout(()=>$('st-note')&&$('st-note').focus(),0)}
+function grabSt(){if(S.st&&$('st-note'))S.st.note=$('st-note').value}
+function drawStep(){const m=S.st,b=$('st-body');if(!m||!b)return;const d=D(m.id),r=m.kind==='note'?null:lastRound(d,m.k,m.cs);
+  const ph={back:'How does it look? Anything off? (optional)',ok:'What exactly is approved? e.g. pallu as is, colours final',note:'What happened? e.g. vendor needs 2 more days'}[m.kind];
+  b.innerHTML=`<div class="mhead">${thumb(d)}<div><b>${esc(d.name)}</b><div class="mut">${esc(d.code||'')}${r?' · '+esc(lineLabel(m.k,m.cs))+' · round '+r.round_no+(rv(r)?' · '+esc(rv(r)):''):''}</div></div></div>
+  <label for="st-note">Note${m.kind==='back'?' (optional)':''}</label><textarea id="st-note" placeholder="${ph}">${esc(m.note)}</textarea>
+  <div class="media" style="margin-top:10px">${voiceBtns(m,'st-voice-x','st-rec')}${m.photoPrev?`<img class="prev" src="${m.photoPrev}" alt=""/><button class="sec sm" data-act="st-photo-x">Remove photo</button>`:`<button class="sec" data-act="pick-file" data-for="st-file">+ Photo (optional)</button>`}</div>
+  <input type="file" id="st-file" accept="image/*" data-chg="st-file" hidden/>`}
+async function saveStep(){grabSt();const m=S.st,d=D(m.id),err=$('st-err'),btn=$('st-save');if(REC)return err.textContent='Stop the recording first.';
+  const note=m.note.trim();if(m.kind!=='back'&&!note&&!m.voice)return err.textContent=m.kind==='ok'?'Write what is approved.':'Write a note or record one.';
+  btn.disabled=true;btn.textContent='Saving…';
+  try{const photo=m.photo?await uploadImage(m.photo,d.name+'_'+m.kind):null,voice=m.voice?await uploadBlob(m.voice,'voice_'+slug(d.name)+'_'+Date.now()+'.'+voiceExt(m.voiceType),m.voiceType.split(';')[0]):null;
+    const ex={note,photo,voice,secs:m.secs,transcript:voice&&m.transcript||null,tlang:m.tlang};if(m.voiceUrl)URL.revokeObjectURL(m.voiceUrl);S.st=null;closeModal();
+    if(m.kind==='back')cameBack(d,m.k,m.cs,false,ex);else if(m.kind==='ok')approveSample(d,m.k,m.cs,ex);
+    else{await logEv(d,{event_type:'update',body:note||'Voice note',...evx(ex),is_important:true});toast('Note saved');render()}}
+  catch(e){err.textContent='Could not save: '+e.message;btn.disabled=false;btn.textContent='Save'}}

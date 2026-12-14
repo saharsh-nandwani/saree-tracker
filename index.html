@@ -105,7 +105,7 @@ button.big{min-height:48px;font-size:16px}.ssec{display:flex;gap:10px;align-item
   .sph.ph{height:90px}
   .trow{flex-wrap:wrap}.trow .tmain{flex-basis:calc(100% - 70px)}.trow .due{width:100%}.trow .tact{width:100%;justify-content:flex-start}
   .item .tact{width:100%;justify-content:flex-start}.item:has(.tact){flex-wrap:wrap}.item:has(.tact) .tmain{flex-basis:calc(100% - 70px)}
-  .seg{display:grid;grid-template-columns:repeat(4,1fr);width:100%}.seg button{padding:6px 2px}.seg.big{grid-template-columns:1fr 1fr}
+  .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;width:100%}.row.sp>.seg{width:auto}.seg button{padding:6px 2px}.seg.big{grid-template-columns:1fr 1fr}
   .scard{grid-template-columns:1fr}.sph{width:100%;height:200px}.sacts{grid-template-columns:1fr}
   .pl{grid-template-columns:1fr 90px}.pl select{grid-column:1/-1}
   .sb{width:100%}.sb button{flex:1}
@@ -145,6 +145,15 @@ button.big{min-height:48px;font-size:16px}.ssec{display:flex;gap:10px;align-item
   .trow .tmain{min-width:0}
   .dtop .cover{width:96px;height:120px}
 }
+/* neutral labels; colour only for urgency */
+.vn{font-weight:600;font-size:13.5px}.tag{background:#eef1ef;color:#3c4b44}.tag.b,.tag.p{background:#eef1ef;color:#3c4b44}
+.flow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:12px 0 6px;font-size:13px}.flow span{color:var(--mut)}.flow span.past{color:var(--g)}
+.flow span.now{color:var(--g);font-weight:800;border-bottom:2px solid var(--g)}.flow i{color:#b8c7bd;font-style:normal}
+.banner{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--amb);border:1px solid #f0d9a8;border-radius:12px;padding:10px 14px;margin-bottom:12px}
+.vgrp{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:20px 0 10px}.vgrp h2{margin:0;flex:1}
+.clrow{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:10px 0}
+body:has(#modal) #toast{bottom:auto;top:calc(12px + env(safe-area-inset-top))}
+@media(max-width:799px){.bar>input{flex-basis:100%}.card{padding:12px}.clrow .seg{width:100%}.vgrp h2{flex-basis:100%}}
 
 </style></head><body>
 <div id="auth" class="hidden"></div>
@@ -193,8 +202,8 @@ const IMG_PH='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke
 const thumb=(d,cls='th')=>d&&d.image_url?`<img class="${cls}" src="${esc(d.image_url)}" alt="" loading="lazy"/>`:`<span class="${cls} ph">${IMG_PH}</span>`;
 const PAL=[['#dbeafe','#1e40af'],['#dcfce7','#166534'],['#fef3c7','#854d0e'],['#f3e8ff','#6b21a8'],['#fee2e2','#991b1b'],['#ffedd5','#9a3412'],['#ccfbf1','#0f766e'],['#fce7f3','#9d174d'],['#e0e7ff','#3730a3'],['#e7e5e4','#44403c']];
 function vcol(n){let h=0;for(const ch of String(n))h=(h*31+ch.charCodeAt(0))|0;return PAL[Math.abs(h)%PAL.length]}
-const vtag=n=>{if(!n)return '<span class="mut">No vendor</span>';const [bg,fg]=vcol(n);return `<span class="vtag" style="background:${bg};color:${fg}">${esc(n)}</span>`};
-const STC={'Designing':'','CAD Stage':'b','Sampling':'w','Design Approved':'g','Production':'p','Done':'g','Hold':'r'};
+const vtag=n=>n?`<span class="vn">${esc(n)}</span>`:'<span class="mut">No vendor</span>';
+const STC={'Design Approved':'g','Done':'g','Hold':'r'};
 const stag=s=>`<span class="tag ${STC[s]||''}">${esc(s)}</span>`;
 let toastT,toastUndo=null;
 function toast(m,undo){const t=$('toast');toastUndo=undo||null;t.innerHTML=esc(m)+(undo?' <button class="toast-undo" data-act="undo">Undo</button>':'');
@@ -423,24 +432,25 @@ function samplePool(){const t=todayStr(),out=[];
   live().forEach(d=>allLines(d).forEach(([k,cs])=>{const r=lastRound(d,k,cs);if(r)out.push({d,k,cs,r,diff:r.due_date?dayDiff(r.due_date,t):null})}));return out}
 const isLate=x=>x.r.status==='withvendor'&&x.diff!==null&&x.diff<0;
 
-function cameBack(d,k,cs,quiet){
+const evx=ex=>({detail:ex.note||null,photo_url:ex.photo||null,voice_url:ex.voice||null,voice_secs:ex.voice?ex.secs:null,transcript:ex.transcript||null,transcript_lang:ex.transcript?ex.tlang:null});
+function cameBack(d,k,cs,quiet,ex){ex=ex||{};
   const r=lastRound(d,k,cs);if(!r||r.status!=='withvendor')return;
   const prevW=k!=='design'?wsSnap(d.ws[k]||{}):null;
-  updRound(d,r,{status:'received',received_date:todayStr()}).catch(()=>{});
+  updRound(d,r,{status:'received',received_date:todayStr(),...(ex.note?{back_note:ex.note}:{})}).catch(()=>{});
   if(prevW)upsertWs(d,k,{status:'onme',next_action_by:'me',next_action_date:todayStr(),next_action_note:'Round '+r.round_no+' sample came back. Check it.'}).catch(()=>{});
-  logEv(d,{event_type:'sample',body:`${lineLabel(k,cs)} round ${r.round_no} came back from ${rv(r)||'vendor'}`});
+  logEv(d,{event_type:'sample',body:`${lineLabel(k,cs)} round ${r.round_no} came back from ${rv(r)||'vendor'}`,...evx(ex)});
   if(quiet)return;
   toast(`${lineLabel(k,cs)} round ${r.round_no} came back`,()=>{updRound(d,r,{status:'withvendor',received_date:null}).catch(()=>{});if(prevW)upsertWs(d,k,prevW).catch(()=>{});rerender()});
   rerender()}
-function approveSample(d,k,cs){
+function approveSample(d,k,cs,ex){ex=ex||{};
   const r=lastRound(d,k,cs);if(!r||r.status==='approved'||r.status==='rejected')return;
   const prevR={status:r.status,received_date:r.received_date||null,decided_date:null},prevW=k!=='design'?wsSnap(d.ws[k]||{}):null;
   const cw=cs?S.cways.find(c=>c.saree_id===d.id&&c.colour_scheme_id===cs):null,cwPrev=cw&&cw.status;
-  updRound(d,r,{status:'approved',received_date:r.received_date||todayStr(),decided_date:todayStr()}).catch(()=>{});
+  updRound(d,r,{status:'approved',received_date:r.received_date||todayStr(),decided_date:todayStr(),outcome_note:ex.note||null,outcome_photo:ex.photo||null}).catch(()=>{});
   if(prevW)upsertWs(d,k,{status:'done',completed_date:todayStr(),next_action_by:null,next_action_note:'Approved in round '+r.round_no}).catch(()=>{});
   else if(cw){cw.status='Approved';saving(patch('colourways','id=eq.'+cw.id,{status:'Approved'})).catch(()=>{})}
 
-  logEv(d,{event_type:'sample',body:`${lineLabel(k,cs)} approved in round ${r.round_no}`,is_important:true});
+  logEv(d,{event_type:'sample',body:`${lineLabel(k,cs)} approved in round ${r.round_no}`,...evx(ex),is_important:true});
   toast(`${lineLabel(k,cs)} approved in round ${r.round_no}`,()=>{updRound(d,r,prevR).catch(()=>{});if(prevW)upsertWs(d,k,prevW).catch(()=>{});
     else if(cw){cw.status=cwPrev;patch('colourways','id=eq.'+cw.id,{status:cwPrev}).catch(()=>{})}rerender()});
   rerender()}
@@ -520,7 +530,29 @@ function lineBlock(d,k,cs,label,extra){
 function histRow(r){
   return `<div class="ev ${r.status==='approved'?'st':r.status==='rejected'?'rj':''}"><time>Round ${r.round_no} · ${esc(rv(r)||'No vendor')} · sent ${fmtD(r.sent_date)||'—'}${r.received_date?' · back '+fmtD(r.received_date):''}</time>
   <div><span class="tag ${r.status==='approved'?'g':r.status==='rejected'?'r':r.status==='received'?'w':''}">${RST[r.status]||r.status}</span>${(r.changes||[]).map(c=>` <span class="tag r">${esc(c)}</span>`).join('')}</div>
-  ${r.note?`<div>${esc(r.note)}</div>`:''}${r.voice_url?`<audio controls preload="none" src="${esc(r.voice_url)}"></audio>`:''}${saidLine(r)}${r.photo_url?`<a href="${esc(r.photo_url)}" target="_blank" rel="noopener"><img src="${esc(r.photo_url)}" alt="Sample photo" loading="lazy"/></a>`:''}</div>`}
+  ${r.note?`<div>${esc(r.note)}</div>`:''}${r.back_note?`<div><b>Came back:</b> ${esc(r.back_note)}</div>`:''}${r.outcome_note?`<div><b>Approved:</b> ${esc(r.outcome_note)}</div>`:''}${r.outcome_photo?`<a href="${esc(r.outcome_photo)}" target="_blank" rel="noopener"><img src="${esc(r.outcome_photo)}" alt="Approved sample" loading="lazy"/></a>`:''}${r.voice_url?`<audio controls preload="none" src="${esc(r.voice_url)}"></audio>`:''}${saidLine(r)}${r.photo_url?`<a href="${esc(r.photo_url)}" target="_blank" rel="noopener"><img src="${esc(r.photo_url)}" alt="Sample photo" loading="lazy"/></a>`:''}</div>`}
+
+// Note sheet for "came back", "approve" and plain notes. Text is the record; photo and voice are optional.
+function openStep(d,k,cs,kind){
+  S.st={id:d.id,k,cs:cs||'',kind,note:'',photo:null,photoPrev:'',voice:null,voiceUrl:'',voiceType:'',secs:0};
+  openModal(`<h2>${kind==='back'?'Sample came back':kind==='ok'?'Approve sample':'Add a note'}</h2><div id="st-body"></div><p class="err" id="st-err"></p>
+  <div class="mfoot"><button class="sec" data-act="close-modal">Cancel</button><button id="st-save" data-act="st-save" class="${kind==='ok'?'ok':''}">${kind==='back'?'Mark came back':kind==='ok'?'✓ Approve':'Save note'}</button></div>`);
+  drawStep();setTimeout(()=>$('st-note')&&$('st-note').focus(),0)}
+function grabSt(){if(S.st&&$('st-note'))S.st.note=$('st-note').value}
+function drawStep(){const m=S.st,b=$('st-body');if(!m||!b)return;const d=D(m.id),r=m.kind==='note'?null:lastRound(d,m.k,m.cs);
+  const ph={back:'How does it look? Anything off? (optional)',ok:'What exactly is approved? e.g. pallu as is, colours final',note:'What happened? e.g. vendor needs 2 more days'}[m.kind];
+  b.innerHTML=`<div class="mhead">${thumb(d)}<div><b>${esc(d.name)}</b><div class="mut">${esc(d.code||'')}${r?' · '+esc(lineLabel(m.k,m.cs))+' · round '+r.round_no+(rv(r)?' · '+esc(rv(r)):''):''}</div></div></div>
+  <label for="st-note">Note${m.kind==='back'?' (optional)':''}</label><textarea id="st-note" placeholder="${ph}">${esc(m.note)}</textarea>
+  <div class="media" style="margin-top:10px">${voiceBtns(m,'st-voice-x','st-rec')}${m.photoPrev?`<img class="prev" src="${m.photoPrev}" alt=""/><button class="sec sm" data-act="st-photo-x">Remove photo</button>`:`<button class="sec" data-act="pick-file" data-for="st-file">+ Photo (optional)</button>`}</div>
+  <input type="file" id="st-file" accept="image/*" data-chg="st-file" hidden/>`}
+async function saveStep(){grabSt();const m=S.st,d=D(m.id),err=$('st-err'),btn=$('st-save');if(REC)return err.textContent='Stop the recording first.';
+  const note=m.note.trim();if(m.kind!=='back'&&!note&&!m.voice)return err.textContent=m.kind==='ok'?'Write what is approved.':'Write a note or record one.';
+  btn.disabled=true;btn.textContent='Saving…';
+  try{const photo=m.photo?await uploadImage(m.photo,d.name+'_'+m.kind):null,voice=m.voice?await uploadBlob(m.voice,'voice_'+slug(d.name)+'_'+Date.now()+'.'+voiceExt(m.voiceType),m.voiceType.split(';')[0]):null;
+    const ex={note,photo,voice,secs:m.secs,transcript:voice&&m.transcript||null,tlang:m.tlang};if(m.voiceUrl)URL.revokeObjectURL(m.voiceUrl);S.st=null;closeModal();
+    if(m.kind==='back')cameBack(d,m.k,m.cs,false,ex);else if(m.kind==='ok')approveSample(d,m.k,m.cs,ex);
+    else{await logEv(d,{event_type:'update',body:note||'Voice note',...evx(ex),is_important:true});toast('Note saved');render()}}
+  catch(e){err.textContent='Could not save: '+e.message;btn.disabled=false;btn.textContent='Save'}}
 
 // ── AUTH SCREENS ─────────────────────────────────────────────────────────────
 const AUTH={staff:[],pick:null,pin:'',busy:false};
@@ -551,7 +583,7 @@ async function start(){
   const uid=S.session.user_id||jwtSub(S.session.access_token);
   const rows=await rest('staff_members','select=user_id,name,role,is_active&user_id=eq.'+uid),me=rows&&rows[0];
   if(!me||!me.is_active){signOut('This login is switched off. Ask the owner.');return}
-  S.me=me;S.mode=me.role==='owner'?'owner':'staff';S.staffGroup=lsGet('st_sgroup','urgency');S.tab=lsGet('uvs_tab','today');
+  S.me=me;S.mode=me.role==='owner'?'owner':'staff';S.staffGroup=lsGet('st_sgroup','urgency');S.tg=lsGet('uvs_tg','date');S.tab=lsGet('uvs_tab','today');
   await loadData();$('auth').classList.add('hidden');$('app').classList.remove('hidden');S.openId=null;render();scrollTo(0,0)}
 
 // ── SHELL ────────────────────────────────────────────────────────────────────
@@ -566,7 +598,7 @@ function render(){
   $('hbtns').innerHTML=(staff?'':'<button class="hb" data-act="gsearch">Search</button>')+`<button class="hb" data-act="refresh" aria-label="Reload">↻</button><button class="hb" data-act="menu">Menu</button>`;
   if(staff){$('nav').innerHTML='';$('nav').classList.add('hidden');return renderStaff()}
   $('nav').classList.remove('hidden');
-  const tb=todayBuckets(),sp=samplePool(),badge={today:tb.overdue.length+tb.today.length,samples:sp.filter(x=>x.r.status==='received'||isLate(x)).length};
+  const tb=todayBuckets(),sp=samplePool(),badge={today:tb.overdue.length+tb.today.length};
   const xtra=TABS.slice(4).some(([k])=>k===S.tab);
   morph($('nav'),TABS.map(([k,l],i)=>`<button class="${i>3?'xtra ':''}${S.tab===k&&!S.openId?'on':''}" data-act="go" data-v="${k}">${l}${badge[k]?` <span class="nb">${badge[k]}</span>`:''}</button>`).join('')+`<button class="more-btn ${xtra&&!S.openId?'on':''}" data-act="more">More</button>`);
   if(S.openId)return designPage();
@@ -575,7 +607,7 @@ function render(){
 }
 function openModal(html){closeModal();const m=document.createElement('div');m.id='modal';m.innerHTML=`<div class="panel" role="dialog" aria-modal="true">${html}</div>`;
   m.addEventListener('mousedown',e=>{if(e.target===m)closeModal()});document.body.appendChild(m)}
-function closeModal(){const m=$('modal');if(m){stopRec();S.sm&&(S.sm.dead=true);S.sm=null;m.remove()}}
+function closeModal(){const m=$('modal');if(m){stopRec();S.sm&&(S.sm.dead=true);S.sm=null;S.st&&(S.st.dead=true);S.st=null;m.remove()}}
 function confirmBox(title,text,ok,fn){openModal(`<h2>${esc(title)}</h2><p>${esc(text)}</p><div class="mfoot"><button class="sec" data-act="close-modal">Cancel</button><button id="cf-ok">${esc(ok)}</button></div>`);
   $('cf-ok').onclick=()=>{closeModal();fn()};setTimeout(()=>$('cf-ok').focus(),0)}
 // simple form dialog: fn throws Error(message) to keep it open
@@ -605,7 +637,7 @@ const sbtns=(d,k,st,act)=>`<div class="seg">${['onme','onvendor','done','hold'].
 // One compact row per due item: what it is, when, and the one action that moves it on. Tap the date to change it.
 function trow(x){const [dc,dl]=dueLabel(x.diff),d=x.d,key=x.kind==='rem'?'r'+x.r.id:x.kind==='smp'?'s'+d.id+x.k+x.cs:'w'+d.id+x.c.k,open=S.topen.has(key);
   let tag,sub,act,edit='',cls=dc==='od'?'od':'';
-  if(x.kind==='smp'){const st=lineState(d,x.k,x.cs),r=x.r;tag=`<span class="tag w">${esc(smpName(x.k,x.cs))}</span> ${vtag(rv(r))}`;sub=st.line;act=st.btns;if(r.status==='received')cls=cls||'bk';
+  if(x.kind==='smp'){const st=lineState(d,x.k,x.cs),r=x.r;tag=`<span class="tag">${esc(smpName(x.k,x.cs))}</span> ${vtag(rv(r))}`;sub=st.line;act=st.btns;if(r.status==='received')cls=cls||'bk';
     if(r.status==='withvendor')edit=`<label>Expected back</label><input type="date" data-chg="sdate" data-id="${d.id}" data-k="${x.k}" data-cs="${x.cs}" value="${esc(r.due_date||'')}"/>${qd('sqdate',d.id,x.k+'" data-cs="'+x.cs)}`;
     if(r.status==='rejected')edit=`<label>Decide by</label><input type="date" data-chg="ddate" data-id="${d.id}" data-k="${x.k}" data-cs="${x.cs}" value="${esc(r.decide_by||'')}"/>`}
   else if(x.kind==='ws'){const {c,w}=x;tag=`<span class="tag">${esc(c.l)}</span> ${vtag(vendorOf(d,c.k))}`;sub=esc(w.next_action_note||(w.status==='onme'?'With you':'With the vendor, no sample logged'));
@@ -616,14 +648,40 @@ function trow(x){const [dc,dl]=dueLabel(x.diff),d=x.d,key=x.kind==='rem'?'r'+x.r
   <div class="tright">${edit?`<button class="due-btn ${dc}" data-act="t-open" data-v="${key}">${dl}${x.date?' · '+fmtD(x.date):''} <span aria-hidden="true">${open?'▴':'▾'}</span></button>`:`<span class="due ${dc}">${dl}</span>`}<div class="sb">${act}</div></div>
   ${open&&edit?`<div class="tedit">${edit}</div>`:''}</div>`}
 function todayV(v){
-  const q=S.q.toLowerCase(),items=todayItems().filter(x=>!q||[x.d.name,x.d.code,x.kind==='ws'?vendorOf(x.d,x.c.k)+' '+x.c.l:x.kind==='smp'?rv(x.r)+' '+lineLabel(x.k,x.cs):x.r.note].join(' ').toLowerCase().includes(q)),b=todayBuckets(items),tab=S.tt;
-  const tabs=[['all','All',b.overdue.length+b.today.length+b.onme.length+b.onvendor.length+b.later.length],['overdue','Overdue',b.overdue.length],['today','Due today',b.today.length],['onme','Waiting on me',b.onme.length],['onvendor','With vendors',b.onvendor.length],['later','Follow-ups',b.later.length],['nodate','No date',b.nodate.length]];
-  const sec=(t,a)=>a.length?`<h2>${t} <span class="mut">(${a.length})</span></h2>`+a.map(trow).join(''):'';
-  const body=tab==='all'?sec('Overdue',b.overdue)+sec('Due today',b.today)+sec('Waiting on me',b.onme)+sec('With vendors',b.onvendor)+sec('Coming follow-ups',b.later):b[tab].map(trow).join('');
-  morph(v,`<h1>Today</h1><div class="bar"><input id="tq" placeholder="Search design, vendor, part" value="${esc(S.q)}" data-in="q"/>
+  const q=S.q.toLowerCase(),items=todayItems().filter(x=>!q||[x.d.name,x.d.code,x.kind==='ws'?vendorOf(x.d,x.c.k)+' '+x.c.l:x.kind==='smp'?rv(x.r)+' '+lineLabel(x.k,x.cs):x.r.note].join(' ').toLowerCase().includes(q)),b=todayBuckets(items),tab=S.tt in b||S.tt==='all'?S.tt:'all';
+  const tabs=[['all','All',items.length],['overdue','Overdue',b.overdue.length],['onme','Needs me',b.onme.length],['onvendor','With vendors',b.onvendor.length]];
+  const shown=tab==='all'?items:b[tab],byDate=(p,q)=>(p.date||'9999')<(q.date||'9999')?-1:1,sec=(t,a)=>a.length?`<h2>${t} <span class="mut">(${a.length})</span></h2>`+a.map(trow).join(''):'';
+  let body;
+  if(S.tg==='vendor'){const g={};shown.forEach(x=>{const k=(x.kind==='smp'?rvId(x.r):x.kind==='ws'?vendorIdOf(x.d,x.c.k):'')||'_';(g[k]=g[k]||[]).push(x)});
+    const urg=a=>a.filter(x=>x.diff!==null&&x.diff<=0).length;
+    body=Object.keys(g).sort((a,c)=>(a==='_')-(c==='_')||urg(g[c])-urg(g[a])||vname(a).localeCompare(vname(c))).map(k=>`<div class="vgrp"><h2>${k==='_'?'Follow-ups':esc(vname(k))} <span class="mut">(${g[k].length})</span></h2>
+      ${k==='_'?'':`<button class="sm sec" data-act="visit" data-v="${k}">Vendor visit</button><button class="sm sec" data-act="copy-msg" data-v="${k}">Copy message</button>`}</div>`+g[k].sort(byDate).map(trow).join('')).join('')}
+  else body=tab==='all'?sec('Overdue',b.overdue)+sec('Due today',b.today)+sec('Needs me',b.onme)+sec('With vendors',b.onvendor)+sec('Coming follow-ups',b.later):shown.sort(byDate).map(trow).join('');
+  const old=isOwner()?legacyParts().length:0;
+  morph(v,`<div class="row sp"><h1>Today</h1><div class="seg"><button class="${S.tg!=='vendor'?'on':''}" data-act="tg" data-v="date">By date</button><button class="${S.tg==='vendor'?'on':''}" data-act="tg" data-v="vendor">By vendor</button></div></div>
+  ${old?`<div class="banner"><div><b>${plural(old,'old part')}</b> marked "With vendor" with no sample logged.</div><button class="sm" data-act="cleanup">Sort them out</button></div>`:''}
+  <div class="bar"><input id="tq" placeholder="Search design, vendor, part" value="${esc(S.q)}" data-in="q"/>
     <select data-chg="rf"><option value="all" ${S.rf==='all'?'selected':''}>Everyone's follow-ups</option><option value="mine" ${S.rf==='mine'?'selected':''}>My follow-ups</option></select></div>
   <div class="chips">${tabs.map(([k,l,n])=>`<button class="pick ${tab===k?'on':''}" data-act="tt" data-v="${k}">${l} <b>${n}</b></button>`).join('')}</div>
   <div id="tl-body">${body||'<div class="empty">Nothing here. Every follow-up is on track.</div>'}</div>`)}
+// ── ONE-TIME CLEANUP of parts marked "With vendor" before samples were tracked ──
+function legacyParts(){const out=[];live().forEach(d=>compsFor(d).forEach(c=>{const w=d.ws[c.k];if(w&&w.status==='onvendor'&&!roundsOf(d,c.k,'').length)out.push({d,c,w})}));return out}
+function openCleanup(){S.cl={pick:{},sent:addDays(-7)};legacyParts().forEach(x=>S.cl.pick[x.d.id+'|'+x.c.k]='out');
+  openModal(`<h2>Sort out old parts</h2><div id="cl-body"></div><p class="err" id="cl-err"></p><div class="mfoot"><button class="sec" data-act="close-modal">Later</button><button id="cl-save" data-act="cl-save">Save</button></div>`);drawCleanup()}
+function drawCleanup(){const c=S.cl,b=$('cl-body');if(!c||!b)return;if($('cl-sent'))c.sent=$('cl-sent').value;const L=legacyParts();
+  b.innerHTML=`<p class="mut">These were marked "With vendor" before samples were tracked. Say where each one really is. "Out" logs it as sample round 1.</p>
+  <div class="row"><span class="mut">Set all:</span>${[['out','Out with vendor'],['me','With me'],['off','Not active']].map(([v,l])=>`<button class="sm sec" data-act="cl-all" data-v="${v}">${l}</button>`).join('')}</div>
+  <label for="cl-sent">Roughly when were the "out" ones sent?</label><input id="cl-sent" type="date" value="${esc(c.sent)}"/>
+  ${L.map(x=>{const k=x.d.id+'|'+x.c.k,p=c.pick[k];return `<div class="clrow"><div><b>${esc(x.d.name)}</b> <span class="mut">${esc(x.d.code||'')}</span><div class="mut">${esc(x.c.l)} · ${esc(vendorOf(x.d,x.c.k)||'no vendor')}${x.w.next_action_date?' · follow-up '+fmtD(x.w.next_action_date):''}</div></div>
+  <div class="seg">${[['out','Out'],['me','With me'],['off','Not active']].map(([v,l])=>`<button class="${p===v?'on':''}" data-act="cl-set" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div></div>`}).join('')}`}
+async function saveCleanup(){const c=S.cl;if($('cl-sent'))c.sent=$('cl-sent').value;const L=legacyParts(),btn=$('cl-save'),n={out:0,me:0,off:0};btn.disabled=true;btn.textContent='Saving…';
+  try{for(const x of L){const p=c.pick[x.d.id+'|'+x.c.k];if(!p)continue;n[p]++;
+      if(p==='out'){const vid=vendorIdOf(x.d,x.c.k),due=x.w.next_action_date||addDays(7);
+        await insRound(x.d,{componenttype:x.c.k,round_no:1,vendor_id:vid||null,vendor:vname(vid)||null,status:'withvendor',sent_date:c.sent||todayStr(),due_date:due,note:'Logged during cleanup'});
+        await upsertWs(x.d,x.c.k,{next_action_date:due,iteration_count:1})}
+      else await upsertWs(x.d,x.c.k,{status:p==='me'?'onme':'notstarted',next_action_by:p==='me'?'me':null})}
+    S.cl=null;closeModal();toast(`${n.out} logged as samples, ${n.me} with you, ${n.off} not active`);render()}
+  catch(e){$('cl-err').textContent='Could not save: '+e.message;btn.disabled=false;btn.textContent='Save'}}
 
 // ── DASHBOARD ────────────────────────────────────────────────────────────────
 function lastTouch(d){let t=d.created_at||'';const e=S.events.find(x=>x.saree_id===d.id);if(e&&e.created_at>t)t=e.created_at;
@@ -653,36 +711,35 @@ function sampleLine(d){const ls=allLines(d).map(([k,cs])=>({k,cs,r:lastRound(d,k
 function cards(){const q=S.q.toLowerCase(),l=live().filter(d=>(S.fs==='All'||d.stages.includes(S.fs))&&(S.fp==='All'||d.product===S.fp)&&
     `${d.name} ${d.code} ${d.fabric||''} ${d.colours||''} ${d.saree_type||''} ${compsFor(d).map(c=>vendorOf(d,c.k)).join(' ')}`.toLowerCase().includes(q));
   return l.length?l.map(d=>{const n=S.rems.filter(r=>r.saree_id===d.id&&r.status==='open').length,sl=sampleLine(d);
-    return `<div class="card click" data-act="open" data-id="${d.id}" id="cd-${d.id}">${thumb(d,'cimg')}<h3>${esc(d.name)}</h3><div class="mut">${esc([d.code,d.product,d.fabric].filter(Boolean).join(' · '))}</div>
+    return `<div class="card click" data-act="open" data-id="${d.id}" id="cd-${d.id}">${d.image_url?thumb(d,'cimg'):''}<h3>${esc(d.name)}</h3><div class="mut">${esc([d.code,d.product,d.fabric].filter(Boolean).join(' · '))}</div>
     <p>${d.stages.map(stag).join(' ')}</p>${sl?`<div class="mut">${sl}</div>`:''}<div class="mut">${esc(d.colours||'')}${n?`${d.colours?' · ':''}${plural(n,'follow-up')} open`:''}</div></div>`}).join(''):`<div class="empty">${live().length?'No designs match.':'No designs yet. Tap “+ New design” to add the first one.'}</div>`}
 function listD(v){if(S.trash)return trashV(v);
   const tr=S.designs.filter(d=>d.deleted_at).length;
   morph(v,`<h1>Designs</h1><div class="bar"><input id="dq" placeholder="Search name, code, fabric, colour, vendor" value="${esc(S.q)}" data-in="q"/>
   <select data-chg="fs">${['All',...FLOW,'Hold'].map(s=>`<option value="${esc(s)}" ${s===S.fs?'selected':''}>${s==='All'?'All stages':esc(s)}</option>`).join('')}</select>
   <select data-chg="fp">${['All','Saree','Suit'].map(s=>`<option value="${s}" ${s===S.fp?'selected':''}>${s==='All'?'Sarees and suits':s+'s'}</option>`).join('')}</select>
-  <button data-act="new-design">+ New design</button>${tr?`<button class="sec" data-act="trash">Trash (${tr})</button>`:''}</div><div class="cards">${cards()}</div>`)}
+  <button data-act="new-design">+ New design</button></div><div class="cards">${cards()}</div>${tr?`<p><button class="sec sm" data-act="trash">Trash (${tr})</button></p>`:''}`)}
 function trashV(v){const l=S.designs.filter(d=>d.deleted_at);
   morph(v,`<p><button class="sec sm" data-act="go" data-v="designs">← Designs</button></p><h1>Trash</h1>`+(l.length?l.map(d=>`<div class="item"><div><b>${esc(d.name)}</b> <span class="mut">${esc(d.code||'')}</span><div class="mut">Deleted ${when(d.deleted_at)} by ${esc(nm(d.deleted_by))}${d.delete_reason?' · '+esc(d.delete_reason):''}</div></div><button class="sm" data-act="restore" data-id="${d.id}">Restore</button></div>`).join(''):'<div class="empty">Trash is empty.</div>'))}
 
 // ── SAMPLES ──────────────────────────────────────────────────────────────────
-const SF=['Open','Came back','Late','With vendor','Needs changes','Approved','All'];
+const SF=['All','Out','Came back','Late','Needs changes','Approved'];
 function samV(v){
-  const q=S.q.toLowerCase(),pool=samplePool().filter(x=>{const st=x.r.status;
-    if(S.sf==='Open'&&st==='approved')return false;if(S.sf==='Needs changes'&&st!=='rejected')return false;if(S.sf==='Came back'&&st!=='received')return false;if(S.sf==='Late'&&!isLate(x))return false;
-    if(S.sf==='With vendor'&&st!=='withvendor')return false;if(S.sf==='Approved'&&st!=='approved')return false;
+  const q=S.q.toLowerCase(),sf=SF.includes(S.sf)?S.sf:'All',pool=samplePool().filter(x=>{const st=x.r.status;
+    if(sf==='Out'&&st!=='withvendor')return false;if(sf==='Came back'&&st!=='received')return false;if(sf==='Late'&&!isLate(x))return false;
+    if(sf==='Needs changes'&&st!=='rejected')return false;if(sf==='Approved'&&st!=='approved')return false;
     if(S.vf!=='all'&&rvId(x.r)!==S.vf)return false;return !q||[x.d.name,x.d.code,rv(x.r),lineLabel(x.k,x.cs)].join(' ').toLowerCase().includes(q)});
-  const ord={received:0,withvendor:1,approved:2,rejected:3};pool.sort((a,b)=>(ord[a.r.status]-ord[b.r.status])||(isLate(b)-isLate(a))||((a.r.due_date||'9')<(b.r.due_date||'9')?-1:1));
+  pool.sort((a,b)=>(b.r.updated_at||b.r.sent_date||'')>(a.r.updated_at||a.r.sent_date||'')?1:-1);
   const vendors=[...new Set(S.designs.flatMap(d=>d.rounds.map(rvId)).filter(Boolean))].map(V).filter(Boolean).sort((a,b)=>a.name.localeCompare(b.name));
-  const row=x=>{const {d,k,cs,r}=x,A=(act,cls,l)=>`<button class="sm ${cls}" data-act="${act}" data-id="${d.id}" data-k="${k}" data-cs="${cs}">${l}</button>`,late=isLate(x);
-    return `<div class="item ${late?'od':r.status==='received'?'bk':''}" id="sr-${d.id}-${k}-${cs}">${thumb(d)}<div class="tmain"><a href="#" data-act="open" data-id="${d.id}"><b>${esc(d.name)}</b></a> <span class="mut">${esc(d.code||'')} · ${esc(lineLabel(k,cs))} · round ${r.round_no}</span>
-    <div>${vtag(rv(r))} <span class="tag ${r.status==='received'?'w':r.status==='approved'?'g':late?'r':''}">${late?'Late':RST[r.status]}</span></div>
-    <div class="mut">Sent ${fmtD(r.sent_date)||'—'}${r.due_date?' · due '+fmtD(r.due_date):''}${r.received_date?' · back '+fmtD(r.received_date):''}${late?` · <b class="redt">${plural(-x.diff,'day')} late</b>`:''}</div></div>
-    <div class="tact">${lineState(d,k,cs).btns||A('sm-send','sec','New round')}</div></div>`};
+  const row=x=>{const {d,k,cs,r}=x,late=isLate(x),rs=roundsOf(d,k,cs),days=r.received_date&&r.sent_date?dayDiff(r.received_date,r.sent_date):null;
+    return `<div class="item click" data-act="open" data-id="${d.id}">${thumb(d)}<div class="tmain"><b>${esc(d.name)}</b> <span class="mut">${esc(d.code||'')}</span>
+    <div>${esc(lineLabel(k,cs))} · ${vtag(rv(r))} · <span class="tag ${r.status==='received'||r.status==='rejected'?'w':r.status==='approved'?'g':late?'r':''}">${late?'Late':RST[r.status]}</span></div>
+    <div class="mut">${plural(rs.length,'round')} · last sent ${fmtD(r.sent_date)||'—'}${r.received_date?' · back '+fmtD(r.received_date)+(days!=null?' ('+plural(days,'day')+')':''):r.due_date?' · due '+fmtD(r.due_date):''}</div>
+    ${r.outcome_note||r.back_note||r.note?`<div class="mut">“${esc(r.outcome_note||r.back_note||r.note)}”</div>`:''}</div></div>`};
   morph(v,`<h1>Samples</h1><div class="bar"><input id="sq" placeholder="Search design, vendor, part" value="${esc(S.q)}" data-in="q"/>
-  <select data-chg="sf">${SF.map(s=>`<option ${s===S.sf?'selected':''}>${s}</option>`).join('')}</select>
-  <button class="sec" data-act="visit-pick">Vendor visit</button><select data-chg="vf"><option value="all">All vendors</option>${vendors.map(v=>`<option value="${v.id}" ${S.vf===v.id?'selected':''}>${esc(v.name)}</option>`).join('')}</select></div>
-  <p class="mut">Send a sample from any design's page: each part (saree, blouse, border…) and the full design, in base colours or a colour scheme.</p>
-  ${pool.length?pool.map(row).join(''):'<div class="empty">No samples match.</div>'}`)}
+  <select data-chg="sf">${SF.map(s=>`<option ${s===sf?'selected':''}>${s}</option>`).join('')}</select>
+  <select data-chg="vf"><option value="all">All vendors</option>${vendors.map(v=>`<option value="${v.id}" ${S.vf===v.id?'selected':''}>${esc(v.name)}</option>`).join('')}</select></div>
+  ${pool.length?pool.map(row).join(''):'<div class="empty">No samples match. Send one from a design\'s page.</div>'}`)}
 
 // ── COLOUR SCHEMES ───────────────────────────────────────────────────────────
 function colV(v){
@@ -816,12 +873,12 @@ function visitPick(){const vs=S.vendors.filter(v=>v.active!==false).map(v=>({v,L
   openModal(`<h2>Vendor visit</h2><p class="mut">Pick the vendor who came by, or who you're visiting.</p><div class="menu">${vs.map(({v,L})=>`<button class="sec wide" data-act="visit" data-v="${v.id}" style="justify-content:space-between"><span>${esc(v.name)}</span><span class="mut">${L.back.length?L.back.length+' out':''}${L.back.length&&L.send.length?' · ':''}${L.send.length?L.send.length+' to send':''}</span></button>`).join('')}</div><div class="mfoot"><button class="sec" data-act="close-modal">Close</button></div>`)}
 
 function stageBox(d){const {stage,why,auto}=stageOf(d),i=FLOW.indexOf(stage),early=FLOW.indexOf(stage)<=1;
-  return `<div class="flow">${FLOW.map((s,j)=>`<span class="${j<i?'past':j===i?'now':''}">${esc(s)}</span>`).join('')}</div>
+  return `<div class="flow" aria-label="Stage">${FLOW.map((s,j)=>`<span class="${j<i?'past':j===i?'now':''}">${esc(s)}</span>`).join('<i>›</i>')}</div>
   <div class="mut">${d.on_hold?'<b class="redt">On hold.</b> ':''}${why?esc(why)+'. ':''}The stage moves by itself as samples and production move.</div>
-  <div class="chips" style="margin:8px 0 12px">${early?['Designing','CAD Stage'].map(s=>`<button class="pick ${stage===s?'on':''}" data-act="mstage" data-v="${s}">${s}</button>`).join(''):''}
-    <button class="pick" data-act="hold">${d.on_hold?'Resume':'Put on hold'}</button>
-    ${stage==='Done'&&d.manual_stage==='Done'?'<button class="pick" data-act="mstage" data-v="">Reopen</button>':stage!=='Done'?'<button class="pick" data-act="mstage" data-v="Done">Mark design done</button>':''}
-    ${d.manual_stage&&!early&&d.manual_stage!=='Done'&&(!auto||FLOW.indexOf(auto)<FLOW.indexOf(d.manual_stage))?`<button class="pick" data-act="mstage" data-v="">Use automatic stage</button>`:''}</div>`}
+  <div class="row" style="margin:8px 0 12px">${early?['Designing','CAD Stage'].filter(s=>s!==stage).map(s=>`<button class="sm sec" data-act="mstage" data-v="${s}">Move to ${s}</button>`).join(''):''}
+    <button class="sm sec" data-act="hold">${d.on_hold?'Resume':'Put on hold'}</button>
+    ${stage==='Done'&&d.manual_stage==='Done'?'<button class="sm sec" data-act="mstage" data-v="">Reopen</button>':stage!=='Done'?'<button class="sm sec" data-act="mstage" data-v="Done">Mark design done</button>':''}
+    ${d.manual_stage&&!early&&d.manual_stage!=='Done'&&(!auto||FLOW.indexOf(auto)<FLOW.indexOf(d.manual_stage))?`<button class="sm sec" data-act="mstage" data-v="">Use automatic stage</button>`:''}</div>`}
 // ── DESIGN PAGE ──────────────────────────────────────────────────────────────
 function freshUp(d){const lk=d.link_group_id?live().filter(x=>x.link_group_id===d.link_group_id&&x.id!==d.id).map(x=>x.id):[];
   return {id:d.id,types:[],detail:'',note:'',photo:null,photoPrev:'',voice:null,voiceUrl:'',voiceType:'',secs:0,rd:'',ra:S.me.user_id,rn:'',also:lk}}
@@ -968,7 +1025,7 @@ function scard(x,sec){const d=x.d,need=x.diff===null,id=`${d.id}|${x.k}|${x.cs}|
   ${x.note?`<div class="mut">${esc(x.note)}</div>`:''}
   <div class="sacts"><button class="big ok" data-act="s-done" data-v="${esc(id)}">${x.kind==='smp'||x.round?'✓ Sample came back':'✓ Mark as done'}</button>
   <div><label>Next follow-up${need?' <b class="redt">needed</b>':''}</label><input type="date" class="${need?'need':''}" data-chg="s-date" data-v="${esc(id)}" value="${esc(x.date||'')}"/></div></div>
-  <div class="qd"><span class="mut">Called them? Next follow-up:</span>${[[1,'Tomorrow'],[3,'In 3 days'],[7,'Next week']].map(([n,l])=>`<button data-act="s-qdate" data-v="${esc(id)}" data-n="${n}">${l}</button>`).join('')}</div></div></article>`}
+  <div class="qd"><button class="sec sm" data-act="staff-note" data-id="${d.id}">Add note</button><span class="mut">Called them? Next follow-up:</span>${[[1,'Tomorrow'],[3,'In 3 days'],[7,'Next week']].map(([n,l])=>`<button data-act="s-qdate" data-v="${esc(id)}" data-n="${n}">${l}</button>`).join('')}</div></div></article>`}
 function renderStaff(){
   const b=staffBuckets(),total=b.overdue.length+b.today.length+b.waiting.length+b.nodate.length;
   const seg=`<div class="seg big">${[['urgency','By urgency'],['vendor','By vendor']].map(([k,l])=>`<button class="${S.staffGroup===k?'on':''}" data-act="staff-group" data-v="${k}">${l}</button>`).join('')}</div>`;
@@ -1058,8 +1115,16 @@ const ACT={
   'show-all':()=>{S.showAll=!S.showAll;render()},
   // samples
   'sm-send':el=>openSm(ds(el),el.dataset.k,el.dataset.cs,'send'),
-  'sm-back':el=>cameBack(ds(el),el.dataset.k,el.dataset.cs),
-  'sm-ok':el=>approveSample(ds(el),el.dataset.k,el.dataset.cs),
+  'sm-back':el=>openStep(ds(el),el.dataset.k,el.dataset.cs,'back'),
+  'sm-ok':el=>openStep(ds(el),el.dataset.k,el.dataset.cs,'ok'),
+  'st-save':()=>saveStep(),'st-rec':()=>{grabSt();recToggle(S.st,drawStep,grabSt)},
+  'st-voice-x':()=>{grabSt();if(S.st.voiceUrl)URL.revokeObjectURL(S.st.voiceUrl);Object.assign(S.st,{voice:null,voiceUrl:'',secs:0,transcript:'',english:'',tstate:''});drawStep()},
+  'st-photo-x':()=>{grabSt();S.st.photo=null;S.st.photoPrev='';drawStep()},
+  'staff-note':el=>openStep(ds(el),'','','note'),
+  tg:el=>{S.tg=el.dataset.v;lsSet('uvs_tg',S.tg);render()},
+  cleanup:()=>openCleanup(),'cl-save':()=>saveCleanup(),
+  'cl-set':el=>{S.cl.pick[el.dataset.k]=el.dataset.v;drawCleanup()},
+  'cl-all':el=>{Object.keys(S.cl.pick).forEach(k=>S.cl.pick[k]=el.dataset.v);legacyParts().forEach(x=>S.cl.pick[x.d.id+'|'+x.c.k]=el.dataset.v);drawCleanup()},
   'sm-no':el=>openSm(ds(el),el.dataset.k,el.dataset.cs,'reject'),
   'sm-hist':el=>{const key=el.dataset.id+':'+el.dataset.k+':'+el.dataset.cs;S.hist.has(key)?S.hist.delete(key):S.hist.add(key);render()},
   'sm-q':el=>{grabSm();S.sm.due=addDays(+el.dataset.n);drawSm()},
@@ -1111,6 +1176,7 @@ const CHG2={
   'nd-file':el=>{const f=el.files[0];if(!f)return;S.nd.file=f;readImg(f,u=>{S.nd.preview=u;drawNd()})},
   'sm-file':el=>{const f=el.files[0];if(!f||!S.sm)return;grabSm();S.sm.photo=f;readImg(f,u=>{if(S.sm){S.sm.photoPrev=u;drawSm()}})},
   'pf-s':()=>runLines(),
+  'st-file':el=>{const f=el.files[0];if(!f||!S.st)return;grabSt();S.st.photo=f;readImg(f,u=>{if(S.st){S.st.photoPrev=u;drawStep()}})},
   'nd-p':()=>drawNd(),
   ddate:el=>{const d=ds(el),r=lastRound(d,el.dataset.k,el.dataset.cs);if(!r||!el.value)return;updRound(d,r,{decide_by:el.value}).then(render).catch(()=>{});if(el.dataset.k!=='design')upsertWs(d,el.dataset.k,{next_action_date:el.value}).catch(()=>{})},
   'pf-v':el=>document.querySelectorAll('.pf-lv').forEach(x=>x.value=el.value),
