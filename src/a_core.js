@@ -15,7 +15,7 @@ const CHG=['Design change','Pallu change','Blouse change','Border change','Fabri
 const RST={withvendor:'With vendor',received:'Came back',approved:'Approved',rejected:'Needs changes'};
 const CS_ST=['In development','Awaiting approval','Approved','Rejected'];
 
-const S={session:null,me:null,people:{},designs:[],mfrs:[],events:[],rems:[],schemes:[],cways:[],runs:[],lines:[],
+const S={session:null,me:null,people:{},designs:[],vendors:[],mfrs:[],events:[],rems:[],schemes:[],cways:[],runs:[],lines:[],
   mode:'owner',tab:'dash',openId:null,q:'',fs:'All',fp:'All',trash:false,rg:7,uf:'all',rf:'all',tt:'all',sf:'Open',vf:'all',
   showAll:true,hist:new Set(),staffGroup:'urgency',sm:null,nd:null,up:null};
 
@@ -98,20 +98,28 @@ async function signOut(msg){
 // ── DATA ─────────────────────────────────────────────────────────────────────
 async function loadData(){
   const opt=p=>p.catch(()=>[]);
-  const [sar,ws,mf,sr,ev,rm,cs,cw,pr,pl,pp]=await Promise.all([rest('sarees','select=*&order=created_at.desc.nullslast'),rest('workstreams','select=*'),rest('manufacturers','select=*&order=name.asc'),
+  const [sar,ws,mf,sr,ev,rm,cs,cw,pr,pl,pp,vd]=await Promise.all([rest('sarees','select=*&order=created_at.desc.nullslast'),rest('workstreams','select=*'),rest('manufacturers','select=*&order=name.asc'),
     opt(rest('sample_rounds','select=*&order=round_no.asc')),opt(rest('design_events','select=*&order=created_at.desc&limit=2000')),opt(rest('reminders','select=*&order=due_date.asc')),
     opt(rest('colour_schemes','select=*&order=created_at.desc')),opt(rest('colourways','select=*')),opt(rest('production_runs','select=*&order=created_at.desc')),opt(rest('production_lines','select=*')),
-    opt(rest('staff_members','select=user_id,name,role,is_active'))]);
+    opt(rest('staff_members','select=user_id,name,role,is_active')),opt(rest('vendors','select=*&order=name.asc'))]);
   const by={},rb={};(ws||[]).forEach(w=>{(by[w.saree_id]=by[w.saree_id]||{})[w.componenttype]=w});(sr||[]).forEach(r=>(rb[r.saree_id]=rb[r.saree_id]||[]).push(r));
   S.designs=(sar||[]).map(s=>prep({...s,ws:by[s.id]||{},rounds:rb[s.id]||[]}));
-  S.mfrs=mf||[];S.events=ev||[];S.rems=rm||[];S.schemes=cs||[];S.cways=cw||[];S.runs=pr||[];S.lines=pl||[];
+  S.vendors=vd||[];S.mfrs=mf||[];S.events=ev||[];S.rems=rm||[];S.schemes=cs||[];S.cways=cw||[];S.runs=pr||[];S.lines=pl||[];
   S.people=Object.fromEntries((pp||[]).map(p=>[p.user_id,p]));
 }
-function prep(d){d.product=d.product||'Saree';d.stages=(d.stage||'').split(',').map(x=>x.trim()).filter(Boolean);d.ws=d.ws||{};d.rounds=d.rounds||[];return d}
+function prep(d){d.product=d.product||'Saree';d.stages=(d.stage||'').split(',').map(x=>x.trim()).filter(Boolean);d.stageKey=d.stage||'';d.ws=d.ws||{};d.rounds=d.rounds||[];return d}
 const live=()=>S.designs.filter(d=>!d.deleted_at);
 const D=id=>S.designs.find(d=>d.id===id);
 const compsFor=d=>COMPS.filter(c=>!c.suit||d.product==='Suit');
-const vendorOf=(d,k)=>{const w=d.ws[k];return (w&&w.manufacturer)||(LEGACY[k]&&d[LEGACY[k]])||''};
+// Vendors are single records; parts, samples and production lines point to them by id (names kept only as a fallback).
+const V=id=>id&&S.vendors.find(v=>v.id===id);
+const vname=id=>{const v=V(id);return v?v.name:''};
+const vidByName=n=>{if(!n)return '';const v=S.vendors.find(x=>x.name.trim().toLowerCase()===String(n).trim().toLowerCase());return v?v.id:''};
+const vendorIdOf=(d,k)=>{const w=d.ws[k];return (w&&w.vendor_id)||vidByName((w&&w.manufacturer)||(LEGACY[k]&&d[LEGACY[k]]))};
+const vendorOf=(d,k)=>{const w=d.ws[k];return vname(w&&w.vendor_id)||(w&&w.manufacturer)||(LEGACY[k]&&d[LEGACY[k]])||''};
+const rvId=r=>r.vendor_id||vidByName(r.vendor);
+const rv=r=>vname(r.vendor_id)||r.vendor||'';
+const catsOf=id=>S.mfrs.filter(m=>m.vendor_id===id).map(m=>m.category);
 const statusOf=(d,k)=>{const w=d.ws[k];return w?w.status:''};
 const isDone=d=>d.stages.includes('Done');
 const sch=id=>S.schemes.find(s=>s.id===id);
@@ -126,12 +134,14 @@ async function saving(p){pending++;document.body.classList.add('is-saving');
 function logEv(d,obj){const row={saree_id:d.id,event_type:'update',...obj};
   const tmp={...row,id:'tmp'+Math.random(),created_at:new Date().toISOString(),created_by:S.me&&S.me.user_id,is_important:!!obj.is_important};S.events.unshift(tmp);
   return ins('design_events',row).then(r=>{Object.assign(tmp,r[0]);return tmp}).catch(e=>{toast('History not saved: '+e.message)})}
-async function patchSaree(d,obj){Object.assign(d,obj);if('stage' in obj)d.stages=(obj.stage||'').split(',').filter(Boolean);
+async function patchSaree(d,obj){Object.assign(d,obj);
   return saving(patch('sarees','id=eq.'+d.id,obj))}
 async function upsertWs(d,k,obj){
   d.ws[k]={saree_id:d.id,componenttype:k,status:'notstarted',iteration_count:1,...(d.ws[k]||{}),...obj};
   const rows=await saving(rest('workstreams','on_conflict=saree_id,componenttype',{method:'POST',body:JSON.stringify({saree_id:d.id,componenttype:k,...obj,updated_at:new Date().toISOString()}),headers:{Prefer:'resolution=merge-duplicates,return=representation'}}));
   const row=Array.isArray(rows)?rows[0]:rows;if(row)d.ws[k]={...d.ws[k],...row};return d.ws[k]}
+function setPartDate(d,k,date){const r=lastRound(d,k,'');if(r&&r.status==='withvendor'&&date)updRound(d,r,{due_date:date}).catch(()=>{});return upsertWs(d,k,{next_action_date:date})}
+function setSampleDate(d,k,cs,date){const r=lastRound(d,k,cs);if(!r)return Promise.resolve();const p=updRound(d,r,{due_date:date});if(k!=='design'&&date)upsertWs(d,k,{next_action_date:date}).catch(()=>{});return p}
 const wsSnap=w=>({status:w.status||'notstarted',next_action_by:w.next_action_by||null,next_action_date:w.next_action_date||null,next_action_note:w.next_action_note||null,completed_date:w.completed_date||null});
 // Status change. With me / With vendor and no date gets a follow-up 3 days out. Owner gets Undo.
 function setStatus(d,k,st,opts={}){
@@ -144,9 +154,31 @@ function setStatus(d,k,st,opts={}){
   logEv(d,{event_type:'status',body:`${CL[k]}: ${STATUS[prev.status]||prev.status} → ${STATUS[st]}`});
   if(!opts.quiet)toast(`${CL[k]} → ${STATUS[st]}`+(auto?` · follow up ${fmtD(o.next_action_date)}`:''),()=>upsertWs(d,k,prev).then(rerender).catch(()=>{}));
   return p}
-function toggleStage(d,s){const had=d.stages.includes(s),st=had?d.stages.filter(x=>x!==s):[...d.stages,s],ord=STAGES.filter(x=>st.includes(x));
-  logEv(d,{event_type:'status',body:(had?'Stage removed: ':'Stage: ')+s,is_important:!had});
-  return patchSaree(d,{stage:ord.join(',')||null,current_status:overall(ord)})}
+// ── STAGE (worked out from the data) ─────────────────────────────────────────
+// Production lines -> Production / Done; base full sample approved or every part done -> Design Approved;
+// any sample or part with a vendor -> Sampling. Only Designing / CAD Stage, Hold and Done are set by hand,
+// and a design never shows a stage lower than the one set by hand.
+const FLOW=['Designing','CAD Stage','Sampling','Design Approved','Production','Done'];
+function autoStage(d){
+  const ls=S.lines.filter(l=>l.saree_id===d.id);
+  if(ls.length)return ls.every(l=>l.status==='Delivered')?['Done','All production delivered']:['Production','Production run with '+(vname(ls[0].vendor_id)||ls[0].vendor||'vendor')];
+  const base=lastRound(d,'design','');if(base&&base.status==='approved')return['Design Approved','Full sample approved in round '+base.round_no];
+  const used=compsFor(d).filter(c=>d.ws[c.k]&&d.ws[c.k].status!=='notstarted');
+  if(used.length&&used.every(c=>d.ws[c.k].status==='done'))return['Design Approved','Every part is done'];
+  if(d.rounds.length)return['Sampling','Samples are out'];
+  if(Object.values(d.ws).some(w=>w.status==='onvendor'||w.status==='onme'))return['Sampling','Parts are with you or a vendor'];
+  return[null,''];
+}
+function stageOf(d){const [a,why]=autoStage(d),m=d.manual_stage&&FLOW.includes(d.manual_stage)?d.manual_stage:null;
+  const st=!a?(m||'Designing'):!m||FLOW.indexOf(a)>=FLOW.indexOf(m)?a:m;return{stage:st,why:st===a?why:(m?'Set by hand':''),auto:a}}
+let stageReady=false;
+function syncStages(){S.designs.forEach(d=>{const {stage,why}=stageOf(d),key=stage+(d.on_hold?',Hold':'');d.why=why;
+    if(key!==d.stageKey){const old=d.stageKey;d.stageKey=key;d.stage=key;d.stages=key.split(',');
+      if(!d.deleted_at){saving(patch('sarees','id=eq.'+d.id,{stage:key,current_status:overall(d.stages)})).catch(()=>{});
+        if(stageReady&&old&&old.split(',')[0]!==stage)logEv(d,{event_type:'status',body:'Stage: '+stage+(why?' ('+why+')':''),is_important:true})}}});
+  stageReady=true}
+function setManualStage(d,s){patchSaree(d,{manual_stage:s}).catch(()=>{});render()}
+function toggleHold(d){patchSaree(d,{on_hold:!d.on_hold}).catch(()=>{});logEv(d,{event_type:'status',body:d.on_hold?'Put on hold':'Resumed',is_important:true});render()}
 
 // photos: long side 1400px, JPEG ~82%
 function shrink(file){return new Promise(res=>{
@@ -174,7 +206,7 @@ const voiceExt=t=>/mp4|aac/.test(t)?'m4a':/ogg/.test(t)?'ogg':'webm';
 const VLANGS=[['hi-IN','Hindi'],['gu-IN','Gujarati'],['en-IN','English']];
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let REC=null;
-const vlang=()=>lsGet('uvs_vlang','hi-IN');
+const vlang=()=>'hi-IN'; // Hindi recogniser also picks up English words; everything is translated to English
 async function toEnglish(text,lang){
   const src=lang.split('-')[0];if(!text||src==='en')return text;
   const parts=text.match(/[\s\S]{1,450}(?=\s|$)/g)||[text],out=[];
@@ -212,9 +244,8 @@ async function recToggle(target,redraw,grab){
 function stopRec(){if(REC){REC.target.dead=true;REC.stopping=true;if(REC.rec)try{REC.rec.abort()}catch(e){}if(REC.mr.state==='recording')REC.mr.stop()}}
 const TMSG={translating:'Translating to English…',done:'Added to the note in English. Check it and fix any words.',trfail:'Could not translate right now, so the words were added as spoken.',
   none:'No words were picked up. The audio is saved.',err:'This phone stopped writing down the words. The audio is saved.',nosupport:'This browser cannot write down speech. The audio is saved.'};
-const voiceBtns=(t,clearAct,recAct)=>{const live=REC&&REC.target===t,lname=(VLANGS.find(x=>x[0]===(t.tlang||vlang()))||[])[1];
+const voiceBtns=(t,clearAct,recAct)=>{const live=REC&&REC.target===t;
   if(t.voiceUrl)return `<div class="vbox"><div class="row"><audio controls src="${t.voiceUrl}"></audio><button class="sec sm" data-act="${clearAct}">Remove voice</button></div>
-    ${t.transcript?`<div class="said"><b>Said (${esc(lname)}):</b> ${esc(t.transcript)}</div>`:''}${t.tstate?`<div class="mut tstate ${t.tstate}">${TMSG[t.tstate]||''}</div>`:''}</div>`;
-  return `<div class="vbox"><div class="row"><button class="sec ${live?'rec-on':''}" data-act="${recAct}">${live?'■ Stop <span class="rec-t">0:00</span>':'● Record voice note'}</button>
-    ${live?'':`<select class="vlang" data-chg="vlang" aria-label="Language you will speak">${VLANGS.map(([c,l])=>`<option value="${c}" ${vlang()===c?'selected':''}>I'll speak ${l}</option>`).join('')}</select>`}</div>
+    ${t.transcript&&t.transcript!==t.english?`<div class="said"><b>Said:</b> ${esc(t.transcript)}</div>`:''}${t.tstate?`<div class="mut tstate ${t.tstate}">${TMSG[t.tstate]||''}</div>`:''}</div>`;
+  return `<div class="vbox"><div class="row"><button class="sec ${live?'rec-on':''}" data-act="${recAct}">${live?'■ Stop <span class="rec-t">0:00</span>':'● Record voice note'}</button></div>
     ${live?`<div class="rec-live">${SR?'Listening…':'Recording (this browser cannot write down speech)'}</div>`:''}</div>`};

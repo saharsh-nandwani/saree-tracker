@@ -2,9 +2,9 @@
 // ── STAFF CHASE LIST ─────────────────────────────────────────────────────────
 function staffItems(){const t=todayStr(),out=[];
   live().forEach(d=>{compsFor(d).forEach(c=>{const w=d.ws[c.k];if(!w||w.status!=='onvendor')return;const r=lastRound(d,c.k,'');
-      out.push({kind:'ws',d,k:c.k,cs:'',label:c.l,vendor:vendorOf(d,c.k),round:r&&r.status==='withvendor'?r.round_no:null,note:w.next_action_note,date:w.next_action_date,diff:w.next_action_date?dayDiff(w.next_action_date,t):null})});
+      out.push({kind:'ws',d,k:c.k,cs:'',label:c.l,vendor:vendorOf(d,c.k),vid:vendorIdOf(d,c.k),round:r&&r.status==='withvendor'?r.round_no:null,note:w.next_action_note,date:w.next_action_date,diff:w.next_action_date?dayDiff(w.next_action_date,t):null})});
     allLines(d).filter(([k])=>k==='design').forEach(([k,cs])=>{const r=lastRound(d,k,cs);if(!r||r.status!=='withvendor')return;
-      out.push({kind:'smp',d,k,cs,label:lineLabel(k,cs)+' sample',vendor:r.vendor||'',round:r.round_no,note:r.note,date:r.due_date,diff:r.due_date?dayDiff(r.due_date,t):null,r})})});
+      out.push({kind:'smp',d,k,cs,label:smpName(k,cs),vendor:rv(r),vid:rvId(r),round:r.round_no,note:r.note,date:r.due_date,diff:r.due_date?dayDiff(r.due_date,t):null,r})})});
   return out}
 function staffBuckets(){const b={overdue:[],today:[],waiting:[],nodate:[]};staffItems().forEach(x=>(x.diff===null?b.nodate:x.diff<0?b.overdue:x.diff===0?b.today:b.waiting).push(x));
   Object.values(b).forEach(a=>a.sort((p,q)=>(p.diff??1e9)-(q.diff??1e9)));return b}
@@ -24,14 +24,14 @@ function renderStaff(){
   if(S.staffGroup==='vendor'){const all=[...b.overdue.map(x=>[x,'overdue']),...b.today.map(x=>[x,'today']),...b.waiting.map(x=>[x,'waiting']),...b.nodate.map(x=>[x,'nodate'])],by={};
     all.forEach(([x,s])=>{const v=x.vendor||'No vendor set';(by[v]=by[v]||[]).push([x,s])});const urgent=a=>a.filter(([,s])=>s==='overdue'||s==='today').length;
     body=Object.keys(by).sort((p,q)=>urgent(by[q])-urgent(by[p])||p.localeCompare(q)).map(v=>`<div class="ssec">${v==='No vendor set'?'<b>No vendor set</b>':vtag(v)} <span class="mut">${by[v].length}</span>${urgent(by[v])?` <span class="tag r">${urgent(by[v])} urgent</span>`:''}
-      ${v!=='No vendor set'?`<button class="sm sec" style="margin-left:auto" data-act="copy-msg" data-v="${esc(v)}">Copy WhatsApp message</button>`:''}</div>${by[v].map(([x,s])=>scard(x,s)).join('')}`).join('')}
+      ${v!=='No vendor set'&&by[v][0][0].vid?`<button class="sm sec" style="margin-left:auto" data-act="copy-msg" data-v="${by[v][0][0].vid}">Copy WhatsApp message</button>`:''}</div>${by[v].map(([x,s])=>scard(x,s)).join('')}`).join('')}
   else{const sec=(k,t,hint)=>b[k].length?`<div class="ssec"><h2>${t}</h2><span class="mut">${b[k].length} · ${hint}</span></div>${b[k].map(x=>scard(x,k)).join('')}`:'';
     body=sec('overdue','Overdue','Chase these first')+sec('today','Due today','Before end of day')+sec('waiting','Waiting on vendor','Next call is booked')+sec('nodate','Missing date','Add a follow-up date')}
   morph($('view'),`<h1>Vendor follow-ups <span class="mut">${plural(total,'job')}</span></h1>${seg}${body||'<div class="empty">Nothing to chase right now.</div>'}`)}
 function staffFind(v){const [id,k,cs,kind]=v.split('|');return staffItems().find(x=>x.d.id===id&&x.k===k&&x.cs===cs&&x.kind===kind)}
 function staffSetDate(x,date){
-  if(x.kind==='ws')return upsertWs(x.d,x.k,{next_action_date:date});
-  return updRound(x.d,x.r,{due_date:date})}
+  if(x.kind==='ws')return setPartDate(x.d,x.k,date);
+  return setSampleDate(x.d,x.k,x.cs,date)}
 
 // ── ACTIONS ──────────────────────────────────────────────────────────────────
 const ds=el=>D(el.dataset.id);
@@ -61,13 +61,14 @@ const ACT={
   trash:()=>{S.trash=true;$('view').innerHTML='';render()},
   restore:el=>{const d=ds(el);patchSaree(d,{deleted_at:null,deleted_by:null,delete_reason:null}).then(()=>{logEv(d,{event_type:'status',body:'Restored from Trash'});toast('Restored');render()}).catch(()=>{})},
   'new-design':()=>newDesign(),
-  'nd-stage':el=>{const s=el.dataset.v,a=S.nd.stages;S.nd.stages=a.includes(s)?a.filter(x=>x!==s):[...a,s];drawNd()},
+  'nd-stage':el=>{S.nd.early=el.dataset.v;drawNd()},
   'nd-save':()=>saveNd(),
   'close-modal':()=>closeModal(),
   'pick-file':el=>$(el.dataset.for).click(),
   // today rows
   tstatus:el=>{const d=ds(el);if(statusOf(d,el.dataset.k)===el.dataset.v)return;setStatus(d,el.dataset.k,el.dataset.v).then(render).catch(()=>{});render()},
-  qdate:el=>{upsertWs(ds(el),el.dataset.k,{next_action_date:addDays(+el.dataset.n)}).then(render).catch(()=>{});render()},
+  qdate:el=>{setPartDate(ds(el),el.dataset.k,addDays(+el.dataset.n)).then(render).catch(()=>{});render()},
+  sqdate:el=>{setSampleDate(ds(el),el.dataset.k,el.dataset.cs,addDays(+el.dataset.n)).then(render).catch(()=>{});render()},
   'rem-done':el=>{const r=S.rems.find(x=>x.id===el.dataset.id);if(!r)return;const d=D(r.saree_id);r.status='done';r.completed_by=S.me.user_id;
     saving(patch('reminders','id=eq.'+r.id,{status:'done',completed_by:S.me.user_id,completed_at:new Date().toISOString()})).catch(()=>{});
     if(d)logEv(d,{event_type:'status',body:'Follow-up done: '+(r.note||'follow up')});
@@ -75,9 +76,10 @@ const ACT={
   star:el=>{const e=S.events.find(x=>x.id===el.dataset.id);if(!e||String(e.id).startsWith('tmp'))return;e.is_important=!e.is_important;saving(patch('design_events','id=eq.'+e.id,{is_important:e.is_important})).catch(()=>{});render()},
   // design page
   'edit-d':()=>editDetails(),
-  stage:el=>{toggleStage(D(S.openId),el.dataset.v).catch(()=>{});render()},
+  mstage:el=>{const d=D(S.openId),v=el.dataset.v||null;setManualStage(d,v);if(v==='Done')logEv(d,{event_type:'status',body:'Marked design done',is_important:true})},
+  hold:()=>toggleHold(D(S.openId)),
   'r-status':el=>{const d=ds(el),k=el.dataset.k;if(statusOf(d,k)===el.dataset.v)return;setStatus(d,k,el.dataset.v).then(render).catch(()=>{});render()},
-  'r-qdate':el=>{upsertWs(ds(el),el.dataset.k,{next_action_date:addDays(+el.dataset.n)}).then(render).catch(()=>{});render()},
+  'r-qdate':el=>{setPartDate(ds(el),el.dataset.k,addDays(+el.dataset.n)).then(render).catch(()=>{});render()},
   'add-comp':el=>{const d=D(S.openId);upsertWs(d,el.dataset.k,{status:'notstarted'}).then(render).catch(()=>{});render()},
   'up-type':el=>{const u=S.up,c=el.dataset.v;u.types=u.types.includes(c)?u.types.filter(x=>x!==c):[...u.types,c];render()},
   'up-also':el=>{const u=S.up,c=el.dataset.v;u.also=u.also.includes(c)?u.also.filter(x=>x!==c):[...u.also,c];render()},
@@ -132,11 +134,12 @@ const ACT={
 };
 const readImg=(f,cb)=>{const r=new FileReader();r.onload=()=>cb(r.result);r.readAsDataURL(f)};
 const CHG2={
-  tdate:el=>upsertWs(ds(el),el.dataset.k,{next_action_date:el.value||null}).then(render).catch(()=>{}),
+  tdate:el=>setPartDate(ds(el),el.dataset.k,el.value||null).then(render).catch(()=>{}),
+  sdate:el=>setSampleDate(ds(el),el.dataset.k,el.dataset.cs,el.value||null).then(render).catch(()=>{}),
   rf:el=>{S.rf=el.value;render()},fs:el=>{S.fs=el.value;render()},fp:el=>{S.fp=el.value;render()},sf:el=>{S.sf=el.value;render()},vf:el=>{S.vf=el.value;render()},uf:el=>{S.uf=el.value;render()},
-  'r-vendor':el=>{const d=D(S.openId),k=el.dataset.k;if(el.value==='__new'){el.value=vendorOf(d,k);return addVendorInline(d,k)}
-    upsertWs(d,k,{manufacturer:el.value||null}).then(render).catch(()=>{});logEv(d,{event_type:'status',body:`${CL[k]} vendor: ${el.value||'none'}`})},
-  'r-date':el=>upsertWs(D(S.openId),el.dataset.k,{next_action_date:el.value||null}).then(render).catch(()=>{}),
+  'r-vendor':el=>{const d=D(S.openId),k=el.dataset.k;if(el.value==='__new'){el.value=vendorIdOf(d,k);return addVendorInline(d,k)}
+    upsertWs(d,k,{vendor_id:el.value||null,manufacturer:vname(el.value)||null}).then(render).catch(()=>{});logEv(d,{event_type:'status',body:`${CL[k]} vendor: ${vname(el.value)||'none'}`})},
+  'r-date':el=>setPartDate(D(S.openId),el.dataset.k,el.value||null).then(render).catch(()=>{}),
   'r-note':el=>{const d=D(S.openId),w=d.ws[el.dataset.k]||{};if((w.next_action_note||'')===el.value.trim())return;upsertWs(d,el.dataset.k,{next_action_note:el.value.trim()||null}).catch(()=>{})},
   'cover-file':async el=>{const f=el.files[0];el.value='';if(!f)return;const d=D(S.openId);toast('Uploading photo…');
     try{await patchSaree(d,{image_url:await uploadImage(f,d.name)});logEv(d,{event_type:'update',body:'Photo replaced'});toast('Photo updated');render()}catch(e){toast('Upload failed: '+e.message)}},
@@ -144,7 +147,6 @@ const CHG2={
   'nd-file':el=>{const f=el.files[0];if(!f)return;S.nd.file=f;readImg(f,u=>{S.nd.preview=u;drawNd()})},
   'sm-file':el=>{const f=el.files[0];if(!f||!S.sm)return;grabSm();S.sm.photo=f;readImg(f,u=>{if(S.sm){S.sm.photoPrev=u;drawSm()}})},
   'pf-s':()=>runLines(),
-  vlang:el=>lsSet('uvs_vlang',el.value),
   'pf-v':el=>document.querySelectorAll('.pf-lv').forEach(x=>x.value=el.value),
   's-date':el=>{const x=staffFind(el.dataset.v);if(!x)return;staffSetDate(x,el.value||null).then(()=>{toast('Saved');setTimeout(render,600)}).catch(()=>{})},
 };

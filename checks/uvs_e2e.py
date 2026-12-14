@@ -11,25 +11,26 @@ ROLE = sys.argv[1] if len(sys.argv) > 1 else 'owner'
 def seed():
     return {
     'sarees': [
-      {'id':'s1','code':'D-001','name':'Checks with Zari and a really long design name','product':'Saree','fabric':'40s cotton','saree_type':'Weave','stage':'Sampling','design_begin_date':d(-53),'image_url':None,'created_at':ts(-53),'colours':'Maroon, gold'},
-      {'id':'s2','code':'D-002','name':'Black Ikkat','product':'Saree','fabric':'Silk','stage':'Design Approved','image_url':None,'created_at':ts(-85)},
-      {'id':'s3','code':'D-003','name':'Zeenat Anarkali Suit','product':'Suit','fabric':'Chanderi','stage':'CAD Stage','image_url':None,'created_at':ts(-10)},
-      {'id':'s4','code':'D-004','name':'Old Done One','product':'Saree','stage':'Done','image_url':None,'created_at':ts(-200)},
+      {'id':'s1','code':'D-001','name':'Checks with Zari and a really long design name','product':'Saree','fabric':'40s cotton','saree_type':'Weave','stage':'Sampling','manual_stage':'Sampling','design_begin_date':d(-53),'image_url':None,'created_at':ts(-53),'colours':'Maroon, gold'},
+      {'id':'s2','code':'D-002','name':'Black Ikkat','product':'Saree','fabric':'Silk','stage':'Design Approved','manual_stage':'Design Approved','image_url':None,'created_at':ts(-85)},
+      {'id':'s3','code':'D-003','name':'Zeenat Anarkali Suit','product':'Suit','fabric':'Chanderi','stage':'CAD Stage','manual_stage':'CAD Stage','image_url':None,'created_at':ts(-10)},
+      {'id':'s4','code':'D-004','name':'Old Done One','product':'Saree','stage':'Done','manual_stage':'Done','image_url':None,'created_at':ts(-200)},
       {'id':'s5','code':'D-005','name':'Binned','product':'Saree','stage':'','image_url':None,'created_at':ts(-5),'deleted_at':ts(-1),'deleted_by':'u1','delete_reason':'Duplicate'}],
     'workstreams': [
-      {'id':'w1','saree_id':'s1','componenttype':'mainsaree','manufacturer':'Guddu Textiles Private Limited','status':'onvendor','next_action_date':d(-3),'iteration_count':2,'updated_at':ts(-3)},
-      {'id':'w2','saree_id':'s1','componenttype':'blouse','manufacturer':'Suresh','status':'onme','next_action_date':None,'iteration_count':1},
-      {'id':'w3','saree_id':'s2','componenttype':'mainsaree','manufacturer':'Jhandawala','status':'onvendor','next_action_date':d(0),'iteration_count':1},
-      {'id':'w4','saree_id':'s3','componenttype':'dupatta','manufacturer':'Meera','status':'onvendor','next_action_date':None,'iteration_count':1},
-      {'id':'w5','saree_id':'s3','componenttype':'embroidery','manufacturer':'Ustad Rafiq','status':'onvendor','next_action_date':d(4),'iteration_count':1}],
-    'manufacturers': [{'id':'m1','name':'Guddu Textiles Private Limited','category':'mainsaree','phone':'9876543210','city':'Surat','active':True},{'id':'m2','name':'Jhandawala','category':'mainsaree','active':True},
-      {'id':'m3','name':'Meera','category':'dupatta','active':True},{'id':'m4','name':'Suresh','category':'blouse','active':True},{'id':'m5','name':'Ustad Rafiq','category':'embroidery','active':True}],
+      {'id':'w1','saree_id':'s1','componenttype':'mainsaree','manufacturer':'Guddu Textiles Private Limited','vendor_id':'v1','status':'onvendor','next_action_date':d(-3),'iteration_count':2,'updated_at':ts(-3)},
+      {'id':'w2','saree_id':'s1','componenttype':'blouse','manufacturer':'Suresh','vendor_id':'v4','status':'onme','next_action_date':None,'iteration_count':1},
+      {'id':'w3','saree_id':'s2','componenttype':'mainsaree','manufacturer':'Jhandawala','vendor_id':'v2','status':'onvendor','next_action_date':d(0),'iteration_count':1},
+      {'id':'w4','saree_id':'s3','componenttype':'dupatta','manufacturer':'Meera','vendor_id':'v3','status':'onvendor','next_action_date':None,'iteration_count':1},
+      {'id':'w5','saree_id':'s3','componenttype':'embroidery','manufacturer':'Ustad Rafiq','vendor_id':'v5','status':'onvendor','next_action_date':d(4),'iteration_count':1}],
+    'vendors': [{'id':'v1','name':'Guddu Textiles Private Limited','phone':'9876543210','city':'Surat','active':True},{'id':'v2','name':'Jhandawala','active':True},{'id':'v3','name':'Meera','active':True},{'id':'v4','name':'Suresh','active':True},{'id':'v5','name':'Ustad Rafiq','active':True},{'id':'v6','name':'Guddu','active':True}],
+    'manufacturers': [{'id':'m1','vendor_id':'v1','name':'Guddu Textiles Private Limited','category':'mainsaree'},{'id':'m2','vendor_id':'v2','name':'Jhandawala','category':'mainsaree'},
+      {'id':'m3','vendor_id':'v3','name':'Meera','category':'dupatta'},{'id':'m4','vendor_id':'v4','name':'Suresh','category':'blouse'},{'id':'m5','vendor_id':'v5','name':'Ustad Rafiq','category':'embroidery'},{'id':'m6','vendor_id':'v6','name':'Guddu','category':'mainsaree'}],
     'sample_rounds': [
-      {'id':'r1','saree_id':'s1','componenttype':'mainsaree','round_no':1,'vendor':'Guddu Textiles Private Limited','status':'rejected','sent_date':d(-20),'received_date':d(-12),'due_date':d(-13),'changes':['Pallu change','Colour share change'],'note':'Pallu too heavy','photo_url':None,'voice_url':None},
-      {'id':'r2','saree_id':'s1','componenttype':'mainsaree','round_no':2,'vendor':'Guddu Textiles Private Limited','status':'withvendor','sent_date':d(-10),'due_date':d(-3),'changes':[]},
-      {'id':'r3','saree_id':'s3','componenttype':'embroidery','round_no':1,'vendor':'Ustad Rafiq','status':'received','sent_date':d(-8),'received_date':d(0),'due_date':d(-1),'changes':[]},
-      {'id':'r4','saree_id':'s2','componenttype':None,'colour_scheme_id':None,'round_no':1,'vendor':'Jhandawala','status':'approved','sent_date':d(-30),'received_date':d(-20),'decided_date':d(-20),'due_date':d(-21),'changes':[]},
-      {'id':'r5','saree_id':'s2','componenttype':None,'colour_scheme_id':'c1','round_no':1,'vendor':'Jhandawala','status':'withvendor','sent_date':d(-2),'due_date':d(5),'changes':[]}],
+      {'id':'r1','saree_id':'s1','componenttype':'mainsaree','round_no':1,'vendor':'Guddu Textiles Private Limited','vendor_id':'v1','status':'rejected','sent_date':d(-20),'received_date':d(-12),'due_date':d(-13),'changes':['Pallu change','Colour share change'],'note':'Pallu too heavy','photo_url':None,'voice_url':None},
+      {'id':'r2','saree_id':'s1','componenttype':'mainsaree','round_no':2,'vendor':'Guddu Textiles Private Limited','vendor_id':'v1','status':'withvendor','sent_date':d(-10),'due_date':d(-3),'changes':[]},
+      {'id':'r3','saree_id':'s3','componenttype':'embroidery','round_no':1,'vendor':'Ustad Rafiq','vendor_id':'v5','status':'received','sent_date':d(-8),'received_date':d(0),'due_date':d(-1),'changes':[]},
+      {'id':'r4','saree_id':'s2','componenttype':None,'colour_scheme_id':None,'round_no':1,'vendor':'Jhandawala','vendor_id':'v2','status':'approved','sent_date':d(-30),'received_date':d(-20),'decided_date':d(-20),'due_date':d(-21),'changes':[]},
+      {'id':'r5','saree_id':'s2','componenttype':None,'colour_scheme_id':'c1','round_no':1,'vendor':'Jhandawala','vendor_id':'v2','status':'withvendor','sent_date':d(-2),'due_date':d(5),'changes':[]}],
     'design_events': [{'id':'e1','saree_id':'s1','event_type':'update','body':'Pallu change — make it lighter','update_types':['Pallu change'],'created_by':'u1','created_at':ts(-2),'is_important':True},
       {'id':'e2','saree_id':'s2','event_type':'sample','body':'Full sample approved in round 1','created_by':'u2','created_at':ts(-20),'is_important':True}],
     'reminders': [{'id':'m-1','saree_id':'s2','due_date':d(-1),'note':'Call about lot size','assigned_to':'u2','status':'open'},{'id':'m-2','saree_id':'s3','due_date':d(3),'note':'Check dupatta colour','assigned_to':None,'status':'open'}],
@@ -57,6 +58,12 @@ def handle(route, req):
     if '/rpc/owner_exists' in u: return j(True)
     if '/rpc/list_staff_names' in u: return j([{'user_id':'u1','name':'Saharsh N','role':'owner'},{'user_id':'u2','name':'Ramesh','role':'staff'}])
     if '/rpc/list_all_staff' in u: return j([dict(x) for x in DB['staff_members']])
+    if '/rpc/merge_vendors' in u:
+        b=json.loads(req.post_data);fr,to=b['p_from'],b['p_to'];nm_=[v for v in DB['vendors'] if v['id']==to][0]['name']
+        for t in ('workstreams','sample_rounds','production_lines'):
+            for r in DB.get(t,[]):
+                if r.get('vendor_id')==fr: r['vendor_id']=to
+        DB['vendors']=[v for v in DB['vendors'] if v['id']!=fr];DB['manufacturers']=[m for m in DB['manufacturers'] if m.get('vendor_id')!=fr];return route.fulfill(status=204,body='')
     if '/rpc/resolve_staff_login' in u: return j('u-x@saree-tracker.internal')
     if '/auth/v1/token' in u:
         body = json.loads(req.post_data)
@@ -140,13 +147,17 @@ with sync_playwright() as p:
             # vendors
             pg.click('nav [data-v=vendors]'); pg.wait_for_timeout(200); pg.click('#view .item >> nth=0'); pg.wait_for_timeout(300); shot(pg, f'{tag}-12vendor', False)
             pg.click('[data-act=ven-edit]'); pg.wait_for_timeout(200); pg.fill('#vf-t', 'Surat'); pg.click('#dlg-ok'); pg.wait_for_timeout(400)
+            pg.click('#view [data-act=ven][data-v=v6]'); pg.wait_for_timeout(200); pg.click('[data-act=ven-edit]'); pg.select_option('#vf-m','v1')
+            pg.once('dialog', lambda dg: dg.accept()); pg.click('#dlg-ok'); pg.wait_for_timeout(600); shot(pg, f'{tag}-12b-merged')
+            assert not [v for v in DB['vendors'] if v['id']=='v6'], 'merge failed'
             pg.click('[data-act=ven-new]'); pg.fill('#vf-n', 'New Weaver'); pg.click('.vf-c[value=border]'); pg.fill('#vf-p','9999999999'); pg.click('#dlg-ok'); pg.wait_for_timeout(400)
             # today: reminder done + date
             pg.click('nav [data-v=today]'); pg.wait_for_timeout(200); pg.click('[data-act=rem-done] >> nth=0'); pg.wait_for_timeout(300)
-            pg.click('[data-act=qdate] >> nth=0'); pg.wait_for_timeout(300); shot(pg, f'{tag}-13today-after')
+            pg.click('[data-act=sqdate] >> nth=0'); pg.wait_for_timeout(300); shot(pg, f'{tag}-13today-after')
             # new design + trash
             pg.click('nav [data-v=designs]'); pg.click('[data-act=new-design]'); pg.wait_for_timeout(200)
-            pg.fill('#nd-name', 'Test new'); pg.click('[data-act=nd-stage][data-v=Designing]'); pg.click('#nd-save'); pg.wait_for_timeout(700); shot(pg, f'{tag}-14new')
+            pg.fill('#nd-name', 'Test new'); pg.click('[data-act=nd-stage][data-v="CAD Stage"]'); pg.click('#nd-save'); pg.wait_for_timeout(700); shot(pg, f'{tag}-14new')
+            pg.click('[data-act=hold]'); pg.wait_for_timeout(300); pg.click('[data-act=hold]'); pg.wait_for_timeout(300)
             pg.click('[data-act=del-d]'); pg.fill('#dl-r','test'); pg.click('#dlg-ok'); pg.wait_for_timeout(500)
             pg.click('[data-act=trash]'); pg.wait_for_timeout(200); shot(pg, f'{tag}-15trash')
             pg.click('[data-act=restore] >> nth=0'); pg.wait_for_timeout(300)

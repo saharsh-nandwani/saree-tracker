@@ -1,4 +1,11 @@
 
+function stageBox(d){const {stage,why,auto}=stageOf(d),i=FLOW.indexOf(stage),early=FLOW.indexOf(stage)<=1;
+  return `<div class="flow">${FLOW.map((s,j)=>`<span class="${j<i?'past':j===i?'now':''}">${esc(s)}</span>`).join('')}</div>
+  <div class="mut">${d.on_hold?'<b class="redt">On hold.</b> ':''}${why?esc(why)+'. ':''}The stage moves by itself as samples and production move.</div>
+  <div class="chips" style="margin:8px 0 12px">${early?['Designing','CAD Stage'].map(s=>`<button class="pick ${stage===s?'on':''}" data-act="mstage" data-v="${s}">${s}</button>`).join(''):''}
+    <button class="pick" data-act="hold">${d.on_hold?'Resume':'Put on hold'}</button>
+    ${stage==='Done'&&d.manual_stage==='Done'?'<button class="pick" data-act="mstage" data-v="">Reopen</button>':stage!=='Done'?'<button class="pick" data-act="mstage" data-v="Done">Mark design done</button>':''}
+    ${d.manual_stage&&!early&&d.manual_stage!=='Done'&&(!auto||FLOW.indexOf(auto)<FLOW.indexOf(d.manual_stage))?`<button class="pick" data-act="mstage" data-v="">Use automatic stage</button>`:''}</div>`}
 // ── DESIGN PAGE ──────────────────────────────────────────────────────────────
 function freshUp(d){const lk=d.link_group_id?live().filter(x=>x.link_group_id===d.link_group_id&&x.id!==d.id).map(x=>x.id):[];
   return {id:d.id,types:[],detail:'',note:'',photo:null,photoPrev:'',voice:null,voiceUrl:'',voiceType:'',secs:0,rd:'',ra:S.me.user_id,rn:'',also:lk}}
@@ -7,7 +14,7 @@ function designPage(){
   if(!S.up||S.up.id!==d.id)S.up=freshUp(d);const u=S.up,people=Object.values(S.people).filter(p=>p.is_active!==false);
   const lk=d.link_group_id?live().filter(x=>x.link_group_id===d.link_group_id&&x.id!==d.id):[];
   const used=compsFor(d).filter(c=>d.ws[c.k]||vendorOf(d,c.k)),unused=compsFor(d).filter(c=>!used.includes(c));
-  const comp=c=>{const w=d.ws[c.k]||{},st=w.status||'notstarted',v=vendorOf(d,c.k),rs=roundsOf(d,c.k,'');
+  const comp=c=>{const w=d.ws[c.k]||{},st=w.status||'notstarted',v=vendorIdOf(d,c.k),rs=roundsOf(d,c.k,'');
     return `<div class="comp" id="c-${c.k}"><div class="row sp"><b class="cn">${esc(c.l)}</b><span class="mut">${rs.length?'Sample round '+rs[rs.length-1].round_no:''}</span></div>
     ${sbtns(d,c.k,st,'r-status')}
     <div class="two"><div><label>Vendor</label><select data-chg="r-vendor" data-k="${c.k}">${vendorOptions(c.k,v)}${isOwner()?'<option value="__new">+ Add a new vendor…</option>':''}</select></div>
@@ -21,7 +28,7 @@ function designPage(){
   morph($('view'),`<p><button class="sec sm" data-act="back">← Back</button></p><div class="detail"><div class="dl">
   <div class="panel" id="dp-left"><div class="row sp"><h1>${esc(d.name)}</h1><button class="sec sm" data-act="edit-d">Edit details</button></div>
     <div class="mut">${esc([d.code,d.product,d.saree_type,d.fabric,d.colours].filter(Boolean).join(' · '))}</div>
-    <div class="chips" style="margin:10px 0">${STAGES.map(s=>`<button class="pick ${d.stages.includes(s)?'on':''}" data-act="stage" data-v="${esc(s)}">${esc(s)}</button>`).join('')}</div>
+    ${stageBox(d)}
     <button class="cover" data-act="pick-file" data-for="cover-file" aria-label="Replace photo">${d.image_url?`<img src="${esc(d.image_url)}" alt=""/><span>Replace photo</span>`:`${IMG_PH}<span>Add a photo</span>`}</button><input type="file" id="cover-file" accept="image/*" data-chg="cover-file" hidden/></div>
     <div class="panel" id="dp-upd"><h2 class="ph2">Add update</h2><div class="chk">${CHG.map(c=>`<button class="pick ${u.types.includes(c)?'on':''}" data-act="up-type" data-v="${esc(c)}">${esc(c)}</button>`).join('')}</div>
     <label for="ud">Detail (optional, e.g. new size)</label><input id="ud" data-up="detail" value="${esc(u.detail)}"/>
@@ -72,9 +79,10 @@ function editDetails(){const d=D(S.openId),sel=(id,opts,cur)=>`<select id="${id}
     await patchSaree(d,{name,product:$('ed-p').value,saree_type:$('ed-t').value||null,fabric:$('ed-f').value.trim()||null,colours:$('ed-c').value.trim()||null,design_source:$('ed-s').value||null,designer_name:$('ed-dn').value.trim()||null,design_begin_date:$('ed-b').value||null,notes:$('ed-nt').value.trim()||null})})}
 function addVendorInline(d,k){
   dlg('New '+esc(CL[k])+' vendor',`<label for="nv-n">Name *</label><input id="nv-n"/><label for="nv-p">Phone / WhatsApp</label><input id="nv-p" type="tel"/>`,'Add and use',async()=>{
-    const n=$('nv-n').value.trim();if(!n)throw new Error('Enter a name');const ex=S.mfrs.find(m=>m.name.toLowerCase()===n.toLowerCase()),phone=$('nv-p').value.trim()||(ex&&ex.phone)||null;
-    if(!S.mfrs.some(m=>m.name.toLowerCase()===n.toLowerCase()&&m.category===k)){const r=await saving(ins('manufacturers',{name:ex?ex.name:n,category:k,phone}));S.mfrs.push(r[0])}
-    await upsertWs(d,k,{manufacturer:ex?ex.name:n})});setTimeout(()=>$('nv-n')&&$('nv-n').focus(),0)}
+    const n=$('nv-n').value.trim();if(!n)throw new Error('Enter a name');let v=V(vidByName(n));
+    if(!v){v=(await saving(ins('vendors',{name:n,phone:$('nv-p').value.trim()||null})))[0];S.vendors.push(v);S.vendors.sort((a,b)=>a.name.localeCompare(b.name))}
+    if(!catsOf(v.id).includes(k)){const r=await saving(ins('manufacturers',{name:v.name,category:k,vendor_id:v.id}));S.mfrs.push(r[0])}
+    await upsertWs(d,k,{vendor_id:v.id,manufacturer:v.name})});setTimeout(()=>$('nv-n')&&$('nv-n').focus(),0)}
 function addColourway(d){const v=$('cw-pick').value;
   if(v!=='new'){ins('colourways',{saree_id:d.id,colour_scheme_id:v}).then(r=>{S.cways.push(r[0]);logEv(d,{event_type:'status',body:'Colour scheme added: '+((sch(v)||{}).name||'')});render()}).catch(e=>toast(e.message));return}
   dlg('New colour scheme',`<label for="cf-n">Name *</label><input id="cf-n" placeholder="e.g. Festive reds"/><label for="cf-c">Colours (separate with commas)</label><input id="cf-c" placeholder="Red, Maroon, Gold"/>`,'Add to design',async()=>{
@@ -91,7 +99,7 @@ function trashForm(d){dlg('Move to Trash?',`<p>${esc(d.name)} (${esc(d.code||'')
   S.openId=null;S.tab='designs'})}
 
 // ── NEW DESIGN ───────────────────────────────────────────────────────────────
-function newDesign(){S.nd={file:null,preview:'',stages:[]};
+function newDesign(){S.nd={file:null,preview:'',early:'Designing'};
   openModal(`<h2>New design</h2><div id="nd-body"></div><p class="err" id="nd-err"></p><div class="mfoot"><button class="sec" data-act="close-modal">Cancel</button><button id="nd-save" data-act="nd-save">Create design</button></div>`);drawNd();setTimeout(()=>$('nd-name').focus(),0)}
 function drawNd(){const v=k=>$(k)?$(k).value:'',n=S.nd;
   $('nd-body').innerHTML=`<button class="cover small" data-act="pick-file" data-for="nd-file">${n.preview?`<img src="${n.preview}" alt=""/><span>Change photo</span>`:`${IMG_PH}<span>Add reference photo</span>`}</button><input type="file" id="nd-file" accept="image/*" data-chg="nd-file" hidden/>
@@ -100,14 +108,14 @@ function drawNd(){const v=k=>$(k)?$(k).value:'',n=S.nd;
   <div><label for="nd-t">Type</label><select id="nd-t"><option value="">—</option>${TYPES.map(t=>`<option ${v('nd-t')===t?'selected':''}>${t}</option>`).join('')}</select></div></div>
   <div class="two"><div><label for="nd-f">Fabric</label><input id="nd-f" value="${esc(v('nd-f'))}"/></div><div><label for="nd-c">Colours</label><input id="nd-c" value="${esc(v('nd-c'))}"/></div></div>
   <div class="two"><div><label for="nd-v">Saree vendor</label><select id="nd-v">${vendorOptions('mainsaree',v('nd-v'))}</select></div><div><label for="nd-s">Design source</label><select id="nd-s"><option value="">—</option>${SOURCES.map(t=>`<option ${v('nd-s')===t?'selected':''}>${t}</option>`).join('')}</select></div></div>
-  <label>Stage</label><div class="chips">${STAGES.map(s=>`<button class="pick ${n.stages.includes(s)?'on':''}" data-act="nd-stage" data-v="${esc(s)}">${esc(s)}</button>`).join('')}</div>`}
+  <label>Starting stage</label><div class="chips">${['Designing','CAD Stage'].map(s=>`<button class="pick ${n.early===s?'on':''}" data-act="nd-stage" data-v="${s}">${s}</button>`).join('')}</div><p class="mut">After this the stage moves by itself as samples and production move.</p>`}
 async function saveNd(){const name=$('nd-name').value.trim();if(!name){$('nd-err').textContent='Give the design a name.';return $('nd-name').focus()}
   const btn=$('nd-save');btn.disabled=true;btn.textContent='Creating…';
-  try{const st=STAGES.filter(s=>S.nd.stages.includes(s));
-    const row=(await ins('sarees',{name,product:$('nd-p').value,saree_type:$('nd-t').value||null,fabric:$('nd-f').value.trim()||null,colours:$('nd-c').value.trim()||null,design_source:$('nd-s').value||null,design_begin_date:todayStr(),stage:st.join(',')||null,current_status:overall(st),created_by:S.me.user_id}))[0];
+  try{const st=[S.nd.early];
+    const row=(await ins('sarees',{name,product:$('nd-p').value,saree_type:$('nd-t').value||null,fabric:$('nd-f').value.trim()||null,colours:$('nd-c').value.trim()||null,design_source:$('nd-s').value||null,design_begin_date:todayStr(),stage:S.nd.early,manual_stage:S.nd.early,current_status:overall(st),created_by:S.me.user_id}))[0];
     const d=prep({...row,ws:{},rounds:[]});S.designs.unshift(d);const vend=$('nd-v').value;
     if(S.nd.file){try{await patchSaree(d,{image_url:await uploadImage(S.nd.file,name)})}catch(e){toast('Design saved, but the photo failed to upload')}}
-    if(vend)await upsertWs(d,'mainsaree',{manufacturer:vend});
+    if(vend)await upsertWs(d,'mainsaree',{vendor_id:vend,manufacturer:vname(vend)});
     logEv(d,{event_type:'status',body:'Design created',is_important:true});S.nd=null;closeModal();openD(d.id);toast('Design created');
   }catch(e){$('nd-err').textContent='Could not create: '+e.message;btn.disabled=false;btn.textContent='Create design'}}
 

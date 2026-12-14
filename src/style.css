@@ -109,3 +109,5 @@ button.big{min-height:48px;font-size:16px}.ssec{display:flex;gap:10px;align-item
 .vbox{display:flex;flex-direction:column;gap:6px;width:100%}.vlang{width:auto;flex:1;min-width:150px}
 .rec-live{background:#fff8f6;border:1px dashed #e6aea3;border-radius:10px;padding:8px 10px;font-size:14px;min-height:38px}
 .said{font-size:13.5px;background:#f4f6f4;border-radius:8px;padding:6px 9px;margin-top:4px}.tstate.trfail,.tstate.err,.tstate.none,.tstate.nosupport{color:var(--ambt)}
+.flow{display:flex;gap:4px;flex-wrap:wrap;margin:12px 0 6px}.flow span{font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:20px;background:#eef2ef;color:var(--mut)}
+.flow span.past{background:var(--mint);color:var(--g)}.flow span.now{background:var(--g);color:#fff}
