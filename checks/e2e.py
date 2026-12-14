@@ -20,12 +20,19 @@ WS = [
   {'id':'w4','saree_id':'s3','componenttype':'dupatta','manufacturer':'Meera','status':'onvendor','next_action_date':None,'iteration_count':1},
   {'id':'w5','saree_id':'s3','componenttype':'embroidery','manufacturer':'Ustad Rafiq','status':'onvendor','next_action_date':d(4),'iteration_count':1},
 ]
+SR = [
+  {'id':'r1','saree_id':'s1','componenttype':'mainsaree','round_no':1,'vendor':'Guddu','status':'rejected','sent_date':d(-20),'received_date':d(-12),'due_date':d(-13),'changes':['Pallu change','Colour change'],'note':'Pallu too heavy','photo_url':None,'voice_url':None},
+  {'id':'r2','saree_id':'s1','componenttype':'mainsaree','round_no':2,'vendor':'Guddu','status':'withvendor','sent_date':d(-10),'due_date':d(-3),'changes':[]},
+  {'id':'r3','saree_id':'s3','componenttype':'embroidery','round_no':1,'vendor':'Ustad Rafiq','status':'received','sent_date':d(-8),'received_date':d(0),'due_date':d(-1),'changes':[]},
+  {'id':'r4','saree_id':'s2','componenttype':None,'round_no':1,'vendor':'Jhandawala','status':'withvendor','sent_date':d(-2),'due_date':d(5),'changes':[]},
+]
 MF = [{'id':'m1','name':'Guddu','category':'mainsaree'},{'id':'m2','name':'Jhandawala','category':'mainsaree'},{'id':'m3','name':'Meera','category':'dupatta'}]
 calls = []
 
 def handle(route, req):
     u, m = req.url, req.method
-    calls.append((m, u.split('.co')[-1][:90], req.post_data[:120] if req.post_data else ''))
+    pd = '' if '/storage/' in u else (req.post_data or '')
+    calls.append((m, u.split('.co')[-1][:90], pd[:160]))
     j = lambda b, s=200: route.fulfill(status=s, content_type='application/json', body=json.dumps(b))
     if 'fonts.g' in u: return route.fulfill(status=200, body='')
     if '/rpc/owner_exists' in u: return j(True)
@@ -41,6 +48,11 @@ def handle(route, req):
     if '/rest/v1/sarees' in u and m=='GET': return j(SAREES)
     if '/rest/v1/workstreams' in u and m=='GET': return j(WS)
     if '/rest/v1/manufacturers' in u and m=='GET': return j(MF)
+    if '/rest/v1/sample_rounds' in u and m=='GET': return j(SR)
+    if '/rest/v1/sample_rounds' in u and m=='POST':
+        b = json.loads(req.post_data); b['id']='rn'+str(len(calls)); b.setdefault('changes',[]); return j([b], 201)
+    if '/rest/v1/sample_rounds' in u and m=='PATCH': return route.fulfill(status=204, body='')
+    if '/storage/v1/' in u: return j({'Key':'x'})
     if '/rest/v1/workstreams' in u and m=='POST':
         b = json.loads(req.post_data); b.setdefault('id','new'); return j([b], 201)
     if '/rest/v1/sarees' in u and m=='PATCH': return route.fulfill(status=204, body='')
@@ -65,6 +77,30 @@ with sync_playwright() as p:
         for k in '1234': pg.keyboard.press(k)
         pg.keyboard.press('Enter'); pg.wait_for_timeout(700)
         pg.screenshot(path=f'{OUT}{ROLE}-{tag}-3home.png', full_page=True)
+        if ROLE=='owner':
+            pg.click('[data-act=view][data-v=samples]' if tag=='d' else '.bn[data-v=samples]'); pg.wait_for_timeout(300)
+            pg.screenshot(path=f'{OUT}{ROLE}-{tag}-s1samples.png', full_page=True)
+            pg.click('#page [data-act=sm-no] >> nth=0'); pg.wait_for_timeout(300)
+            pg.click('[data-act=sm-chg][data-v="Butta size"]'); pg.fill('#sm-note','Make butta smaller')
+            pg.click('[data-act=sm-chg][data-v="Colour change"]'); pg.click('[data-act=sm-q][data-n="14"]')
+            pg.set_input_files('#sm-file', '/home/claude/build/icon-192.png'); pg.wait_for_timeout(300)
+            pg.screenshot(path=f'{OUT}{ROLE}-{tag}-s2reject.png')
+            pg.click('#sm-save'); pg.wait_for_timeout(600)
+            pg.screenshot(path=f'{OUT}{ROLE}-{tag}-s3after.png', full_page=True)
+            pg.click('#page [data-act=sm-back] >> nth=0'); pg.wait_for_timeout(300)
+            pg.click('#page [data-act=sm-ok] >> nth=0'); pg.wait_for_timeout(300)
+            print('TOAST', pg.eval_on_selector('#toast','e=>e.outerHTML'))
+            pg.click('#toast [data-act=undo]', timeout=4000); pg.wait_for_timeout(300)
+            pg.screenshot(path=f'{OUT}{ROLE}-{tag}-s4undone.png', full_page=True)
+            pg.click('#page [data-act=open][data-id=s1]'); pg.wait_for_timeout(400)
+            pg.click('#rpanel [data-act=sm-hist][data-k=mainsaree]'); pg.wait_for_timeout(300)
+            pg.screenshot(path=f'{OUT}{ROLE}-{tag}-s5panel.png')
+            pg.click('#rpanel [data-act=sm-send][data-k=blouse]'); pg.wait_for_timeout(300)
+            pg.screenshot(path=f'{OUT}{ROLE}-{tag}-s6send.png')
+            pg.click('#sm-save'); pg.wait_for_timeout(600)
+            pg.screenshot(path=f'{OUT}{ROLE}-{tag}-s7panel2.png')
+            pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+            pg.click('[data-act=view][data-v=today]' if tag=='d' else '.bn[data-v=today]'); pg.wait_for_timeout(300)
         if ROLE=='owner' and tag=='d':
             pg.click('[data-act=view][data-v=grid]'); pg.wait_for_timeout(300)
             pg.screenshot(path=f'{OUT}{ROLE}-{tag}-4grid.png')
@@ -75,7 +111,7 @@ with sync_playwright() as p:
             pg.screenshot(path=f'{OUT}{ROLE}-{tag}-6kanban.png')
             pg.click('.kcard >> nth=0'); pg.wait_for_timeout(400)
             pg.screenshot(path=f'{OUT}{ROLE}-{tag}-7panel.png')
-            pg.click('#rpanel [data-act=r-status][data-k=blouse][data-v=onvendor]'); pg.wait_for_timeout(300)
+            pg.click('#rpanel [data-act=r-status][data-k=blouse][data-v=hold]'); pg.wait_for_timeout(300)
             pg.screenshot(path=f'{OUT}{ROLE}-{tag}-7b-undo.png')
             pg.click('[data-act=undo]'); pg.wait_for_timeout(300)
             pg.click('#rpanel [data-act=r-product][data-v=Suit]'); pg.wait_for_timeout(300)

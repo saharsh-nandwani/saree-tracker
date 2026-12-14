@@ -18,6 +18,11 @@ WS = [
   {'id':'w4','saree_id':'s3','componenttype':'dupatta','manufacturer':'Meera','status':'onvendor','next_action_date':None,'iteration_count':1}]
 MF = [{'id':'m1','name':'Guddu Textiles Private Limited','category':'mainsaree'},{'id':'m3','name':'Meera','category':'dupatta'}]
 
+T_=datetime.date.today(); dd=lambda n:(T_+datetime.timedelta(days=n)).isoformat()
+SR=[{'id':'r1','saree_id':'s1','componenttype':'mainsaree','round_no':1,'vendor':'Guddu Textiles Private Limited','status':'rejected','sent_date':dd(-20),'received_date':dd(-12),'due_date':dd(-13),'changes':['Pallu change','Colour change','Butta cutting'],'note':'Pallu too heavy, make the butta smaller and lighten the maroon','photo_url':None,'voice_url':None},
+  {'id':'r2','saree_id':'s1','componenttype':'mainsaree','round_no':2,'vendor':'Guddu Textiles Private Limited','status':'received','sent_date':dd(-10),'received_date':dd(0),'due_date':dd(-3),'changes':[]},
+  {'id':'r3','saree_id':'s3','componenttype':'dupatta','round_no':1,'vendor':'Meera','status':'withvendor','sent_date':dd(-8),'due_date':dd(-1),'changes':[]},
+  {'id':'r4','saree_id':'s2','componenttype':None,'round_no':1,'vendor':'Jhandawala','status':'withvendor','sent_date':dd(-2),'due_date':dd(5),'changes':[]}]
 def mock(role, owner_exists=True):
     def h(route, req):
         u, m = req.url, req.method
@@ -32,7 +37,9 @@ def mock(role, owner_exists=True):
         if '/sarees' in u and m=='GET': return j(SAREES)
         if '/workstreams' in u and m=='GET': return j(WS)
         if '/manufacturers' in u and m=='GET': return j(MF)
-        if m in ('POST','PATCH'): return j([json.loads(req.post_data or '{}')], 201)
+        if '/sample_rounds' in u and m=='GET': return j(SR)
+        if '/storage/' in u: return j({'Key':'x'})
+        if m in ('POST','PATCH'): b=json.loads(req.post_data or '{}'); b.setdefault('id','n1'); b.setdefault('changes',[]); return j([b], 201)
         return j({'message':'unmocked'}, 404)
     return h
 
@@ -88,7 +95,11 @@ with sync_playwright() as p:
                 audit(pg,f'{tag}-today',phone)
                 pg.click('[data-act=view][data-v=grid]' if not phone else '.bn[data-v=grid]'); audit(pg,f'{tag}-designs',phone)
                 if not phone: pg.click('[data-act=view][data-v=kanban]'); audit(pg,f'{tag}-kanban',phone)
-                pg.click('[data-act=open] >> nth=0'); pg.wait_for_timeout(400); audit(pg,f'{tag}-record',phone)
+                pg.click('[data-act=view][data-v=samples]' if not phone else '.bn[data-v=samples]'); pg.wait_for_timeout(300); audit(pg,f'{tag}-samples',phone)
+                pg.click('#page [data-act=sm-no] >> nth=0'); pg.wait_for_timeout(300); audit(pg,f'{tag}-needschanges',phone); pg.keyboard.press('Escape')
+                pg.click('#page [data-act=open] >> nth=0'); pg.wait_for_timeout(400)
+                pg.click('#rpanel [data-act=sm-hist] >> nth=0'); pg.wait_for_timeout(300); audit(pg,f'{tag}-record',phone)
+                pg.click('#rpanel [data-act=sm-send] >> nth=0'); pg.wait_for_timeout(300); audit(pg,f'{tag}-sendsample',phone); pg.keyboard.press('Escape')
                 pg.keyboard.press('Escape'); pg.wait_for_timeout(400)
                 pg.click('.bn-new' if phone else '[data-act=new-design] >> nth=0'); audit(pg,f'{tag}-newdesign',phone); pg.keyboard.press('Escape')
                 if phone: pg.click('.bn[data-act=burger]'); pg.wait_for_timeout(350); audit(pg,f'{tag}-menu',phone)
