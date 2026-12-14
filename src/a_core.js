@@ -3,8 +3,11 @@
 const SB_URL='https://dwibbzunmhhnwxcwhexe.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR3aWJienVubWhobnd4Y3doZXhlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM3NDk1MTQsImV4cCI6MjA4OTMyNTUxNH0.ZJctkMluI4vTyvPzChGN0fl9HN_uxaN2Ezp69_QWVo8';
 
-const COMPS=[{k:'mainsaree',l:'Saree'},{k:'blouse',l:'Blouse'},{k:'embroidery',l:'Embroidery'},{k:'jhalar',l:'Jhalar'},{k:'border',l:'Border'},
-  {k:'blouseembroidery',l:'Blouse embroidery'},{k:'printing',l:'Printing'},{k:'dupatta',l:'Dupatta',suit:true}];
+// Parts by product. Sarees: saree, blouse, blouse embroidery. Suits: kurta / top, bottom, dupatta. Both: embroidery, printing, border / lace, jhalar / latkan.
+const COMPS=[{k:'mainsaree',l:'Saree',p:'Saree'},{k:'kurta',l:'Kurta / top',p:'Suit'},{k:'bottom',l:'Bottom',p:'Suit'},{k:'dupatta',l:'Dupatta',p:'Suit'},
+  {k:'blouse',l:'Blouse',p:'Saree'},{k:'embroidery',l:'Embroidery'},{k:'printing',l:'Printing'},{k:'border',l:'Border / lace'},{k:'jhalar',l:'Jhalar / latkan'},
+  {k:'blouseembroidery',l:'Blouse embroidery',p:'Saree'}];
+const SUIT_KINDS=['Unstitched','Semi-stitched'];
 const CL=Object.fromEntries(COMPS.map(c=>[c.k,c.l]));
 const STATUS={onme:'With me',onvendor:'With vendor',done:'Done',hold:'Hold',notstarted:'Not started'};
 const STAGES=['Designing','CAD Stage','Sampling','Design Approved','Production','Done','Hold'];
@@ -16,7 +19,7 @@ const RST={withvendor:'With vendor',received:'Came back',approved:'Approved',rej
 const CS_ST=['In development','Awaiting approval','Approved','Rejected'];
 
 const S={session:null,me:null,people:{},designs:[],vendors:[],mfrs:[],events:[],rems:[],schemes:[],cways:[],runs:[],lines:[],
-  mode:'owner',tab:'dash',openId:null,q:'',fs:'All',fp:'All',trash:false,rg:7,uf:'all',rf:'all',tt:'all',sf:'Open',vf:'all',
+  mode:'owner',tab:'today',popen:new Set(),topen:new Set(),upOpen:false,visit:null,openId:null,q:'',fs:'All',fp:'All',trash:false,rg:7,uf:'all',rf:'all',tt:'all',sf:'Open',vf:'all',
   showAll:true,hist:new Set(),staffGroup:'urgency',sm:null,nd:null,up:null};
 
 // ── HELPERS ──────────────────────────────────────────────────────────────────
@@ -110,7 +113,8 @@ async function loadData(){
 function prep(d){d.product=d.product||'Saree';d.stages=(d.stage||'').split(',').map(x=>x.trim()).filter(Boolean);d.stageKey=d.stage||'';d.ws=d.ws||{};d.rounds=d.rounds||[];return d}
 const live=()=>S.designs.filter(d=>!d.deleted_at);
 const D=id=>S.designs.find(d=>d.id===id);
-const compsFor=d=>COMPS.filter(c=>!c.suit||d.product==='Suit');
+const compsFor=d=>COMPS.filter(c=>!c.p||c.p===d.product);
+const mainK=d=>d.product==='Suit'?'kurta':'mainsaree';
 // Vendors are single records; parts, samples and production lines point to them by id (names kept only as a fallback).
 const V=id=>id&&S.vendors.find(v=>v.id===id);
 const vname=id=>{const v=V(id);return v?v.name:''};

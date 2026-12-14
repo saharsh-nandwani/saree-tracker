@@ -13,13 +13,14 @@ def seed():
     'sarees': [
       {'id':'s1','code':'D-001','name':'Checks with Zari and a really long design name','product':'Saree','fabric':'40s cotton','saree_type':'Weave','stage':'Sampling','manual_stage':'Sampling','design_begin_date':d(-53),'image_url':None,'created_at':ts(-53),'colours':'Maroon, gold'},
       {'id':'s2','code':'D-002','name':'Black Ikkat','product':'Saree','fabric':'Silk','stage':'Design Approved','manual_stage':'Design Approved','image_url':None,'created_at':ts(-85)},
-      {'id':'s3','code':'D-003','name':'Zeenat Anarkali Suit','product':'Suit','fabric':'Chanderi','stage':'CAD Stage','manual_stage':'CAD Stage','image_url':None,'created_at':ts(-10)},
+      {'id':'s3','code':'D-003','name':'Zeenat Anarkali Suit','product':'Suit','fabric':'Chanderi','stage':'CAD Stage','manual_stage':'CAD Stage','suit_type':'Unstitched','image_url':None,'created_at':ts(-10)},
       {'id':'s4','code':'D-004','name':'Old Done One','product':'Saree','stage':'Done','manual_stage':'Done','image_url':None,'created_at':ts(-200)},
       {'id':'s5','code':'D-005','name':'Binned','product':'Saree','stage':'','image_url':None,'created_at':ts(-5),'deleted_at':ts(-1),'deleted_by':'u1','delete_reason':'Duplicate'}],
     'workstreams': [
       {'id':'w1','saree_id':'s1','componenttype':'mainsaree','manufacturer':'Guddu Textiles Private Limited','vendor_id':'v1','status':'onvendor','next_action_date':d(-3),'iteration_count':2,'updated_at':ts(-3)},
       {'id':'w2','saree_id':'s1','componenttype':'blouse','manufacturer':'Suresh','vendor_id':'v4','status':'onme','next_action_date':None,'iteration_count':1},
       {'id':'w3','saree_id':'s2','componenttype':'mainsaree','manufacturer':'Jhandawala','vendor_id':'v2','status':'onvendor','next_action_date':d(0),'iteration_count':1},
+      {'id':'w6','saree_id':'s3','componenttype':'kurta','manufacturer':'Meera','vendor_id':'v3','status':'onme','next_action_date':d(1),'iteration_count':1},
       {'id':'w4','saree_id':'s3','componenttype':'dupatta','manufacturer':'Meera','vendor_id':'v3','status':'onvendor','next_action_date':None,'iteration_count':1},
       {'id':'w5','saree_id':'s3','componenttype':'embroidery','manufacturer':'Ustad Rafiq','vendor_id':'v5','status':'onvendor','next_action_date':d(4),'iteration_count':1}],
     'vendors': [{'id':'v1','name':'Guddu Textiles Private Limited','phone':'9876543210','city':'Surat','active':True},{'id':'v2','name':'Jhandawala','active':True},{'id':'v3','name':'Meera','active':True},{'id':'v4','name':'Suresh','active':True},{'id':'v5','name':'Ustad Rafiq','active':True},{'id':'v6','name':'Guddu','active':True}],
@@ -110,60 +111,75 @@ with sync_playwright() as p:
         for k in '1234': pg.keyboard.press(k)
         pg.keyboard.press('Enter'); pg.wait_for_timeout(800)
         shot(pg, f'{tag}-1home')
+        def nav(t):
+            if tag=='m' and t in ('dash','colours','production','updates'):
+                pg.click('nav [data-act=more]'); pg.wait_for_timeout(150); pg.click(f'#modal [data-act=go][data-v={t}]')
+            else: pg.click(f'nav [data-v={t}]')
+            pg.wait_for_timeout(250)
         if ROLE == 'owner':
-            for t in ['today','designs','samples','colours','production','vendors','updates']:
-                pg.click(f'nav [data-v={t}]'); pg.wait_for_timeout(250); shot(pg, f'{tag}-2{t}')
-            pg.click('nav [data-v=designs]'); pg.wait_for_timeout(200)
-            pg.click('#cd-s1'); pg.wait_for_timeout(400); shot(pg, f'{tag}-3design')
-            # add update with follow-up
-            pg.click('[data-act=up-type][data-v="Pallu change"]'); pg.fill('#ut', 'Lighter pallu please'); pg.fill('#rd', d(2)); pg.fill('#rn', 'Call Guddu')
-            pg.click('#dp-comps [data-act=r-status][data-k=blouse][data-v=onvendor]'); pg.wait_for_timeout(300)
+            for t in ['today','designs','samples','vendors','dash','colours','production','updates']:
+                nav(t); shot(pg, f'{tag}-2{t}')
+            nav('designs'); pg.click('#cd-s1'); pg.wait_for_timeout(400); shot(pg, f'{tag}-3design')
+            # update form opens on tap; text survives other changes on the page
+            pg.click('[data-act=up-open]'); pg.click('[data-act=up-type][data-v="Pallu change"]'); pg.fill('#ut', 'Lighter pallu please'); pg.fill('#rd', d(2)); pg.wait_for_timeout(100); pg.fill('#rn', 'Call Guddu')
+            pg.click('[data-act=p-open][data-v="s1:blouse:"]'); pg.wait_for_timeout(300)
             assert pg.input_value('#ut') == 'Lighter pallu please', 'note lost on rerender'
-            pg.set_input_files('#up-file', '/home/claude/uvs/icon-192.png'); pg.wait_for_timeout(300)
+            pg.set_input_files('#up-file', '/home/claude/uvs/icon-192.png'); pg.wait_for_timeout(300); shot(pg, f'{tag}-3b-form')
             pg.click('#sv'); pg.wait_for_timeout(700); shot(pg, f'{tag}-4saved')
-            # sample: needs changes on blouse? send blouse sample then base full sample
-            pg.click('#dp-comps [data-act=sm-send][data-k=blouse]'); pg.wait_for_timeout(300); shot(pg, f'{tag}-5send', False)
-            pg.click('#sm-save'); pg.wait_for_timeout(600)
-            pg.click('#dp-comps [data-act=sm-back][data-k=mainsaree]'); pg.wait_for_timeout(300)
-            pg.click('#dp-comps [data-act=sm-no][data-k=mainsaree]'); pg.wait_for_timeout(300)
-            pg.click('[data-act=sm-chg][data-v="Butta size change"]'); pg.fill('#sm-note', 'Smaller butta'); pg.wait_for_timeout(100)
-            shot(pg, f'{tag}-6reject', False)
-            pg.click('#sm-save'); pg.wait_for_timeout(700)
-            pg.click('#dp-full [data-act=sm-send][data-k=design]'); pg.wait_for_timeout(300); pg.click('#sm-save'); pg.wait_for_timeout(600)
+            # blouse: first sample; saree: came back -> needs changes -> decide later -> send next round
+            pg.click('#ln-blouse- [data-act=sm-send]'); pg.wait_for_timeout(300); shot(pg, f'{tag}-5send', False); pg.click('#sm-save'); pg.wait_for_timeout(600)
+            pg.click('#ln-mainsaree- [data-act=sm-back]'); pg.wait_for_timeout(300)
+            pg.click('#ln-mainsaree- [data-act=sm-no]'); pg.wait_for_timeout(300)
+            pg.click('[data-act=sm-chg][data-v="Butta size change"]'); pg.fill('#sm-note', 'Smaller butta'); pg.click('[data-act=sm-later][data-v="1"]'); pg.wait_for_timeout(100)
+            assert pg.input_value('#sm-note') == 'Smaller butta'
+            shot(pg, f'{tag}-6later', False); pg.click('#sm-save'); pg.wait_for_timeout(700)
+            r2=[r for r in DB['sample_rounds'] if r['id']=='r2'][0]; assert r2['status']=='rejected' and r2.get('decide_by'), 'decide later not saved'
+            assert not [r for r in DB['sample_rounds'] if r['saree_id']=='s1' and r['componenttype']=='mainsaree' and r['round_no']==3], 'round 3 sent too early'
+            pg.click('#ln-design- [data-act=sm-send]'); pg.wait_for_timeout(300); pg.click('#sm-save'); pg.wait_for_timeout(600)
             pg.select_option('#cw-pick', 'c1'); pg.click('[data-act=cw-add]'); pg.wait_for_timeout(500)
-            pg.click('[data-act=sm-hist][data-k=mainsaree]'); pg.wait_for_timeout(300)
+            pg.click('[data-act=p-open][data-v="s1:mainsaree:"]'); pg.wait_for_timeout(300)
             shot(pg, f'{tag}-7design-after')
             pg.click('[data-act=edit-d]'); pg.fill('#ed-c', 'Maroon, gold, cream'); pg.click('#dlg-ok'); pg.wait_for_timeout(400)
-            pg.click('[data-act=link]'); pg.wait_for_timeout(200); pg.click('.lkc >> nth=0'); pg.click('#dlg-ok'); pg.wait_for_timeout(500); shot(pg, f'{tag}-8linked')
+            pg.click('[data-act=link]'); pg.wait_for_timeout(200); pg.click('.lkc >> nth=0', force=True); pg.click('#dlg-ok'); pg.wait_for_timeout(500)
             pg.click('[data-act=back]'); pg.wait_for_timeout(300)
-            # samples tab approve
-            pg.click('nav [data-v=samples]'); pg.wait_for_timeout(300)
+            # Today: needs-changes item shows; send round 3 from there
+            nav('today'); shot(pg, f'{tag}-8today')
+            pg.click('#view [data-act=sm-send][data-id=s1][data-k=mainsaree]'); pg.wait_for_timeout(300); pg.click('#sm-save'); pg.wait_for_timeout(600)
+            assert [r for r in DB['sample_rounds'] if r['saree_id']=='s1' and r['componenttype']=='mainsaree' and r['round_no']==3], 'round 3 not sent'
+            pg.click('.due-btn >> nth=0'); pg.wait_for_timeout(200); shot(pg, f'{tag}-8b-today-edit')
+            # vendor visit for Guddu Textiles: tick round 3 came back + full sample came back
+            nav('samples'); pg.click('[data-act=visit-pick]'); pg.wait_for_timeout(200); pg.click('#modal [data-act=visit][data-v=v1]'); pg.wait_for_timeout(300)
+            pg.click('#modal [data-act=vv-back] >> nth=0'); pg.click('#modal [data-act=vv-back] >> nth=1'); pg.wait_for_timeout(100); shot(pg, f'{tag}-9visit', False)
+            pg.click('#vv-save'); pg.wait_for_timeout(700)
+            assert len([r for r in DB['sample_rounds'] if r.get('vendor_id')=='v1' and r['status']=='received'])>=2, 'visit did not mark came back'
             pg.click('#view [data-act=sm-ok] >> nth=0'); pg.wait_for_timeout(300); pg.click('#toast [data-act=undo]'); pg.wait_for_timeout(300)
-            pg.click('#view [data-act=sm-ok] >> nth=0'); pg.wait_for_timeout(300); shot(pg, f'{tag}-9samples-after')
-            # colours approve + production run
-            pg.click('nav [data-v=colours]'); pg.wait_for_timeout(200); pg.click('[data-act=cs-st][data-v=Approved]'); pg.wait_for_timeout(200)
-            pg.click('nav [data-v=production]'); pg.wait_for_timeout(200); pg.click('[data-act=run-new]'); pg.wait_for_timeout(300)
-            pg.fill('.pf-q >> nth=0', '120'); shot(pg, f'{tag}-10run', False); pg.click('#dlg-ok'); pg.wait_for_timeout(600); shot(pg, f'{tag}-11production')
-            # vendors
-            pg.click('nav [data-v=vendors]'); pg.wait_for_timeout(200); pg.click('#view .item >> nth=0'); pg.wait_for_timeout(300); shot(pg, f'{tag}-12vendor', False)
+            pg.click('#view [data-act=sm-ok] >> nth=0'); pg.wait_for_timeout(300); shot(pg, f'{tag}-9b-samples-after')
+            # colours approve + production
+            nav('colours'); pg.click('[data-act=cs-st][data-v=Approved]'); pg.wait_for_timeout(200)
+            nav('production'); pg.click('[data-act=run-new]'); pg.wait_for_timeout(300)
+            pg.fill('.pf-q >> nth=0', '120'); pg.click('#dlg-ok'); pg.wait_for_timeout(600); shot(pg, f'{tag}-11production')
+            # vendors: merge + new
+            nav('vendors'); pg.click('#view [data-act=ven][data-v=v1]'); pg.wait_for_timeout(300); shot(pg, f'{tag}-12vendor', False)
             pg.click('[data-act=ven-edit]'); pg.wait_for_timeout(200); pg.fill('#vf-t', 'Surat'); pg.click('#dlg-ok'); pg.wait_for_timeout(400)
             pg.click('#view [data-act=ven][data-v=v6]'); pg.wait_for_timeout(200); pg.click('[data-act=ven-edit]'); pg.select_option('#vf-m','v1')
-            pg.once('dialog', lambda dg: dg.accept()); pg.click('#dlg-ok'); pg.wait_for_timeout(600); shot(pg, f'{tag}-12b-merged')
+            pg.once('dialog', lambda dg: dg.accept()); pg.click('#dlg-ok'); pg.wait_for_timeout(600)
             assert not [v for v in DB['vendors'] if v['id']=='v6'], 'merge failed'
-            pg.click('[data-act=ven-new]'); pg.fill('#vf-n', 'New Weaver'); pg.click('.vf-c[value=border]'); pg.fill('#vf-p','9999999999'); pg.click('#dlg-ok'); pg.wait_for_timeout(400)
-            # today: reminder done + date
-            pg.click('nav [data-v=today]'); pg.wait_for_timeout(200); pg.click('[data-act=rem-done] >> nth=0'); pg.wait_for_timeout(300)
-            pg.click('[data-act=sqdate] >> nth=0'); pg.wait_for_timeout(300); shot(pg, f'{tag}-13today-after')
-            # new design + trash
-            pg.click('nav [data-v=designs]'); pg.click('[data-act=new-design]'); pg.wait_for_timeout(200)
-            pg.fill('#nd-name', 'Test new'); pg.click('[data-act=nd-stage][data-v="CAD Stage"]'); pg.click('#nd-save'); pg.wait_for_timeout(700); shot(pg, f'{tag}-14new')
+            pg.click('[data-act=ven-new]'); pg.fill('#vf-n', 'New Weaver'); pg.click('label:has(.vf-c[value=bottom])'); pg.fill('#vf-p','9999999999'); pg.click('#dlg-ok'); pg.wait_for_timeout(400)
+            # search from anywhere
+            pg.click('[data-act=gsearch]'); pg.fill('#gs','zeenat'); pg.wait_for_timeout(200); shot(pg, f'{tag}-13search', False)
+            pg.click('#gs-res [data-act=open] >> nth=0'); pg.wait_for_timeout(400); shot(pg, f'{tag}-14suit')
+            assert 'Kurta' in pg.inner_text('#dp-comps') or 'Dupatta' in pg.inner_text('#dp-comps')
+            # new suit + hold + trash/restore
+            nav('designs'); pg.click('[data-act=new-design]'); pg.wait_for_timeout(200)
+            pg.fill('#nd-name', 'Test suit'); pg.select_option('#nd-p','Suit'); pg.wait_for_timeout(150); pg.select_option('#nd-k','Semi-stitched'); pg.click('[data-act=nd-stage][data-v="CAD Stage"]'); shot(pg, f'{tag}-15newsuit', False)
+            pg.click('#nd-save'); pg.wait_for_timeout(700); shot(pg, f'{tag}-16newsuit-page')
+            assert [x for x in DB['sarees'] if x['name']=='Test suit' and x.get('suit_type')=='Semi-stitched'], 'suit kind not saved'
             pg.click('[data-act=hold]'); pg.wait_for_timeout(300); pg.click('[data-act=hold]'); pg.wait_for_timeout(300)
             pg.click('[data-act=del-d]'); pg.fill('#dl-r','test'); pg.click('#dlg-ok'); pg.wait_for_timeout(500)
-            pg.click('[data-act=trash]'); pg.wait_for_timeout(200); shot(pg, f'{tag}-15trash')
-            pg.click('[data-act=restore] >> nth=0'); pg.wait_for_timeout(300)
-            pg.click('nav [data-v=dash]'); pg.wait_for_timeout(300); shot(pg, f'{tag}-16dash-after')
-            pg.click('[data-act=logins]'); pg.wait_for_timeout(400); shot(pg, f'{tag}-17logins', False); pg.keyboard.press('Escape')
-            pg.click('[data-act=mode][data-v=staff]'); pg.wait_for_timeout(300); shot(pg, f'{tag}-18staffview')
+            nav('designs'); pg.click('[data-act=trash]'); pg.wait_for_timeout(200); pg.click('[data-act=restore] >> nth=0'); pg.wait_for_timeout(300)
+            nav('dash'); shot(pg, f'{tag}-17dash')
+            pg.click('[data-act=menu]'); pg.wait_for_timeout(200); shot(pg, f'{tag}-18menu', False); pg.click('#modal [data-act=logins]'); pg.wait_for_timeout(400); pg.keyboard.press('Escape')
+            pg.click('[data-act=menu]'); pg.click('#modal [data-act=mode][data-v=staff]'); pg.wait_for_timeout(300); shot(pg, f'{tag}-19staffview')
         else:
             pg.click('[data-act=s-qdate] >> nth=0'); pg.wait_for_timeout(500)
             pg.click('[data-act=staff-group][data-v=vendor]'); pg.wait_for_timeout(300); shot(pg, f'{tag}-2byvendor')

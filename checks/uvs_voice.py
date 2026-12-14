@@ -23,7 +23,7 @@ with sync_playwright() as p:
         pg.keyboard.press('Enter');pg.wait_for_timeout(600)
         print('secure',pg.evaluate('isSecureContext'))
         pg.click('nav [data-v=designs]');pg.click('#cd-s1');pg.wait_for_timeout(300)
-        pg.fill('#ut','Also check border')
+        pg.click('[data-act=up-open]');pg.fill('#ut','Also check border')
         pg.click('[data-act=up-rec]');pg.wait_for_timeout(500);pg.screenshot(path=f'/home/claude/shots/v-{tag}-1rec.png')
         pg.click('[data-act=up-rec]');pg.wait_for_timeout(900);pg.screenshot(path=f'/home/claude/shots/v-{tag}-2done.png')
         print(tag,'note:',repr(pg.input_value('#ut')))

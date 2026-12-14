@@ -118,6 +118,33 @@ button.big{min-height:48px;font-size:16px}.ssec{display:flex;gap:10px;align-item
 .said{font-size:13.5px;background:#f4f6f4;border-radius:8px;padding:6px 9px;margin-top:4px}.tstate.trfail,.tstate.err,.tstate.none,.tstate.nosupport{color:var(--ambt)}
 .flow{display:flex;gap:4px;flex-wrap:wrap;margin:12px 0 6px}.flow span{font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:20px;background:#eef2ef;color:var(--mut)}
 .flow span.past{background:var(--mint);color:var(--g)}.flow span.now{background:var(--g);color:#fff}
+/* compact lines (parts, full sample, colour schemes) */
+.line{border-top:1px solid var(--line);padding:10px 0}.line:first-of-type{border-top:0}
+.lhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lexp{flex:1;min-width:200px;background:none;color:var(--ink);padding:4px 0;justify-content:flex-start;text-align:left;font-weight:500;display:grid;grid-template-columns:1fr auto;gap:2px 8px;min-height:44px}
+.lexp .ln{grid-column:1}.lexp .ls{grid-column:1;font-size:13.5px;color:var(--mut)}.lexp .chev{grid-column:2;grid-row:1/3;align-self:center;color:var(--mut)}
+.line.late .ls{color:var(--redt)}.line.back .ls{color:var(--ambt);font-weight:600}.line.good .ls{color:var(--ok);font-weight:600}.line.out .ls{color:var(--g)}
+.line.back,.line.late{background:linear-gradient(90deg,#fff8ec,#fff 60%);margin:0 -14px;padding:10px 14px}.line.late{background:linear-gradient(90deg,#fdf0ed,#fff 60%)}
+.lbody{padding:8px 0 4px;display:flex;flex-direction:column;gap:6px}.lbody label{margin-top:4px}
+.dtop{display:flex;gap:14px;align-items:flex-start}.dtop .cover{width:120px;height:150px;flex:none}.dhead{flex:1;min-width:0}.addph{margin-top:8px}
+.cover img+span{font-size:11.5px;bottom:6px;right:6px;padding:2px 8px}
+/* Today rows */
+.trow{flex-wrap:wrap}.tright{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
+.due-btn{background:none;color:var(--ink);font-size:13.5px;padding:2px 4px;min-height:32px;font-weight:700}.due-btn.od{color:var(--redt)}.due-btn.td{color:var(--ambt)}.due-btn.none{color:var(--mut)}
+.tedit{width:100%;padding:8px 0 0 64px}.tedit input{max-width:220px}
+/* nav more, menu, search, visit */
+.more-btn{display:none}.menu{display:flex;flex-direction:column;gap:8px}.menu .wide{justify-content:flex-start}
+.res{display:flex;gap:12px;align-items:center;width:100%;background:#fff;color:var(--ink);border-bottom:1px solid var(--line);border-radius:0;padding:10px 4px;text-align:left;justify-content:flex-start;font-weight:500}
+.th.ph{font-weight:800}#gs{margin-bottom:8px}
+.vrow{display:flex;gap:12px;align-items:center;width:100%;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px;text-align:left;justify-content:flex-start;font-weight:500}
+.vrow.on{border-color:var(--g);background:#eef6f0}.tick{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid #b8c7bd;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800}
+.vrow.on .tick{background:var(--g);border-color:var(--g)}
+@media(max-width:799px){
+  nav .xtra{display:none}.more-btn{display:inline-flex}nav{overflow-x:visible}nav button{flex:1 1 0;padding:13px 4px}
+  .tright{width:100%;flex-direction:row;flex-wrap:wrap;justify-content:space-between;align-items:center;min-width:0}.tright .sb{flex:1 1 220px;justify-content:flex-end;min-width:0}.tedit{padding-left:0}
+  .trow .tmain{min-width:0}
+  .dtop .cover{width:96px;height:120px}
+}
 
 </style></head><body>
 <div id="auth" class="hidden"></div>
@@ -130,8 +157,11 @@ button.big{min-height:48px;font-size:16px}.ssec{display:flex;gap:10px;align-item
 const SB_URL='https://dwibbzunmhhnwxcwhexe.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR3aWJienVubWhobnd4Y3doZXhlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM3NDk1MTQsImV4cCI6MjA4OTMyNTUxNH0.ZJctkMluI4vTyvPzChGN0fl9HN_uxaN2Ezp69_QWVo8';
 
-const COMPS=[{k:'mainsaree',l:'Saree'},{k:'blouse',l:'Blouse'},{k:'embroidery',l:'Embroidery'},{k:'jhalar',l:'Jhalar'},{k:'border',l:'Border'},
-  {k:'blouseembroidery',l:'Blouse embroidery'},{k:'printing',l:'Printing'},{k:'dupatta',l:'Dupatta',suit:true}];
+// Parts by product. Sarees: saree, blouse, blouse embroidery. Suits: kurta / top, bottom, dupatta. Both: embroidery, printing, border / lace, jhalar / latkan.
+const COMPS=[{k:'mainsaree',l:'Saree',p:'Saree'},{k:'kurta',l:'Kurta / top',p:'Suit'},{k:'bottom',l:'Bottom',p:'Suit'},{k:'dupatta',l:'Dupatta',p:'Suit'},
+  {k:'blouse',l:'Blouse',p:'Saree'},{k:'embroidery',l:'Embroidery'},{k:'printing',l:'Printing'},{k:'border',l:'Border / lace'},{k:'jhalar',l:'Jhalar / latkan'},
+  {k:'blouseembroidery',l:'Blouse embroidery',p:'Saree'}];
+const SUIT_KINDS=['Unstitched','Semi-stitched'];
 const CL=Object.fromEntries(COMPS.map(c=>[c.k,c.l]));
 const STATUS={onme:'With me',onvendor:'With vendor',done:'Done',hold:'Hold',notstarted:'Not started'};
 const STAGES=['Designing','CAD Stage','Sampling','Design Approved','Production','Done','Hold'];
@@ -143,7 +173,7 @@ const RST={withvendor:'With vendor',received:'Came back',approved:'Approved',rej
 const CS_ST=['In development','Awaiting approval','Approved','Rejected'];
 
 const S={session:null,me:null,people:{},designs:[],vendors:[],mfrs:[],events:[],rems:[],schemes:[],cways:[],runs:[],lines:[],
-  mode:'owner',tab:'dash',openId:null,q:'',fs:'All',fp:'All',trash:false,rg:7,uf:'all',rf:'all',tt:'all',sf:'Open',vf:'all',
+  mode:'owner',tab:'today',popen:new Set(),topen:new Set(),upOpen:false,visit:null,openId:null,q:'',fs:'All',fp:'All',trash:false,rg:7,uf:'all',rf:'all',tt:'all',sf:'Open',vf:'all',
   showAll:true,hist:new Set(),staffGroup:'urgency',sm:null,nd:null,up:null};
 
 // ── HELPERS ──────────────────────────────────────────────────────────────────
@@ -237,7 +267,8 @@ async function loadData(){
 function prep(d){d.product=d.product||'Saree';d.stages=(d.stage||'').split(',').map(x=>x.trim()).filter(Boolean);d.stageKey=d.stage||'';d.ws=d.ws||{};d.rounds=d.rounds||[];return d}
 const live=()=>S.designs.filter(d=>!d.deleted_at);
 const D=id=>S.designs.find(d=>d.id===id);
-const compsFor=d=>COMPS.filter(c=>!c.suit||d.product==='Suit');
+const compsFor=d=>COMPS.filter(c=>!c.p||c.p===d.product);
+const mainK=d=>d.product==='Suit'?'kurta':'mainsaree';
 // Vendors are single records; parts, samples and production lines point to them by id (names kept only as a fallback).
 const V=id=>id&&S.vendors.find(v=>v.id===id);
 const vname=id=>{const v=V(id);return v?v.name:''};
@@ -382,7 +413,7 @@ const voiceBtns=(t,clearAct,recAct)=>{const live=REC&&REC.target===t;
 const SK=c=>c||'design';
 const lineLabel=(k,cs)=>k==='design'?(cs?(sch(cs)||{}).name||'Colour scheme':'Full sample'):CL[k];
 const smpName=(k,cs)=>k==='design'&&!cs?'Full sample':lineLabel(k,cs)+' sample';
-const lineCat=k=>k==='design'?'mainsaree':k;
+const lineCat=(k,d)=>k==='design'?(d?mainK(d):null):k;
 function roundsOf(d,k,cs){return d.rounds.filter(r=>SK(r.componenttype)===k&&(k!=='design'||(r.colour_scheme_id||'')===(cs||''))).sort((a,b)=>a.round_no-b.round_no)}
 function lastRound(d,k,cs){const r=roundsOf(d,k,cs);return r[r.length-1]||null}
 async function insRound(d,obj){const r=(await saving(ins('sample_rounds',{saree_id:d.id,...obj})))[0];d.rounds.push(r);return r}
@@ -392,12 +423,13 @@ function samplePool(){const t=todayStr(),out=[];
   live().forEach(d=>allLines(d).forEach(([k,cs])=>{const r=lastRound(d,k,cs);if(r)out.push({d,k,cs,r,diff:r.due_date?dayDiff(r.due_date,t):null})}));return out}
 const isLate=x=>x.r.status==='withvendor'&&x.diff!==null&&x.diff<0;
 
-function cameBack(d,k,cs){
+function cameBack(d,k,cs,quiet){
   const r=lastRound(d,k,cs);if(!r||r.status!=='withvendor')return;
   const prevW=k!=='design'?wsSnap(d.ws[k]||{}):null;
   updRound(d,r,{status:'received',received_date:todayStr()}).catch(()=>{});
   if(prevW)upsertWs(d,k,{status:'onme',next_action_by:'me',next_action_date:todayStr(),next_action_note:'Round '+r.round_no+' sample came back. Check it.'}).catch(()=>{});
   logEv(d,{event_type:'sample',body:`${lineLabel(k,cs)} round ${r.round_no} came back from ${rv(r)||'vendor'}`});
+  if(quiet)return;
   toast(`${lineLabel(k,cs)} round ${r.round_no} came back`,()=>{updRound(d,r,{status:'withvendor',received_date:null}).catch(()=>{});if(prevW)upsertWs(d,k,prevW).catch(()=>{});rerender()});
   rerender()}
 function approveSample(d,k,cs){
@@ -416,9 +448,9 @@ function approveSample(d,k,cs){
 // Send / Needs changes form
 function openSm(d,k,cs,mode){
   const r=lastRound(d,k,cs),n=(r?r.round_no:0)+1;
-  S.sm={id:d.id,k,cs:cs||'',mode,vendor:(r&&rvId(r))||vendorIdOf(d,k==='design'?'mainsaree':k)||'',due:addDays(7),note:'',changes:[],photo:null,photoPrev:'',voice:null,voiceUrl:'',voiceType:'',secs:0};
+  S.sm={id:d.id,k,cs:cs||'',mode,vendor:(r&&rvId(r))||vendorIdOf(d,k==='design'?mainK(d):k)||'',due:addDays(7),later:false,note:'',changes:[],photo:null,photoPrev:'',voice:null,voiceUrl:'',voiceType:'',secs:0};
   openModal(`<h2>${mode==='reject'?'Needs changes':'Send sample'} · ${esc(lineLabel(k,cs))}</h2><div id="sm-body"></div>
-  <div class="mfoot"><button class="sec" data-act="close-modal">Cancel</button><button id="sm-save" data-act="sm-save">${mode==='reject'?'Send for round '+n:'Send round '+n}</button></div>`);
+  <div class="mfoot"><button class="sec" data-act="close-modal">Cancel</button><button id="sm-save" data-act="sm-save">${mode==='reject'?'Send round '+n+' now':'Send round '+n}</button></div>`);
   drawSm()}
 function grabSm(){const m=S.sm;if(!m)return;if($('sm-note'))m.note=$('sm-note').value;if($('sm-due'))m.due=$('sm-due').value;if($('sm-vendor'))m.vendor=$('sm-vendor').value}
 function vendorOptions(cat,cur){const act=S.vendors.filter(v=>v.active!==false||v.id===cur),mine=act.filter(v=>!cat||catsOf(v.id).includes(cat)),rest=act.filter(v=>!mine.includes(v));
@@ -426,9 +458,9 @@ function vendorOptions(cat,cur){const act=S.vendors.filter(v=>v.active!==false||
   return `<option value="">Choose vendor</option>${mine.map(o).join('')}${rest.length?`<optgroup label="Other vendors">${rest.map(o).join('')}</optgroup>`:''}`}
 function drawSm(){
   const m=S.sm,b=$('sm-body');if(!m||!b)return;const d=D(m.id),r=lastRound(d,m.k,m.cs),n=(r?r.round_no:0)+1;
-  const due=`<div><label for="sm-due">Expected back by</label><input id="sm-due" type="date" value="${esc(m.due)}"/>
+  const due=`<div><label for="sm-due">${m.later?'Decide by':'Expected back by'}</label><input id="sm-due" type="date" value="${esc(m.due)}"/>
     <div class="qd">${[[3,'In 3 days'],[7,'1 week'],[14,'2 weeks']].map(([x,l])=>`<button data-act="sm-q" data-n="${x}">${l}</button>`).join('')}</div></div>`;
-  const vend=`<div><label for="sm-vendor">${m.mode==='reject'?'Round '+n+' goes to':'Vendor'}</label><select id="sm-vendor">${vendorOptions(lineCat(m.k),m.vendor)}</select></div>`;
+  const vend=`<div><label for="sm-vendor">${m.mode==='reject'?'Round '+n+' goes to':'Vendor'}</label><select id="sm-vendor">${vendorOptions(lineCat(m.k,d),m.vendor)}</select></div>`;
   const head=`<div class="mhead">${thumb(d)}<div><b>${esc(d.name)}</b><div class="mut">${esc(d.code||'')} · ${esc(lineLabel(m.k,m.cs))} · ${r&&m.mode==='reject'?'round '+r.round_no+' came back':'round '+n}</div></div></div>`;
   if(m.mode==='send'){b.innerHTML=head+`<div class="two">${vend}${due}</div><label for="sm-note">Note (optional)</label><input id="sm-note" value="${esc(m.note)}" placeholder="e.g. 2 colours, send by courier"/><p class="err" id="sm-err"></p>`;return}
   b.innerHTML=head+`<label>What should change?</label><div class="chk">${CHG.map(c=>`<button class="pick ${m.changes.includes(c)?'on':''}" data-act="sm-chg" data-v="${esc(c)}">${esc(c)}</button>`).join('')}</div>
@@ -436,7 +468,17 @@ function drawSm(){
   <label>Photo and voice note</label><div class="media">
     ${m.photoPrev?`<img class="prev" src="${m.photoPrev}" alt=""/><button class="sec sm" data-act="sm-photo-x">Remove photo</button>`:`<button class="sec" data-act="pick-file" data-for="sm-file">+ Add photo</button>`}
     ${voiceBtns(m,'sm-voice-x','sm-rec')}</div><input type="file" id="sm-file" accept="image/*" data-chg="sm-file" hidden/>
-  <div class="two">${vend}${due}</div><p class="err" id="sm-err"></p>`}
+  <label>Next round</label><div class="seg big"><button class="${m.later?'':'on'}" data-act="sm-later" data-v="0">Send round ${n} now</button><button class="${m.later?'on':''}" data-act="sm-later" data-v="1">Decide later</button></div>
+  <div class="two">${m.later?'':vend}${due}</div>${m.later?'<p class="mut">The part waits with you. It shows in Today on the date you pick.</p>':''}<p class="err" id="sm-err"></p>`;
+  const sv=$('sm-save');if(sv)sv.textContent=m.later?'Save, decide later':'Send round '+n+' now'}
+// Sends the next round of one sample line to a vendor and moves the part along with it.
+async function sendRound(d,k,cs,vid,due,note,what){
+  const comp=k==='design'?null:k,prev=lastRound(d,k,cs),n=(prev?prev.round_no:0)+1;
+  await insRound(d,{componenttype:comp,colour_scheme_id:comp?null:(cs||null),round_no:n,vendor_id:vid||null,vendor:vname(vid)||null,status:'withvendor',sent_date:todayStr(),due_date:due,note:note||null});
+  if(comp){const w=d.ws[comp]||{};await upsertWs(d,comp,{status:'onvendor',next_action_by:'vendor',next_action_date:due,iteration_count:n,completed_date:null,
+    next_action_note:('Round '+n+(what?': '+what:' sent')).slice(0,240),...(vid?{vendor_id:vid,manufacturer:vname(vid)}:{}),...(w.started_date?{}:{started_date:todayStr()})})}
+  if(!what)logEv(d,{event_type:'sample',body:`${lineLabel(k,cs)} round ${n} sent to ${vname(vid)||'vendor'}, back by ${fmtD(due)}`,detail:note||null});
+  return n}
 async function saveSm(){
   grabSm();const m=S.sm,d=D(m.id),k=m.k,cs=m.cs||null,err=$('sm-err'),btn=$('sm-save');
   if(REC)return err.textContent='Stop the recording first.';
@@ -444,36 +486,37 @@ async function saveSm(){
   if(m.mode==='reject'&&!m.changes.length&&!m.note.trim()&&!m.photo&&!m.voice)return err.textContent='Tick what should change, or add a note, photo or voice note.';
   const label=btn.textContent;btn.disabled=true;btn.textContent='Saving…';
   try{
-    const comp=k==='design'?null:k,prev=lastRound(d,k,m.cs),n=(prev?prev.round_no:0)+1;let photo=null,voice=null;
+    const prev=lastRound(d,k,m.cs);let photo=null,voice=null;const what=m.mode==='reject'?[...m.changes,m.note.trim()].filter(Boolean).join(', '):'';
     if(m.mode==='reject'&&prev){
       if(m.photo)photo=await uploadImage(m.photo,d.name+'_round'+prev.round_no);
       if(m.voice)voice=await uploadBlob(m.voice,'voice_'+slug(d.name)+'_'+Date.now()+'.'+voiceExt(m.voiceType),m.voiceType.split(';')[0]);
-      await updRound(d,prev,{status:'rejected',received_date:prev.received_date||todayStr(),decided_date:todayStr(),changes:m.changes,note:m.note.trim()||null,photo_url:photo,voice_url:voice,voice_secs:voice?m.secs:null,transcript:voice&&m.transcript||null,transcript_lang:voice&&m.transcript?m.tlang:null});
+      await updRound(d,prev,{status:'rejected',received_date:prev.received_date||todayStr(),decided_date:todayStr(),decide_by:m.later?m.due:null,changes:m.changes,note:m.note.trim()||null,photo_url:photo,voice_url:voice,voice_secs:voice?m.secs:null,transcript:voice&&m.transcript||null,transcript_lang:voice&&m.transcript?m.tlang:null});
     }
-    await insRound(d,{componenttype:comp,colour_scheme_id:comp?null:cs,round_no:n,vendor_id:m.vendor||null,vendor:vname(m.vendor)||null,status:'withvendor',sent_date:todayStr(),due_date:m.due,note:m.mode==='send'?(m.note.trim()||null):null});
-    if(comp){const w=d.ws[comp]||{},what=m.mode==='reject'?[...m.changes,m.note.trim()].filter(Boolean).join(', '):m.note.trim();
-      await upsertWs(d,comp,{status:'onvendor',next_action_by:'vendor',next_action_date:m.due,iteration_count:n,completed_date:null,
-        next_action_note:('Round '+n+(what?': '+what:' sent')).slice(0,240),...(m.vendor?{vendor_id:m.vendor,manufacturer:vname(m.vendor)}:{}),...(w.started_date?{}:{started_date:todayStr()})})}
-    if(m.mode==='reject')logEv(d,{event_type:'sample',body:`${lineLabel(k,m.cs)} round ${prev.round_no} needs changes. Round ${n} sent to ${vname(m.vendor)||'vendor'}`,update_types:m.changes.length?m.changes:null,detail:m.note.trim()||null,photo_url:photo,voice_url:voice,voice_secs:voice?m.secs:null,transcript:voice&&m.transcript||null,transcript_lang:voice&&m.transcript?m.tlang:null,is_important:true});
-    else logEv(d,{event_type:'sample',body:`${lineLabel(k,m.cs)} round ${n} sent to ${vname(m.vendor)||'vendor'}, back by ${fmtD(m.due)}`,detail:m.note.trim()||null});
+    let n=null;
+    if(m.mode==='reject'&&m.later){if(k!=='design')await upsertWs(d,k,{status:'onme',next_action_by:'me',next_action_date:m.due,next_action_note:('Round '+prev.round_no+' needs changes: '+what).slice(0,240)})}
+    else n=await sendRound(d,k,m.cs,m.vendor,m.due,m.mode==='send'?m.note.trim():'',what);
+    if(m.mode==='reject')logEv(d,{event_type:'sample',body:`${lineLabel(k,m.cs)} round ${prev.round_no} needs changes. `+(m.later?`Next round to be decided by ${fmtD(m.due)}`:`Round ${n} sent to ${vname(m.vendor)||'vendor'}`),update_types:m.changes.length?m.changes:null,detail:m.note.trim()||null,photo_url:photo,voice_url:voice,voice_secs:voice?m.secs:null,transcript:voice&&m.transcript||null,transcript_lang:voice&&m.transcript?m.tlang:null,is_important:true});
     if(m.voiceUrl)URL.revokeObjectURL(m.voiceUrl);
-    S.sm=null;closeModal();toast(`Round ${n} sent to ${vname(m.vendor)||'vendor'} · back by ${fmtD(m.due)}`);rerender();
+    S.sm=null;closeModal();toast(n?`Round ${n} sent to ${vname(m.vendor)||'vendor'} · back by ${fmtD(m.due)}`:`Saved. Decide by ${fmtD(m.due)}`);rerender();
   }catch(e){err.textContent='Could not save: '+e.message;btn.disabled=false;btn.textContent=label}}
 
-// Status strip for one sample line (design page)
-function smpBlock(d,k,cs){
-  cs=cs||'';const rs=roundsOf(d,k,cs),r=rs[rs.length-1],t=todayStr(),A=(act,cls,l)=>`<button class="sm ${cls}" data-act="${act}" data-id="${d.id}" data-k="${k}" data-cs="${cs}">${l}</button>`;
-  let cls='',line,btns;
-  if(!r){line='No sample sent yet';btns=A('sm-send','sec','Send sample')}
-  else if(r.status==='withvendor'){const diff=r.due_date?dayDiff(r.due_date,t):null;cls=diff!==null&&diff<0?'late':'';
-    line=`<b>Round ${r.round_no}</b> with ${esc(rv(r)||'vendor')} · ${r.due_date?(diff<0?`<b class="redt">${plural(-diff,'day')} late</b>`:diff===0?'due today':'back by '+fmtD(r.due_date)):'no date'}`;btns=A('sm-back','','It came back')}
-  else if(r.status==='received'){cls='back';line=`<b>Round ${r.round_no}</b> came back${r.received_date?' '+fmtD(r.received_date):''}. Check it.`;btns=A('sm-ok','ok','✓ Approve')+A('sm-no','warn','Needs changes')}
-  else if(r.status==='approved'){cls='good';line=`<b>✓ Approved</b> in round ${r.round_no}${r.decided_date?' · '+fmtD(r.decided_date):''}`;btns=A('sm-send','sec','New round')}
-  else{line=`<b>Round ${r.round_no}</b> needs changes`;btns=A('sm-send','sec','Send next round')}
-  const key=d.id+':'+k+':'+cs,open=S.hist.has(key);
-  return `<div class="smp ${cls}"><div class="sl">${line}</div><div class="sb">${btns}</div></div>
-  ${rs.length?`<button class="link" data-act="sm-hist" data-id="${d.id}" data-k="${k}" data-cs="${cs}">${open?'Hide':'Show'} sample history (${plural(rs.length,'round')})</button>`:''}
-  ${open?`<div class="tl">${rs.slice().reverse().map(histRow).join('')}</div>`:''}`}
+// Where one sample line stands, and the one or two buttons that move it on.
+function lineState(d,k,cs){
+  cs=cs||'';const r=lastRound(d,k,cs),t=todayStr(),A=(act,cls,l)=>`<button class="sm ${cls}" data-act="${act}" data-id="${d.id}" data-k="${k}" data-cs="${cs}">${l}</button>`;
+  const w=k!=='design'?d.ws[k]||{}:{};
+  if(r&&r.status==='withvendor'){const diff=r.due_date?dayDiff(r.due_date,t):null;
+    return{r,cls:diff!==null&&diff<0?'late':'out',line:`Round ${r.round_no} with ${esc(rv(r)||'vendor')} · ${r.due_date?(diff<0?`<b class="redt">${plural(-diff,'day')} late</b>`:diff===0?'due today':'back by '+fmtD(r.due_date)):'no date'}`,btns:A('sm-back','','It came back')}}
+  if(r&&r.status==='received')return{r,cls:'back',line:`Round ${r.round_no} came back. Check it.`,btns:A('sm-ok','ok','✓ Approve')+A('sm-no','warn','Needs changes')}
+  if(r&&r.status==='rejected')return{r,cls:'back',line:`Round ${r.round_no} needs changes${r.decide_by?' · decide by '+fmtD(r.decide_by):''}`,btns:A('sm-send','','Send round '+(r.round_no+1))}
+  if(w.status==='hold')return{r,cls:'',line:'On hold',btns:''}
+  if((r&&r.status==='approved')||w.status==='done')return{r,cls:'good',line:r&&r.status==='approved'?`✓ Approved in round ${r.round_no}`:'✓ Done',btns:''}
+  return{r,cls:'',line:w.next_action_date?'Follow up '+fmtD(w.next_action_date):'No sample sent yet',btns:A('sm-send','sec','Send sample')}}
+// One line per part / full sample / colour scheme; tap to open details.
+function lineBlock(d,k,cs,label,extra){
+  cs=cs||'';const st=lineState(d,k,cs),key=d.id+':'+k+':'+cs,open=S.popen.has(key),rs=roundsOf(d,k,cs),vn=k!=='design'?vendorOf(d,k):(st.r?rv(st.r):'');
+  return `<div class="line ${st.cls}" id="ln-${k}-${cs}"><div class="lhead"><button class="lexp" data-act="p-open" data-v="${key}" aria-expanded="${open}"><span class="ln"><b>${esc(label)}</b>${vn?` <span class="mut">${esc(vn)}</span>`:''}</span><span class="ls">${st.line}</span><span class="chev">${open?'▴':'▾'}</span></button>${st.btns?`<div class="sb">${st.btns}</div>`:''}</div>
+  ${open?`<div class="lbody">${extra||''}${rs.length?`<div class="tl">${rs.slice().reverse().map(histRow).join('')}</div>`:'<p class="mut">No sample rounds yet.</p>'}
+    ${st.r&&st.r.status==='approved'?`<button class="sm sec" data-act="sm-send" data-id="${d.id}" data-k="${k}" data-cs="${cs}">Start a new round</button>`:''}</div>`:''}</div>`}
 function histRow(r){
   return `<div class="ev ${r.status==='approved'?'st':r.status==='rejected'?'rj':''}"><time>Round ${r.round_no} · ${esc(rv(r)||'No vendor')} · sent ${fmtD(r.sent_date)||'—'}${r.received_date?' · back '+fmtD(r.received_date):''}</time>
   <div><span class="tag ${r.status==='approved'?'g':r.status==='rejected'?'r':r.status==='received'?'w':''}">${RST[r.status]||r.status}</span>${(r.changes||[]).map(c=>` <span class="tag r">${esc(c)}</span>`).join('')}</div>
@@ -508,23 +551,24 @@ async function start(){
   const uid=S.session.user_id||jwtSub(S.session.access_token);
   const rows=await rest('staff_members','select=user_id,name,role,is_active&user_id=eq.'+uid),me=rows&&rows[0];
   if(!me||!me.is_active){signOut('This login is switched off. Ask the owner.');return}
-  S.me=me;S.mode=me.role==='owner'?'owner':'staff';S.staffGroup=lsGet('st_sgroup','urgency');S.tab=lsGet('uvs_tab','dash');
+  S.me=me;S.mode=me.role==='owner'?'owner':'staff';S.staffGroup=lsGet('st_sgroup','urgency');S.tab=lsGet('uvs_tab','today');
   await loadData();$('auth').classList.add('hidden');$('app').classList.remove('hidden');S.openId=null;render();scrollTo(0,0)}
 
 // ── SHELL ────────────────────────────────────────────────────────────────────
-const TABS=[['dash','Dashboard'],['today','Today'],['designs','Designs'],['samples','Samples'],['colours','Colours'],['production','Production'],['vendors','Vendors'],['updates','Updates']];
+// First four are the phone bottom bar; the rest sit under More.
+const TABS=[['today','Today'],['designs','Designs'],['samples','Samples'],['vendors','Vendors'],['dash','Dashboard'],['colours','Colours'],['production','Production'],['updates','Updates']];
 function go(t){S.tab=t;S.trash=false;S.openId=null;lsSet('uvs_tab',t);$('view').innerHTML='';render();scrollTo(0,0)}
 function openD(id){S.openId=id;$('view').innerHTML='';render();scrollTo(0,0)}
 function rerender(){if(S.me)render()}
 function render(){
   syncStages();const staff=S.mode==='staff';
   $('who').textContent=S.me.name+(staff&&isOwner()?' · staff view':'');
-  $('hbtns').innerHTML=(isOwner()?`<button class="hb" data-act="mode" data-v="${staff?'owner':'staff'}">${staff?'Owner view':'Staff view'}</button>`:'')+
-    (isOwner()&&!staff?'<button class="hb" data-act="logins">Logins</button>':'')+`<button class="hb" data-act="refresh" aria-label="Reload">↻</button><button class="hb" data-act="signout">Sign out</button>`;
+  $('hbtns').innerHTML=(staff?'':'<button class="hb" data-act="gsearch">Search</button>')+`<button class="hb" data-act="refresh" aria-label="Reload">↻</button><button class="hb" data-act="menu">Menu</button>`;
   if(staff){$('nav').innerHTML='';$('nav').classList.add('hidden');return renderStaff()}
   $('nav').classList.remove('hidden');
   const tb=todayBuckets(),sp=samplePool(),badge={today:tb.overdue.length+tb.today.length,samples:sp.filter(x=>x.r.status==='received'||isLate(x)).length};
-  morph($('nav'),TABS.map(([k,l])=>`<button class="${S.tab===k&&!S.openId?'on':''}" data-act="go" data-v="${k}">${l}${badge[k]?` <span class="nb">${badge[k]}</span>`:''}</button>`).join(''));
+  const xtra=TABS.slice(4).some(([k])=>k===S.tab);
+  morph($('nav'),TABS.map(([k,l],i)=>`<button class="${i>3?'xtra ':''}${S.tab===k&&!S.openId?'on':''}" data-act="go" data-v="${k}">${l}${badge[k]?` <span class="nb">${badge[k]}</span>`:''}</button>`).join('')+`<button class="more-btn ${xtra&&!S.openId?'on':''}" data-act="more">More</button>`);
   if(S.openId)return designPage();
   const v=$('view');
   ({dash:dashV,today:todayV,designs:listD,samples:samV,colours:colV,production:prodV,vendors:venV,updates:feedV}[S.tab]||dashV)(v);
@@ -544,8 +588,8 @@ function dlg(title,body,ok,fn){openModal(`<h2>${title}</h2>${body}<p class="err"
 function todayItems(){
   const t=todayStr(),out=[];
   live().forEach(d=>{const open={};
-    allLines(d).forEach(([k,cs])=>{const r=lastRound(d,k,cs);if(!r||!(r.status==='withvendor'||r.status==='received'))return;if(k!=='design')open[k]=1;
-      const date=r.status==='received'?(r.received_date||t):r.due_date;out.push({kind:'smp',d,k,cs,r,date,diff:date?dayDiff(date,t):null})});
+    allLines(d).forEach(([k,cs])=>{const r=lastRound(d,k,cs);if(!r||!(r.status==='withvendor'||r.status==='received'||(r.status==='rejected'&&r.decide_by)))return;if(k!=='design')open[k]=1;
+      const date=r.status==='received'?(r.received_date||t):r.status==='rejected'?r.decide_by:r.due_date;out.push({kind:'smp',d,k,cs,r,date,diff:date?dayDiff(date,t):null})});
     compsFor(d).forEach(c=>{if(open[c.k])return;const w=d.ws[c.k];if(!w||w.status==='done'||w.status==='hold')return;const date=w.next_action_date;
       if(!(w.status==='onme'||w.status==='onvendor'||date))return;out.push({kind:'ws',d,c,w,date,diff:date?dayDiff(date,t):null})})});
   S.rems.filter(r=>r.status==='open').forEach(r=>{const d=D(r.saree_id);if(!d||d.deleted_at)return;if(S.rf==='mine'&&r.assigned_to&&r.assigned_to!==S.me.user_id)return;
@@ -553,25 +597,24 @@ function todayItems(){
   return out}
 function todayBuckets(items){items=items||todayItems();const b={overdue:[],today:[],onme:[],onvendor:[],later:[],nodate:[]};
   items.forEach(x=>{if(x.diff!==null&&x.diff<0)b.overdue.push(x);else if(x.diff===0)b.today.push(x);else if(x.kind==='rem')b.later.push(x);
-    else if(x.kind==='smp')(x.r.status==='received'?b.onme:b.onvendor).push(x);else if(x.w.status==='onme')b.onme.push(x);else if(x.w.status==='onvendor')b.onvendor.push(x);if(x.diff===null)b.nodate.push(x)});
+    else if(x.kind==='smp')(x.r.status==='withvendor'?b.onvendor:b.onme).push(x);else if(x.w.status==='onme')b.onme.push(x);else if(x.w.status==='onvendor')b.onvendor.push(x);if(x.diff===null)b.nodate.push(x)});
   Object.values(b).forEach(a=>a.sort((p,q)=>(p.date||'9999')<(q.date||'9999')?-1:1));return b}
 function dueLabel(diff){if(diff===null)return['none','No date'];if(diff<0)return['od',plural(-diff,'day')+' overdue'];if(diff===0)return['td','Today'];return['','In '+plural(diff,'day')]}
 const qd=(act,id,k)=>`<div class="qd">${[[1,'Tomorrow'],[3,'+3 days'],[7,'+1 week']].map(([n,l])=>`<button data-act="${act}" data-id="${id}" data-k="${k}" data-n="${n}">${l}</button>`).join('')}</div>`;
 const sbtns=(d,k,st,act)=>`<div class="seg">${['onme','onvendor','done','hold'].map(s=>`<button class="${s===st?'on '+s:''}" data-act="${act}" data-id="${d.id}" data-k="${k}" data-v="${s}">${STATUS[s]}</button>`).join('')}</div>`;
-function trow(x){const [dc,dl]=dueLabel(x.diff),d=x.d;
-  if(x.kind==='smp'){const {k,cs,r}=x,A=(act,cls,l)=>`<button class="sm ${cls}" data-act="${act}" data-id="${d.id}" data-k="${k}" data-cs="${cs}">${l}</button>`,back=r.status==='received';
-    return `<div class="item trow ${dc==='od'?'od':back?'bk':''}" id="tr-s${d.id}-${k}-${cs}">${thumb(d)}<div class="tmain"><a href="#" data-act="open" data-id="${d.id}"><b>${esc(d.name)}</b></a> <span class="mut">${esc(d.code||'')}</span>
-    <div><span class="tag w">${esc(smpName(k,cs))} · round ${r.round_no}</span> ${vtag(rv(r))}</div><div class="mut">${back?'Came back. Approve it or ask for changes.':'Waiting for the vendor to send it back.'}</div></div>
-    <div class="due ${dc}">${back?(x.diff<0?'Waiting '+plural(-x.diff,'day'):'Came back today'):dl}${back?'':`<input type="date" class="${!x.date?'need':''}" data-chg="sdate" data-id="${d.id}" data-k="${k}" data-cs="${cs}" value="${esc(x.date||'')}" aria-label="Expected back"/>${qd('sqdate',d.id,k+'" data-cs="'+cs)}`}</div>
-    <div class="tact">${back?A('sm-ok','ok','✓ Approve')+A('sm-no','warn','Needs changes'):A('sm-back','','It came back')}</div></div>`}
-  if(x.kind==='rem')return `<div class="item trow ${dc==='od'?'od':''}" id="tr-r${x.r.id}">${thumb(d)}<div class="tmain"><a href="#" data-act="open" data-id="${d.id}"><b>${esc(d.name)}</b></a> <span class="mut">${esc(d.code||'')}</span>
-    <div><span class="tag b">Follow-up</span> ${esc(x.r.note||'Follow up')}</div><div class="mut">For ${esc(x.r.assigned_to?nm(x.r.assigned_to):'anyone')}</div></div>
-    <div class="due ${dc}">${dl}<div class="mut">${fmtD(x.date)}</div></div><div class="tact"><button class="sm" data-act="rem-done" data-id="${x.r.id}">Done</button></div></div>`;
-  const {c,w}=x;
-  return `<div class="item trow ${dc==='od'?'od':''}" id="tr-${d.id}-${c.k}">${thumb(d)}<div class="tmain"><a href="#" data-act="open" data-id="${d.id}"><b>${esc(d.name)}</b></a> <span class="mut">${esc(d.code||'')}</span>
-    <div><span class="tag">${esc(c.l)}</span> ${vtag(vendorOf(d,c.k))}</div>${w.next_action_note?`<div class="mut">${esc(w.next_action_note)}</div>`:''}</div>
-    <div class="due ${dc}">${dl}<input type="date" class="${!x.date?'need':''}" data-chg="tdate" data-id="${d.id}" data-k="${c.k}" value="${esc(x.date||'')}" aria-label="Follow-up date"/>${qd('qdate',d.id,c.k)}</div>
-    <div class="tact">${sbtns(d,c.k,w.status,'tstatus')}</div></div>`}
+// One compact row per due item: what it is, when, and the one action that moves it on. Tap the date to change it.
+function trow(x){const [dc,dl]=dueLabel(x.diff),d=x.d,key=x.kind==='rem'?'r'+x.r.id:x.kind==='smp'?'s'+d.id+x.k+x.cs:'w'+d.id+x.c.k,open=S.topen.has(key);
+  let tag,sub,act,edit='',cls=dc==='od'?'od':'';
+  if(x.kind==='smp'){const st=lineState(d,x.k,x.cs),r=x.r;tag=`<span class="tag w">${esc(smpName(x.k,x.cs))}</span> ${vtag(rv(r))}`;sub=st.line;act=st.btns;if(r.status==='received')cls=cls||'bk';
+    if(r.status==='withvendor')edit=`<label>Expected back</label><input type="date" data-chg="sdate" data-id="${d.id}" data-k="${x.k}" data-cs="${x.cs}" value="${esc(r.due_date||'')}"/>${qd('sqdate',d.id,x.k+'" data-cs="'+x.cs)}`;
+    if(r.status==='rejected')edit=`<label>Decide by</label><input type="date" data-chg="ddate" data-id="${d.id}" data-k="${x.k}" data-cs="${x.cs}" value="${esc(r.decide_by||'')}"/>`}
+  else if(x.kind==='ws'){const {c,w}=x;tag=`<span class="tag">${esc(c.l)}</span> ${vtag(vendorOf(d,c.k))}`;sub=esc(w.next_action_note||(w.status==='onme'?'With you':'With the vendor, no sample logged'));
+    act=`<button class="sm sec" data-act="sm-send" data-id="${d.id}" data-k="${c.k}" data-cs="">Send sample</button><button class="sm sec" data-act="t-done" data-id="${d.id}" data-k="${c.k}">Done</button>`;
+    edit=`<label>Next follow-up</label><input type="date" class="${!x.date?'need':''}" data-chg="tdate" data-id="${d.id}" data-k="${c.k}" value="${esc(x.date||'')}"/>${qd('qdate',d.id,c.k)}`}
+  else{tag='<span class="tag b">Follow-up</span>';sub=esc(x.r.note||'Follow up')+` · for ${esc(x.r.assigned_to?nm(x.r.assigned_to):'anyone')}`;act=`<button class="sm" data-act="rem-done" data-id="${x.r.id}">Done</button>`}
+  return `<div class="item trow ${cls}" id="tr-${key}">${thumb(d)}<div class="tmain"><a href="#" data-act="open" data-id="${d.id}"><b>${esc(d.name)}</b></a> <span class="mut">${esc(d.code||'')}</span><div>${tag}</div><div class="mut">${sub}</div></div>
+  <div class="tright">${edit?`<button class="due-btn ${dc}" data-act="t-open" data-v="${key}">${dl}${x.date?' · '+fmtD(x.date):''} <span aria-hidden="true">${open?'▴':'▾'}</span></button>`:`<span class="due ${dc}">${dl}</span>`}<div class="sb">${act}</div></div>
+  ${open&&edit?`<div class="tedit">${edit}</div>`:''}</div>`}
 function todayV(v){
   const q=S.q.toLowerCase(),items=todayItems().filter(x=>!q||[x.d.name,x.d.code,x.kind==='ws'?vendorOf(x.d,x.c.k)+' '+x.c.l:x.kind==='smp'?rv(x.r)+' '+lineLabel(x.k,x.cs):x.r.note].join(' ').toLowerCase().includes(q)),b=todayBuckets(items),tab=S.tt;
   const tabs=[['all','All',b.overdue.length+b.today.length+b.onme.length+b.onvendor.length+b.later.length],['overdue','Overdue',b.overdue.length],['today','Due today',b.today.length],['onme','Waiting on me',b.onme.length],['onvendor','With vendors',b.onvendor.length],['later','Follow-ups',b.later.length],['nodate','No date',b.nodate.length]];
@@ -622,10 +665,10 @@ function trashV(v){const l=S.designs.filter(d=>d.deleted_at);
   morph(v,`<p><button class="sec sm" data-act="go" data-v="designs">← Designs</button></p><h1>Trash</h1>`+(l.length?l.map(d=>`<div class="item"><div><b>${esc(d.name)}</b> <span class="mut">${esc(d.code||'')}</span><div class="mut">Deleted ${when(d.deleted_at)} by ${esc(nm(d.deleted_by))}${d.delete_reason?' · '+esc(d.delete_reason):''}</div></div><button class="sm" data-act="restore" data-id="${d.id}">Restore</button></div>`).join(''):'<div class="empty">Trash is empty.</div>'))}
 
 // ── SAMPLES ──────────────────────────────────────────────────────────────────
-const SF=['Open','Came back','Late','With vendor','Approved','All'];
+const SF=['Open','Came back','Late','With vendor','Needs changes','Approved','All'];
 function samV(v){
   const q=S.q.toLowerCase(),pool=samplePool().filter(x=>{const st=x.r.status;
-    if(S.sf==='Open'&&!(st==='withvendor'||st==='received'))return false;if(S.sf==='Came back'&&st!=='received')return false;if(S.sf==='Late'&&!isLate(x))return false;
+    if(S.sf==='Open'&&st==='approved')return false;if(S.sf==='Needs changes'&&st!=='rejected')return false;if(S.sf==='Came back'&&st!=='received')return false;if(S.sf==='Late'&&!isLate(x))return false;
     if(S.sf==='With vendor'&&st!=='withvendor')return false;if(S.sf==='Approved'&&st!=='approved')return false;
     if(S.vf!=='all'&&rvId(x.r)!==S.vf)return false;return !q||[x.d.name,x.d.code,rv(x.r),lineLabel(x.k,x.cs)].join(' ').toLowerCase().includes(q)});
   const ord={received:0,withvendor:1,approved:2,rejected:3};pool.sort((a,b)=>(ord[a.r.status]-ord[b.r.status])||(isLate(b)-isLate(a))||((a.r.due_date||'9')<(b.r.due_date||'9')?-1:1));
@@ -634,10 +677,10 @@ function samV(v){
     return `<div class="item ${late?'od':r.status==='received'?'bk':''}" id="sr-${d.id}-${k}-${cs}">${thumb(d)}<div class="tmain"><a href="#" data-act="open" data-id="${d.id}"><b>${esc(d.name)}</b></a> <span class="mut">${esc(d.code||'')} · ${esc(lineLabel(k,cs))} · round ${r.round_no}</span>
     <div>${vtag(rv(r))} <span class="tag ${r.status==='received'?'w':r.status==='approved'?'g':late?'r':''}">${late?'Late':RST[r.status]}</span></div>
     <div class="mut">Sent ${fmtD(r.sent_date)||'—'}${r.due_date?' · due '+fmtD(r.due_date):''}${r.received_date?' · back '+fmtD(r.received_date):''}${late?` · <b class="redt">${plural(-x.diff,'day')} late</b>`:''}</div></div>
-    <div class="tact">${r.status==='withvendor'?A('sm-back','','It came back'):r.status==='received'?A('sm-ok','ok','✓ Approve')+A('sm-no','warn','Needs changes'):A('sm-send','sec','New round')}</div></div>`};
+    <div class="tact">${lineState(d,k,cs).btns||A('sm-send','sec','New round')}</div></div>`};
   morph(v,`<h1>Samples</h1><div class="bar"><input id="sq" placeholder="Search design, vendor, part" value="${esc(S.q)}" data-in="q"/>
   <select data-chg="sf">${SF.map(s=>`<option ${s===S.sf?'selected':''}>${s}</option>`).join('')}</select>
-  <select data-chg="vf"><option value="all">All vendors</option>${vendors.map(v=>`<option value="${v.id}" ${S.vf===v.id?'selected':''}>${esc(v.name)}</option>`).join('')}</select></div>
+  <button class="sec" data-act="visit-pick">Vendor visit</button><select data-chg="vf"><option value="all">All vendors</option>${vendors.map(v=>`<option value="${v.id}" ${S.vf===v.id?'selected':''}>${esc(v.name)}</option>`).join('')}</select></div>
   <p class="mut">Send a sample from any design's page: each part (saree, blouse, border…) and the full design, in base colours or a colour scheme.</p>
   ${pool.length?pool.map(row).join(''):'<div class="empty">No samples match.</div>'}`)}
 
@@ -666,12 +709,12 @@ function prodV(v){const t=todayStr();
     ${ls.map(l=>{const d=D(l.saree_id);return `<div class="item ${r.status!=='Delivered'&&l.due_date&&l.due_date<t?'od':''}" style="margin:8px 0 0"><div><a href="#" data-act="open" data-id="${l.saree_id}"><b>${esc(d?d.name:'Design')}</b></a> <span class="mut">${esc(d&&d.code||'')}</span><div class="mut">${esc(vname(l.vendor_id)||l.vendor||'No vendor')}${l.due_date?' · due '+fmtD(l.due_date):''}</div></div><b>${l.quantity_pcs??'–'} pcs</b></div>`}).join('')}</div>`}).join(''):'<div class="empty">No production runs yet. Approve a design (or a colour scheme on it), then create a run.</div>'))}
 function eligible(csId){return live().filter(d=>csId?S.cways.some(w=>w.saree_id===d.id&&w.colour_scheme_id===csId&&w.status==='Approved'):FLOW.indexOf(d.stages[0])>=FLOW.indexOf('Design Approved')&&!S.lines.some(l=>l.saree_id===d.id))}
 function runLines(){const cs=$('pf-s').value,ds=eligible(cs),vv=$('pf-v').value;
-  $('pf-l').innerHTML=ds.length?ds.map(d=>`<div class="row pl"><span>${esc(d.name)} <span class="mut">${esc(d.code||'')}</span></span><input class="pf-q" data-id="${d.id}" type="number" min="0" inputmode="numeric" placeholder="pcs"/><select class="pf-lv">${vendorOptions('mainsaree',vv||vendorIdOf(d,'mainsaree'))}</select></div>`).join('')
+  $('pf-l').innerHTML=ds.length?ds.map(d=>`<div class="row pl"><span>${esc(d.name)} <span class="mut">${esc(d.code||'')}</span></span><input class="pf-q" data-id="${d.id}" type="number" min="0" inputmode="numeric" placeholder="pcs"/><select class="pf-lv">${vendorOptions(mainK(d),vv||vendorIdOf(d,mainK(d)))}</select></div>`).join('')
     :`<p class="mut">No designs are approved ${cs?'in this colour scheme':'yet'}. ${cs?'Approve the colour scheme sample on a design first.':'Approve a full sample (or tick the Design Approved stage) first.'}</p>`}
 function runForm(){
   dlg('New production run',`<label for="pf-n">Run name (optional)</label><input id="pf-n" placeholder="e.g. Diwali lot 1"/>
   <label for="pf-s">Colours</label><select id="pf-s" data-chg="pf-s"><option value="">Base colours</option>${S.schemes.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select>
-  <div class="two"><div><label for="pf-v">Vendor for all</label><select id="pf-v" data-chg="pf-v">${vendorOptions('mainsaree','')}</select></div><div><label for="pf-d">Due date *</label><input id="pf-d" type="date" value="${addDays(30)}"/></div></div>
+  <div class="two"><div><label for="pf-v">Vendor for all</label><select id="pf-v" data-chg="pf-v">${vendorOptions(null,'')}</select></div><div><label for="pf-d">Due date *</label><input id="pf-d" type="date" value="${addDays(30)}"/></div></div>
   <label>Pieces for each design</label><div id="pf-l"></div>`,'Create run',async()=>{
     const due=$('pf-d').value;if(!due)throw new Error('Choose a due date');
     const rows=[...document.querySelectorAll('.pf-q')].map(q=>({n:+q.value,id:q.dataset.id,v:q.parentElement.querySelector('.pf-lv').value})).filter(x=>x.n>0);
@@ -699,7 +742,7 @@ function venD(id){const m=V(id)||{},L=vendorLoad(id);
   ${m.notes?`<p>${esc(m.notes)}</p>`:''}
   <h2>Samples out (${L.sp.length})</h2>${L.sp.length?L.sp.map(x=>`<div class="item ${isLate(x)?'od':''}"><div><a href="#" data-act="open" data-id="${x.d.id}"><b>${esc(x.d.name)}</b></a> <span class="mut">${esc(lineLabel(x.k,x.cs))} · round ${x.r.round_no}</span><div class="mut">${x.r.status==='received'?'Came back':'Due '+(fmtD(x.r.due_date)||'—')}</div></div></div>`).join(''):'<p class="mut">Nothing out.</p>'}
   <h2>Other jobs with this vendor (${L.jobs.length})</h2>${L.jobs.length?L.jobs.map(x=>`<div class="item"><div><a href="#" data-act="open" data-id="${x.d.id}"><b>${esc(x.d.name)}</b></a> <span class="mut">${esc(x.c.l)}</span><div class="mut">Follow up ${fmtD(x.w.next_action_date)||'—'}</div></div></div>`).join(''):'<p class="mut">None.</p>'}
-  <div class="mfoot"><button class="sec" data-act="close-modal">Close</button>${L.sp.length+L.jobs.length?`<button class="sec" data-act="copy-msg" data-v="${id}">Copy message</button>`:''}${isOwner()?`<button data-act="ven-edit" data-v="${id}">Edit</button>`:''}</div>`)}
+  <div class="mfoot"><button class="sec" data-act="close-modal">Close</button><button class="sec" data-act="visit" data-v="${id}">Vendor visit</button>${L.sp.length+L.jobs.length?`<button class="sec" data-act="copy-msg" data-v="${id}">Copy message</button>`:''}${isOwner()?`<button data-act="ven-edit" data-v="${id}">Edit</button>`:''}</div>`)}
 function venForm(id){const m=V(id)||{},cats=id?catsOf(id):[],others=S.vendors.filter(x=>x.id!==id);
   dlg(id?'Edit vendor':'New vendor',`<label for="vf-n">Name *</label><input id="vf-n" value="${esc(m.name||'')}"/>
   <label>Makes</label><div class="chk">${COMPS.map(c=>`<label class="pick"><input type="checkbox" class="vf-c" value="${c.k}" ${cats.includes(c.k)?'checked':''}/>${esc(c.l)}</label>`).join('')}</div>
@@ -734,6 +777,44 @@ function feedV(v){const l=S.events.filter(e=>S.uf==='all'||e.created_by===S.uf).
   morph(v,`<h1>Updates</h1><div class="bar"><select data-chg="uf"><option value="all">Everyone</option>${Object.values(S.people).map(p=>`<option value="${p.user_id}" ${S.uf===p.user_id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>
   <div class="tl">${l.length?l.map(e=>evHTML(e,true)).join(''):'<div class="empty">No updates yet.</div>'}</div>`)}
 
+// ── MORE / MENU / SEARCH ─────────────────────────────────────────────────────
+function openMore(){openModal(`<h2>More</h2><div class="menu">${TABS.slice(4).map(([k,l])=>`<button class="sec wide" data-act="go" data-v="${k}">${l}</button>`).join('')}</div><div class="mfoot"><button class="sec" data-act="close-modal">Close</button></div>`)}
+function openMenu(){const staff=S.mode==='staff';openModal(`<h2>${esc(S.me.name)}</h2><div class="menu">
+  ${isOwner()?`<button class="sec wide" data-act="mode" data-v="${staff?'owner':'staff'}">${staff?'Back to owner view':'Staff view (vendor follow-ups)'}</button>`:''}
+  ${isOwner()&&!staff?'<button class="sec wide" data-act="logins">Staff logins</button>':''}<button class="sec wide" data-act="signout">Sign out</button></div><div class="mfoot"><button class="sec" data-act="close-modal">Close</button></div>`)}
+function openSearch(){openModal(`<h2>Search</h2><input id="gs" data-in="gs" placeholder="Design name, code, colour or vendor" autocomplete="off"/><div id="gs-res"></div>`);setTimeout(()=>$('gs')&&$('gs').focus(),0);drawSearch('')}
+function drawSearch(q){q=q.trim().toLowerCase();const el=$('gs-res');if(!el)return;
+  const ds=q?live().filter(d=>`${d.name} ${d.code} ${d.colours||''} ${d.fabric||''} ${d.product} ${compsFor(d).map(c=>vendorOf(d,c.k)).join(' ')}`.toLowerCase().includes(q)).slice(0,12):[];
+  const vs=q?S.vendors.filter(v=>v.name.toLowerCase().includes(q)).slice(0,5):[];
+  el.innerHTML=!q?'<p class="mut">Start typing. Tap a result to open it.</p>':(ds.map(d=>`<button class="res" data-act="open" data-id="${d.id}">${thumb(d)}<span><b>${esc(d.name)}</b><br><span class="mut">${esc([d.code,d.product,d.stages.join(', ')].filter(Boolean).join(' · '))}</span></span></button>`).join('')+
+    vs.map(v=>`<button class="res" data-act="ven" data-v="${v.id}"><span class="th ph">V</span><span><b>${esc(v.name)}</b><br><span class="mut">Vendor · ${esc(catsOf(v.id).map(c=>CL[c]).join(', '))}</span></span></button>`).join('')||'<p class="mut">Nothing found.</p>')}
+
+// ── VENDOR VISIT: everything that came back and everything handed over, in one go ──
+function visitLists(vid){const back=[],send=[];
+  live().forEach(d=>{allLines(d).forEach(([k,cs])=>{const r=lastRound(d,k,cs);if(!r||rvId(r)!==vid)return;if(r.status==='withvendor')back.push({d,k,cs,r});if(r.status==='rejected')send.push({d,k,cs,r})});
+    compsFor(d).forEach(c=>{const w=d.ws[c.k];if(!w||w.status==='done'||w.status==='hold'||roundsOf(d,c.k,'').length)return;if(vendorIdOf(d,c.k)===vid)send.push({d,k:c.k,cs:'',r:null})})});
+  return{back,send}}
+const vkey=x=>x.d.id+'|'+x.k+'|'+x.cs;
+function openVisit(vid){S.visit={vid,back:new Set(),send:new Set(),due:addDays(7)};
+  openModal(`<h2>Vendor visit · ${esc(vname(vid))}</h2><div id="vv-body"></div><p class="err" id="vv-err"></p><div class="mfoot"><button class="sec" data-act="close-modal">Cancel</button><button id="vv-save" data-act="vv-save">Save</button></div>`);drawVisit()}
+function drawVisit(){const v=S.visit,b=$('vv-body');if(!v||!b)return;if($('vv-due'))v.due=$('vv-due').value;const L=visitLists(v.vid);
+  const row=(x,set,act,sub)=>`<button class="vrow ${set.has(vkey(x))?'on':''}" data-act="${act}" data-v="${esc(vkey(x))}" aria-pressed="${set.has(vkey(x))}"><span class="tick">${set.has(vkey(x))?'✓':''}</span>${thumb(x.d)}<span><b>${esc(x.d.name)}</b><br><span class="mut">${sub}</span></span></button>`;
+  b.innerHTML=`<p class="mut">Tick what came back and what you're handing over. Everything saves together.</p>
+  <h2>Came back</h2>${L.back.length?L.back.map(x=>row(x,v.back,'vv-back',`${esc(lineLabel(x.k,x.cs))} · round ${x.r.round_no}${x.r.due_date?' · due '+fmtD(x.r.due_date):''}`)).join(''):'<p class="mut">Nothing is out with this vendor.</p>'}
+  <h2>Handing over now</h2>${L.send.length?L.send.map(x=>row(x,v.send,'vv-send',`${esc(lineLabel(x.k,x.cs))} · ${x.r?'round '+(x.r.round_no+1)+' (changes from round '+x.r.round_no+')':'first sample'}`)).join(''):'<p class="mut">Nothing is waiting to go to this vendor. Parts show up here once this vendor is set on them.</p>'}
+  ${v.send.size?`<label for="vv-due">Expected back by</label><input id="vv-due" type="date" value="${esc(v.due)}"/>`:''}`;
+  const sv=$('vv-save');if(sv)sv.textContent=v.back.size||v.send.size?`Save (${[v.back.size?v.back.size+' back':'',v.send.size?v.send.size+' sent':''].filter(Boolean).join(', ')})`:'Save'}
+async function saveVisit(){const v=S.visit;if($('vv-due'))v.due=$('vv-due').value;if(!v.back.size&&!v.send.size)return $('vv-err').textContent='Tick at least one sample.';
+  if(v.send.size&&!v.due)return $('vv-err').textContent='Pick when they should be back.';
+  const btn=$('vv-save');btn.disabled=true;btn.textContent='Saving…';const L=visitLists(v.vid),get=k=>[...L.back,...L.send].find(x=>vkey(x)===k);
+  try{for(const k of v.back){const x=get(k);if(x)cameBack(x.d,x.k,x.cs,true)}
+    for(const k of v.send){const x=get(k);if(!x)continue;const what=x.r?[...(x.r.changes||[]),x.r.note||''].filter(Boolean).join(', '):'';await sendRound(x.d,x.k,x.cs,v.vid,v.due,'',what);
+      if(what)logEv(x.d,{event_type:'sample',body:`${lineLabel(x.k,x.cs)} round ${x.r.round_no+1} sent to ${vname(v.vid)}, back by ${fmtD(v.due)}`,detail:what})}
+    const msg=[v.back.size?v.back.size+' came back':'',v.send.size?v.send.size+' sent':''].filter(Boolean).join(', ');S.visit=null;closeModal();toast(vname(v.vid)+': '+msg);render()}
+  catch(e){$('vv-err').textContent='Could not save: '+e.message;btn.disabled=false;btn.textContent='Save'}}
+function visitPick(){const vs=S.vendors.filter(v=>v.active!==false).map(v=>({v,L:visitLists(v.id)})).sort((a,b)=>(b.L.back.length+b.L.send.length)-(a.L.back.length+a.L.send.length)||a.v.name.localeCompare(b.v.name));
+  openModal(`<h2>Vendor visit</h2><p class="mut">Pick the vendor who came by, or who you're visiting.</p><div class="menu">${vs.map(({v,L})=>`<button class="sec wide" data-act="visit" data-v="${v.id}" style="justify-content:space-between"><span>${esc(v.name)}</span><span class="mut">${L.back.length?L.back.length+' out':''}${L.back.length&&L.send.length?' · ':''}${L.send.length?L.send.length+' to send':''}</span></button>`).join('')}</div><div class="mfoot"><button class="sec" data-act="close-modal">Close</button></div>`)}
+
 function stageBox(d){const {stage,why,auto}=stageOf(d),i=FLOW.indexOf(stage),early=FLOW.indexOf(stage)<=1;
   return `<div class="flow">${FLOW.map((s,j)=>`<span class="${j<i?'past':j===i?'now':''}">${esc(s)}</span>`).join('')}</div>
   <div class="mut">${d.on_hold?'<b class="redt">On hold.</b> ':''}${why?esc(why)+'. ':''}The stage moves by itself as samples and production move.</div>
@@ -746,48 +827,50 @@ function freshUp(d){const lk=d.link_group_id?live().filter(x=>x.link_group_id===
   return {id:d.id,types:[],detail:'',note:'',photo:null,photoPrev:'',voice:null,voiceUrl:'',voiceType:'',secs:0,rd:'',ra:S.me.user_id,rn:'',also:lk}}
 function designPage(){
   const d=D(S.openId);if(!d){S.openId=null;return render()}
-  if(!S.up||S.up.id!==d.id)S.up=freshUp(d);const u=S.up,people=Object.values(S.people).filter(p=>p.is_active!==false);
+  if(!S.up||S.up.id!==d.id){S.up=freshUp(d);S.upOpen=false}const u=S.up,people=Object.values(S.people).filter(p=>p.is_active!==false);
   const lk=d.link_group_id?live().filter(x=>x.link_group_id===d.link_group_id&&x.id!==d.id):[];
   const used=compsFor(d).filter(c=>d.ws[c.k]||vendorOf(d,c.k)),unused=compsFor(d).filter(c=>!used.includes(c));
-  const comp=c=>{const w=d.ws[c.k]||{},st=w.status||'notstarted',v=vendorIdOf(d,c.k),rs=roundsOf(d,c.k,'');
-    return `<div class="comp" id="c-${c.k}"><div class="row sp"><b class="cn">${esc(c.l)}</b><span class="mut">${rs.length?'Sample round '+rs[rs.length-1].round_no:''}</span></div>
-    ${sbtns(d,c.k,st,'r-status')}
-    <div class="two"><div><label>Vendor</label><select data-chg="r-vendor" data-k="${c.k}">${vendorOptions(c.k,v)}${isOwner()?'<option value="__new">+ Add a new vendor…</option>':''}</select></div>
-    <div><label>Next follow-up</label><input type="date" class="${!w.next_action_date&&(st==='onme'||st==='onvendor')?'need':''}" data-chg="r-date" data-k="${c.k}" value="${esc(w.next_action_date||'')}"/>${qd('r-qdate',d.id,c.k)}</div></div>
+  // part details: vendor, follow-up (only when no sample is out), note, hold / done
+  const pextra=c=>{const w=d.ws[c.k]||{},st=w.status||'notstarted',r=lastRound(d,c.k,''),out=r&&(r.status==='withvendor'||r.status==='received');
+    return `<div class="two"><div><label>Vendor</label><select data-chg="r-vendor" data-k="${c.k}">${vendorOptions(c.k,vendorIdOf(d,c.k))}${isOwner()?'<option value="__new">+ Add a new vendor…</option>':''}</select></div>
+    ${out?`<div><label>Expected back</label><input type="date" data-chg="sdate" data-id="${d.id}" data-k="${c.k}" data-cs="" value="${esc(r.due_date||'')}"/>${qd('sqdate',d.id,c.k+'" data-cs="')}</div>`
+      :`<div><label>Next follow-up</label><input type="date" data-chg="r-date" data-k="${c.k}" value="${esc(w.next_action_date||'')}"/>${qd('r-qdate',d.id,c.k)}</div>`}</div>
     <input class="note" data-chg="r-note" data-k="${c.k}" value="${esc(w.next_action_note||'')}" placeholder="Note, e.g. colour issue, sent by courier" aria-label="${esc(c.l)} note"/>
-    ${smpBlock(d,c.k,'')}</div>`};
+    <div class="chips" style="margin:8px 0">${st==='hold'?`<button class="pick" data-act="p-st" data-k="${c.k}" data-v="onme">Resume</button>`:`<button class="pick" data-act="p-st" data-k="${c.k}" data-v="hold">Put on hold</button>`}
+      ${st==='done'?`<button class="pick" data-act="p-st" data-k="${c.k}" data-v="onme">Reopen</button>`:out?'':`<button class="pick" data-act="p-st" data-k="${c.k}" data-v="done">Done without a sample</button>`}</div>`};
   const cw=S.cways.filter(w=>w.saree_id===d.id),freeCs=S.schemes.filter(s=>!cw.some(w=>w.colour_scheme_id===s.id));
   const ev=S.events.filter(e=>e.saree_id===d.id),shown=S.showAll?ev:ev.filter(e=>e.is_important),days={};
   shown.forEach(e=>{const k=ymd(new Date(e.created_at));(days[k]=days[k]||[]).push(e)});const keys=Object.keys(days).sort().reverse(),t=todayStr();
   const up=S.rems.filter(r=>r.saree_id===d.id&&r.status==='open').sort((a,b)=>a.due_date<b.due_date?-1:1);
+  const upHas=u.types.length||u.note||u.detail||u.photo||u.voice||u.rd||(REC&&REC.target===u),upOpen=S.upOpen||upHas;
   morph($('view'),`<p><button class="sec sm" data-act="back">← Back</button></p><div class="detail"><div class="dl">
-  <div class="panel" id="dp-left"><div class="row sp"><h1>${esc(d.name)}</h1><button class="sec sm" data-act="edit-d">Edit details</button></div>
-    <div class="mut">${esc([d.code,d.product,d.saree_type,d.fabric,d.colours].filter(Boolean).join(' · '))}</div>
-    ${stageBox(d)}
-    <button class="cover" data-act="pick-file" data-for="cover-file" aria-label="Replace photo">${d.image_url?`<img src="${esc(d.image_url)}" alt=""/><span>Replace photo</span>`:`${IMG_PH}<span>Add a photo</span>`}</button><input type="file" id="cover-file" accept="image/*" data-chg="cover-file" hidden/></div>
-    <div class="panel" id="dp-upd"><h2 class="ph2">Add update</h2><div class="chk">${CHG.map(c=>`<button class="pick ${u.types.includes(c)?'on':''}" data-act="up-type" data-v="${esc(c)}">${esc(c)}</button>`).join('')}</div>
-    <label for="ud">Detail (optional, e.g. new size)</label><input id="ud" data-up="detail" value="${esc(u.detail)}"/>
-    <label for="ut">Note</label><textarea id="ut" data-up="note" placeholder="Type a note">${esc(u.note)}</textarea>
+  <div class="panel" id="dp-left"><div class="dtop">${d.image_url?`<button class="cover" data-act="pick-file" data-for="cover-file" aria-label="Replace photo"><img src="${esc(d.image_url)}" alt=""/><span>Replace</span></button>`:''}
+    <div class="dhead"><div class="row sp"><h1>${esc(d.name)}</h1><button class="sec sm" data-act="edit-d">Edit</button></div>
+    <div class="mut">${esc([d.code,d.product==='Suit'?(d.suit_type?d.suit_type+' suit':'Suit'):'Saree',d.saree_type,d.fabric,d.colours].filter(Boolean).join(' · '))}</div>
+    ${d.image_url?'':'<button class="sec sm addph" data-act="pick-file" data-for="cover-file">+ Add photo</button>'}</div></div><input type="file" id="cover-file" accept="image/*" data-chg="cover-file" hidden/>
+    ${stageBox(d)}</div>
+    <div class="panel" id="dp-upd">${upOpen?`<div class="row sp"><h2 class="ph2" style="margin:0">Add update</h2><button class="sm sec" data-act="up-close">Close</button></div><div class="chk" style="margin-top:10px">${CHG.map(c=>`<button class="pick ${u.types.includes(c)?'on':''}" data-act="up-type" data-v="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+    <label for="ut">Note</label><textarea id="ut" data-up="note" placeholder="Type a note or record a voice note">${esc(u.note)}</textarea>
     <div class="media" style="margin-top:10px">${voiceBtns(u,'up-voice-x','up-rec')}
     ${u.photoPrev?`<img class="prev" src="${u.photoPrev}" alt=""/><button class="sec sm" data-act="up-photo-x">Remove photo</button>`:`<button class="sec" data-act="pick-file" data-for="up-file">+ Add photo</button>`}</div><input type="file" id="up-file" accept="image/*" data-chg="up-file" hidden/>
+    <label for="ud">Detail (optional, e.g. new size)</label><input id="ud" data-up="detail" value="${esc(u.detail)}"/>
     ${lk.length?`<div class="chk" style="margin-top:10px">${lk.map(x=>`<button class="pick ${u.also.includes(x.id)?'on':''}" data-act="up-also" data-v="${x.id}">Also on ${esc(x.code||x.name)}</button>`).join('')}</div>`:''}
     <div class="two"><div><label for="rd">Follow-up date</label><input id="rd" type="date" data-up="rd" value="${esc(u.rd)}"/></div>
     <div><label for="ra">Assign to</label><select id="ra" data-up="ra"><option value="">Anyone</option>${people.map(p=>`<option value="${p.user_id}" ${u.ra===p.user_id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div></div>
-    <label for="rn">Follow-up note</label><input id="rn" data-up="rn" value="${esc(u.rn)}" placeholder="e.g. call Guddu about pallu"/>
-    <p class="row"><button id="sv" data-act="save-up">Save update</button>${isOwner()?'<button class="sec" data-act="del-d">Move to Trash</button>':''}</p></div></div>
+    ${u.rd?`<label for="rn">Follow-up note</label><input id="rn" data-up="rn" value="${esc(u.rn)}" placeholder="e.g. call Guddu about pallu"/>`:''}
+    <p class="row"><button id="sv" data-act="save-up">Save update</button></p>`:`<button class="wide sec" data-act="up-open">+ Add update, photo or voice note</button>`}</div></div>
   <div class="dr">
-    <div class="panel" id="dp-comps"><h2 class="ph2">Parts <span class="mut">saves instantly</span></h2>${used.map(comp).join('')||'<p class="mut">No parts yet. Add the ones this design needs.</p>'}
-      ${unused.length?`<div class="chips"><span class="mut">Add:</span>${unused.map(c=>`<button class="pick" data-act="add-comp" data-k="${c.k}">+ ${esc(c.l)}</button>`).join('')}</div>`:''}</div>
-    <div class="panel" id="dp-full"><h2 class="ph2">Full sample and colour schemes</h2>
-      <div class="comp"><b class="cn">Base colours</b>${smpBlock(d,'design','')}</div>
-      ${cw.map(w=>{const s=sch(w.colour_scheme_id)||{};return `<div class="comp"><div class="row sp"><b class="cn">${esc(s.name||'Colour scheme')}</b><span class="tag ${w.status==='Approved'?'g':''}">${w.status==='Approved'?'Approved':'In sampling'}</span></div>
-        <div class="swatches">${(s.colours||[]).map(c=>`<span>${esc(c)}</span>`).join('')}</div>${smpBlock(d,'design',w.colour_scheme_id)}</div>`}).join('')}
+    <div class="panel" id="dp-comps"><h2 class="ph2">Parts</h2>${used.map(c=>lineBlock(d,c.k,'',c.l,pextra(c))).join('')||'<p class="mut">No parts yet. Add the ones this design needs.</p>'}
+      ${unused.length?`<div class="chips" style="margin-top:10px"><span class="mut">Add:</span>${unused.map(c=>`<button class="pick" data-act="add-comp" data-k="${c.k}">+ ${esc(c.l)}</button>`).join('')}</div>`:''}</div>
+    <div class="panel" id="dp-full"><h2 class="ph2">Full ${d.product==='Suit'?'suit':'saree'} sample</h2>${lineBlock(d,'design','','Base colours')}
+      ${cw.map(w=>{const s=sch(w.colour_scheme_id)||{};return lineBlock(d,'design',w.colour_scheme_id,s.name||'Colour scheme',`<div class="swatches">${(s.colours||[]).map(c=>`<span>${esc(c)}</span>`).join('')}</div>`)}).join('')}
       <div class="row" style="margin-top:10px"><select id="cw-pick"><option value="new">+ New colour scheme…</option>${freeCs.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select><button class="sm sec" data-act="cw-add">Add colour scheme</button></div>
       <div class="mut" style="margin-top:12px">Linked: ${lk.map(x=>`<a href="#" data-act="open" data-id="${x.id}">${esc(x.code||'')} ${esc(x.name)}</a>`).join(', ')||'none'} <button class="sm sec" data-act="link">Link designs</button>${d.link_group_id?' <button class="sm sec" data-act="unlink">Unlink</button>':''}</div></div>
     <div id="dp-h"><div class="row sp"><h2>History</h2><button class="sm sec" data-act="show-all">${S.showAll?'Important only':'Show everything'}</button></div>
     <div id="dp-hist">${up.length?`<div class="tl">`+up.map(r=>`<div class="ev up"><time>Coming up · ${fmtD(r.due_date)}${r.due_date<t?' · <b class="redt">overdue</b>':''} · for ${esc(r.assigned_to?nm(r.assigned_to):'anyone')}</time><div>${esc(r.note||'Follow up')} <button class="sm sec" data-act="rem-done" data-id="${r.id}">Done</button></div></div>`).join('')+'</div>':''}
     ${keys.map((k,i)=>{const l=days[k];return `<details class="dy" ${i<2?'open':''}><summary><b>${new Date(k+'T00:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})}${k===t?' (today)':''}</b> · ${plural(l.length,'update')}</summary><div class="tl">${l.map(e=>evHTML(e,false)).join('')}</div></details>`}).join('')}
-    ${ev.length?'':'<div class="empty">No history yet. Updates, sample rounds and status changes show up here.</div>'}</div></div>
+    ${ev.length?'':'<div class="empty">No history yet. Updates, sample rounds and status changes show up here.</div>'}</div>
+    ${isOwner()?'<p><button class="sec sm" data-act="del-d">Move design to Trash</button></p>':''}</div>
   </div></div>`)}
 async function saveUpdate(){
   const u=S.up,d=D(u.id),btn=$('sv');if(REC&&REC.target===u)return toast('Stop the recording first');
@@ -802,16 +885,19 @@ async function saveUpdate(){
       for(const id of tg)await logEv(D(id),{event_type:'update',body,update_types:u.types.length?u.types:null,detail:det||null,photo_url:photo,voice_url:voice,voice_secs:voice?u.secs:null,transcript:voice&&u.transcript||null,transcript_lang:voice&&u.transcript?u.tlang:null,batch_id:bt,is_important:true});
     }
     if(u.rd){const r=await saving(ins('reminders',{saree_id:d.id,due_date:u.rd,note:u.rn.trim()||null,assigned_to:u.ra||null}));S.rems.push({status:'open',...r[0]})}
-    if(u.voiceUrl)URL.revokeObjectURL(u.voiceUrl);S.up=freshUp(d);toast('Saved');render();
+    if(u.voiceUrl)URL.revokeObjectURL(u.voiceUrl);S.up=freshUp(d);S.upOpen=false;toast('Saved');render();
   }catch(e){toast('Not saved: '+e.message);btn.disabled=false;btn.textContent='Save update'}}
 function editDetails(){const d=D(S.openId),sel=(id,opts,cur)=>`<select id="${id}"><option value="">—</option>${opts.map(o=>`<option ${cur===o?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
   dlg('Edit details',`<label for="ed-n">Design name *</label><input id="ed-n" value="${esc(d.name)}"/>
-  <div class="two"><div><label for="ed-p">Product</label><select id="ed-p"><option ${d.product!=='Suit'?'selected':''}>Saree</option><option ${d.product==='Suit'?'selected':''}>Suit</option></select></div><div><label for="ed-t">Type</label>${sel('ed-t',TYPES,d.saree_type)}</div></div>
+  <div class="two"><div><label for="ed-p">Product</label><select id="ed-p"><option ${d.product!=='Suit'?'selected':''}>Saree</option><option ${d.product==='Suit'?'selected':''}>Suit</option></select></div><div><label for="ed-k">Suit kind (suits only)</label>${sel('ed-k',SUIT_KINDS,d.suit_type)}</div></div>
+  <label for="ed-t">Type</label>${sel('ed-t',TYPES,d.saree_type)}
   <div class="two"><div><label for="ed-f">Fabric</label><input id="ed-f" value="${esc(d.fabric||'')}"/></div><div><label for="ed-c">Colours</label><input id="ed-c" value="${esc(d.colours||'')}"/></div></div>
   <div class="two"><div><label for="ed-s">Design source</label>${sel('ed-s',SOURCES,d.design_source)}</div><div><label for="ed-dn">Designer</label><input id="ed-dn" value="${esc(d.designer_name||'')}"/></div></div>
   <div class="two"><div><label for="ed-b">Begin date</label><input id="ed-b" type="date" value="${esc(d.design_begin_date||'')}"/></div><div><label for="ed-nt">Notes</label><input id="ed-nt" value="${esc(d.notes||'')}"/></div></div>`,'Save',async()=>{
     const name=$('ed-n').value.trim();if(!name)throw new Error('A design needs a name');
-    await patchSaree(d,{name,product:$('ed-p').value,saree_type:$('ed-t').value||null,fabric:$('ed-f').value.trim()||null,colours:$('ed-c').value.trim()||null,design_source:$('ed-s').value||null,designer_name:$('ed-dn').value.trim()||null,design_begin_date:$('ed-b').value||null,notes:$('ed-nt').value.trim()||null})})}
+    const prod=$('ed-p').value,oldMain=mainK(d);
+    if(prod!==d.product){const w=d.ws[oldMain],nk=prod==='Suit'?'kurta':'mainsaree';if(w&&!d.ws[nk])await upsertWs(d,nk,{status:w.status,vendor_id:w.vendor_id||null,manufacturer:w.manufacturer||null,next_action_date:w.next_action_date||null,next_action_note:w.next_action_note||null})}
+    await patchSaree(d,{name,product:prod,suit_type:prod==='Suit'?($('ed-k').value||null):null,saree_type:$('ed-t').value||null,fabric:$('ed-f').value.trim()||null,colours:$('ed-c').value.trim()||null,design_source:$('ed-s').value||null,designer_name:$('ed-dn').value.trim()||null,design_begin_date:$('ed-b').value||null,notes:$('ed-nt').value.trim()||null})})}
 function addVendorInline(d,k){
   dlg('New '+esc(CL[k])+' vendor',`<label for="nv-n">Name *</label><input id="nv-n"/><label for="nv-p">Phone / WhatsApp</label><input id="nv-p" type="tel"/>`,'Add and use',async()=>{
     const n=$('nv-n').value.trim();if(!n)throw new Error('Enter a name');let v=V(vidByName(n));
@@ -839,18 +925,19 @@ function newDesign(){S.nd={file:null,preview:'',early:'Designing'};
 function drawNd(){const v=k=>$(k)?$(k).value:'',n=S.nd;
   $('nd-body').innerHTML=`<button class="cover small" data-act="pick-file" data-for="nd-file">${n.preview?`<img src="${n.preview}" alt=""/><span>Change photo</span>`:`${IMG_PH}<span>Add reference photo</span>`}</button><input type="file" id="nd-file" accept="image/*" data-chg="nd-file" hidden/>
   <label for="nd-name">Design name *</label><input id="nd-name" value="${esc(v('nd-name'))}" placeholder="e.g. RAF Blue and Red"/>
-  <div class="two"><div><label for="nd-p">Product</label><select id="nd-p"><option ${v('nd-p')!=='Suit'?'selected':''}>Saree</option><option ${v('nd-p')==='Suit'?'selected':''}>Suit</option></select></div>
+  <div class="two"><div><label for="nd-p">Product</label><select id="nd-p" data-chg="nd-p"><option ${v('nd-p')!=='Suit'?'selected':''}>Saree</option><option ${v('nd-p')==='Suit'?'selected':''}>Suit</option></select></div>
+  ${v('nd-p')==='Suit'?`<div><label for="nd-k">Suit kind</label><select id="nd-k">${SUIT_KINDS.map(t=>`<option ${v('nd-k')===t?'selected':''}>${t}</option>`).join('')}</select></div></div><div class="two">`:''}
   <div><label for="nd-t">Type</label><select id="nd-t"><option value="">—</option>${TYPES.map(t=>`<option ${v('nd-t')===t?'selected':''}>${t}</option>`).join('')}</select></div></div>
   <div class="two"><div><label for="nd-f">Fabric</label><input id="nd-f" value="${esc(v('nd-f'))}"/></div><div><label for="nd-c">Colours</label><input id="nd-c" value="${esc(v('nd-c'))}"/></div></div>
-  <div class="two"><div><label for="nd-v">Saree vendor</label><select id="nd-v">${vendorOptions('mainsaree',v('nd-v'))}</select></div><div><label for="nd-s">Design source</label><select id="nd-s"><option value="">—</option>${SOURCES.map(t=>`<option ${v('nd-s')===t?'selected':''}>${t}</option>`).join('')}</select></div></div>
+  <div class="two"><div><label for="nd-v">${v('nd-p')==='Suit'?'Kurta / top vendor':'Saree vendor'}</label><select id="nd-v">${vendorOptions(v('nd-p')==='Suit'?'kurta':'mainsaree',v('nd-v'))}</select></div><div><label for="nd-s">Design source</label><select id="nd-s"><option value="">—</option>${SOURCES.map(t=>`<option ${v('nd-s')===t?'selected':''}>${t}</option>`).join('')}</select></div></div>
   <label>Starting stage</label><div class="chips">${['Designing','CAD Stage'].map(s=>`<button class="pick ${n.early===s?'on':''}" data-act="nd-stage" data-v="${s}">${s}</button>`).join('')}</div><p class="mut">After this the stage moves by itself as samples and production move.</p>`}
 async function saveNd(){const name=$('nd-name').value.trim();if(!name){$('nd-err').textContent='Give the design a name.';return $('nd-name').focus()}
   const btn=$('nd-save');btn.disabled=true;btn.textContent='Creating…';
   try{const st=[S.nd.early];
-    const row=(await ins('sarees',{name,product:$('nd-p').value,saree_type:$('nd-t').value||null,fabric:$('nd-f').value.trim()||null,colours:$('nd-c').value.trim()||null,design_source:$('nd-s').value||null,design_begin_date:todayStr(),stage:S.nd.early,manual_stage:S.nd.early,current_status:overall(st),created_by:S.me.user_id}))[0];
+    const row=(await ins('sarees',{name,product:$('nd-p').value,suit_type:$('nd-p').value==='Suit'&&$('nd-k')?$('nd-k').value:null,saree_type:$('nd-t').value||null,fabric:$('nd-f').value.trim()||null,colours:$('nd-c').value.trim()||null,design_source:$('nd-s').value||null,design_begin_date:todayStr(),stage:S.nd.early,manual_stage:S.nd.early,current_status:overall(st),created_by:S.me.user_id}))[0];
     const d=prep({...row,ws:{},rounds:[]});S.designs.unshift(d);const vend=$('nd-v').value;
     if(S.nd.file){try{await patchSaree(d,{image_url:await uploadImage(S.nd.file,name)})}catch(e){toast('Design saved, but the photo failed to upload')}}
-    if(vend)await upsertWs(d,'mainsaree',{vendor_id:vend,manufacturer:vname(vend)});
+    if(vend)await upsertWs(d,mainK(d),{vendor_id:vend,manufacturer:vname(vend)});
     logEv(d,{event_type:'status',body:'Design created',is_important:true});S.nd=null;closeModal();openD(d.id);toast('Design created');
   }catch(e){$('nd-err').textContent='Could not create: '+e.message;btn.disabled=false;btn.textContent='Create design'}}
 
@@ -879,7 +966,7 @@ function scard(x,sec){const d=x.d,need=x.diff===null,id=`${d.id}|${x.k}|${x.cs}|
   <div class="row sp"><h3>${esc(d.name||'Untitled')}</h3><span class="tag ${urg[0]}">${urg[1]}</span></div>
   <div><span class="tag b">${esc(x.label)}</span> ${x.vendor?vtag(x.vendor):'<span class="tag">No vendor set</span>'}${x.round&&x.round>1?` <span class="tag">Round ${x.round}</span>`:''}</div>
   ${x.note?`<div class="mut">${esc(x.note)}</div>`:''}
-  <div class="sacts"><button class="big ok" data-act="s-done" data-v="${esc(id)}">${x.kind==='smp'?'✓ Sample came back':'✓ Mark as done'}</button>
+  <div class="sacts"><button class="big ok" data-act="s-done" data-v="${esc(id)}">${x.kind==='smp'||x.round?'✓ Sample came back':'✓ Mark as done'}</button>
   <div><label>Next follow-up${need?' <b class="redt">needed</b>':''}</label><input type="date" class="${need?'need':''}" data-chg="s-date" data-v="${esc(id)}" value="${esc(x.date||'')}"/></div></div>
   <div class="qd"><span class="mut">Called them? Next follow-up:</span>${[[1,'Tomorrow'],[3,'In 3 days'],[7,'Next week']].map(([n,l])=>`<button data-act="s-qdate" data-v="${esc(id)}" data-n="${n}">${l}</button>`).join('')}</div></div></article>`}
 function renderStaff(){
@@ -889,7 +976,7 @@ function renderStaff(){
   if(S.staffGroup==='vendor'){const all=[...b.overdue.map(x=>[x,'overdue']),...b.today.map(x=>[x,'today']),...b.waiting.map(x=>[x,'waiting']),...b.nodate.map(x=>[x,'nodate'])],by={};
     all.forEach(([x,s])=>{const v=x.vendor||'No vendor set';(by[v]=by[v]||[]).push([x,s])});const urgent=a=>a.filter(([,s])=>s==='overdue'||s==='today').length;
     body=Object.keys(by).sort((p,q)=>urgent(by[q])-urgent(by[p])||p.localeCompare(q)).map(v=>`<div class="ssec">${v==='No vendor set'?'<b>No vendor set</b>':vtag(v)} <span class="mut">${by[v].length}</span>${urgent(by[v])?` <span class="tag r">${urgent(by[v])} urgent</span>`:''}
-      ${v!=='No vendor set'&&by[v][0][0].vid?`<button class="sm sec" style="margin-left:auto" data-act="copy-msg" data-v="${by[v][0][0].vid}">Copy WhatsApp message</button>`:''}</div>${by[v].map(([x,s])=>scard(x,s)).join('')}`).join('')}
+      ${v!=='No vendor set'&&by[v][0][0].vid?`<button class="sm sec" style="margin-left:auto" data-act="copy-msg" data-v="${by[v][0][0].vid}">Copy WhatsApp message</button><button class="sm sec" data-act="visit" data-v="${by[v][0][0].vid}">Vendor visit</button>`:''}</div>${by[v].map(([x,s])=>scard(x,s)).join('')}`).join('')}
   else{const sec=(k,t,hint)=>b[k].length?`<div class="ssec"><h2>${t}</h2><span class="mut">${b[k].length} · ${hint}</span></div>${b[k].map(x=>scard(x,k)).join('')}`:'';
     body=sec('overdue','Overdue','Chase these first')+sec('today','Due today','Before end of day')+sec('waiting','Waiting on vendor','Next call is booked')+sec('nodate','Missing date','Add a follow-up date')}
   morph($('view'),`<h1>Vendor follow-ups <span class="mut">${plural(total,'job')}</span></h1>${seg}${body||'<div class="empty">Nothing to chase right now.</div>'}`)}
@@ -910,10 +997,22 @@ const ACT={
     el.disabled=true;el.textContent='Setting up…';try{const uid=await rpc('bootstrap_owner',{p_name:n,p_pin:p});await doLogin(uid,p);await start()}catch(e){renderSetup(e.message)}},
   signout:()=>signOut(),
   undo:()=>{const u=toastUndo;$('toast').classList.add('hidden');toastUndo=null;if(u){u();toast('Undone')}},
-  mode:el=>{S.mode=el.dataset.v;S.openId=null;$('view').innerHTML='';render();scrollTo(0,0)},
+  mode:el=>{closeModal();S.mode=el.dataset.v;S.openId=null;$('view').innerHTML='';render();scrollTo(0,0)},
   refresh:async()=>{try{await loadData();render();toast('Up to date')}catch(e){toast('Could not reload: '+e.message)}},
   logins:()=>openLogins(),
-  go:el=>go(el.dataset.v),
+  go:el=>{closeModal();go(el.dataset.v)},
+  more:()=>openMore(),menu:()=>openMenu(),gsearch:()=>openSearch(),
+  visit:el=>openVisit(el.dataset.v),'visit-pick':()=>visitPick(),
+  'vv-back':el=>{const st=S.visit.back,k=el.dataset.v;st.has(k)?st.delete(k):st.add(k);drawVisit()},
+  'vv-send':el=>{const st=S.visit.send,k=el.dataset.v;st.has(k)?st.delete(k):st.add(k);drawVisit()},
+  'vv-save':()=>saveVisit(),
+  'p-open':el=>{const k=el.dataset.v;S.popen.has(k)?S.popen.delete(k):S.popen.add(k);render()},
+  't-open':el=>{const k=el.dataset.v;S.topen.has(k)?S.topen.delete(k):S.topen.add(k);render()},
+  'p-st':el=>{const d=D(S.openId),k=el.dataset.k;setStatus(d,k,el.dataset.v).then(render).catch(()=>{});render()},
+  't-done':el=>{const d=ds(el),k=el.dataset.k;confirmBox('Mark '+CL[k]+' done?',d.name+' – no sample is logged for this part.','Mark done',()=>{setStatus(d,k,'done').then(render).catch(()=>{});render()})},
+  'up-open':()=>{S.upOpen=true;render();setTimeout(()=>$('ut')&&$('ut').focus(),0)},
+  'up-close':()=>{if(REC&&REC.target===S.up)stopRec();S.up=null;S.upOpen=false;render()},
+  'sm-later':el=>{grabSm();S.sm.later=el.dataset.v==='1';S.sm.due=S.sm.later?addDays(2):addDays(7);drawSm()},
   'go-today':el=>{S.tt=el.dataset.v;go('today')},
   'go-samples':el=>{S.sf=el.dataset.v;S.vf='all';go('samples')},
   'go-updates':el=>{S.uf=el.dataset.v;go('updates')},
@@ -984,9 +1083,9 @@ const ACT={
   'staff-group':el=>{S.staffGroup=el.dataset.v;lsSet('st_sgroup',S.staffGroup);render()},
   's-qdate':el=>{const x=staffFind(el.dataset.v);if(!x)return;staffSetDate(x,addDays(+el.dataset.n)).then(()=>{toast('Next follow-up '+fmtD(addDays(+el.dataset.n)));render()}).catch(()=>{})},
   's-done':el=>{const x=staffFind(el.dataset.v);if(!x)return;
-    confirmBox(x.kind==='smp'?'Sample came back?':'Mark as done?',`${x.d.name} – ${x.label}${x.vendor?' from '+x.vendor:''}`,x.kind==='smp'?'Yes, it came back':'Yes, mark done',()=>{
+    confirmBox(x.kind==='smp'||x.round?'Sample came back?':'Mark as done?',`${x.d.name} – ${x.label}${x.vendor?' from '+x.vendor:''}`,x.kind==='smp'||x.round?'Yes, it came back':'Yes, mark done',()=>{
       const card=document.getElementById('sc-'+el.dataset.v);if(card)card.classList.add('gone');
-      setTimeout(()=>{if(x.kind==='smp')cameBack(x.d,x.k,x.cs);else{setStatus(x.d,x.k,'done',{quiet:true}).catch(()=>{});toast('Marked done');render()}},250)})},
+      setTimeout(()=>{if(x.kind==='smp'||x.round)cameBack(x.d,x.k,x.cs);else{setStatus(x.d,x.k,'done',{quiet:true}).catch(()=>{});toast('Marked done');render()}},250)})},
   // logins
   'pin-show':el=>{const b=$('pin-'+el.dataset.id);b.classList.toggle('hidden');b.querySelector('input').focus()},
   'pin-save':async el=>{const p=$('pin-'+el.dataset.id).querySelector('input').value.trim();if(!/^\d{4,8}$/.test(p))return toast('PIN must be 4 to 8 digits');
@@ -1012,6 +1111,8 @@ const CHG2={
   'nd-file':el=>{const f=el.files[0];if(!f)return;S.nd.file=f;readImg(f,u=>{S.nd.preview=u;drawNd()})},
   'sm-file':el=>{const f=el.files[0];if(!f||!S.sm)return;grabSm();S.sm.photo=f;readImg(f,u=>{if(S.sm){S.sm.photoPrev=u;drawSm()}})},
   'pf-s':()=>runLines(),
+  'nd-p':()=>drawNd(),
+  ddate:el=>{const d=ds(el),r=lastRound(d,el.dataset.k,el.dataset.cs);if(!r||!el.value)return;updRound(d,r,{decide_by:el.value}).then(render).catch(()=>{});if(el.dataset.k!=='design')upsertWs(d,el.dataset.k,{next_action_date:el.value}).catch(()=>{})},
   'pf-v':el=>document.querySelectorAll('.pf-lv').forEach(x=>x.value=el.value),
   's-date':el=>{const x=staffFind(el.dataset.v);if(!x)return;staffSetDate(x,el.value||null).then(()=>{toast('Saved');setTimeout(render,600)}).catch(()=>{})},
 };
@@ -1020,12 +1121,14 @@ const CHG2={
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;if(el.tagName==='A')e.preventDefault();const f=ACT[el.dataset.act];if(f)f(el,e)});
 document.addEventListener('change',e=>{const el=e.target.closest('[data-chg]');if(el&&CHG2[el.dataset.chg])CHG2[el.dataset.chg](el,e)});
 let qT;document.addEventListener('input',e=>{const el=e.target;
-  if(el.dataset.up&&S.up){S.up[el.dataset.up]=el.value;return}
+  if(el.dataset.up&&S.up){const was=!!S.up[el.dataset.up];S.up[el.dataset.up]=el.value;if(el.dataset.up==='rd'&&was!==!!el.value)render();return}
+  if(el.dataset.in==='gs'){drawSearch(el.value);return}
   if(el.dataset.in==='q'){clearTimeout(qT);qT=setTimeout(()=>{S.q=el.value;render()},150)}});
 document.addEventListener('keydown',e=>{const t=e.target;
   if(e.key==='Enter'&&t.matches('input[data-chg]:not([type=date])'))t.blur();
   if(e.key==='Enter'&&(t.id==='su-pin2'||t.id==='su-pin'))ACT.setup(document.querySelector('[data-act=setup]'));
   if(!$('auth').classList.contains('hidden')&&AUTH.pick&&!t.matches('input')){if(/^\d$/.test(e.key))pinKey(e.key);else if(e.key==='Backspace')pinKey('back');else if(e.key==='Enter')pinKey('ok')}
+  if(e.key==='/'&&!t.matches('input,textarea,select')&&S.me&&S.mode==='owner'&&!$('modal')){e.preventDefault();openSearch()}
   if(e.key==='Escape'){if($('modal'))return closeModal();if(S.openId)return ACT.back()}});
 window.addEventListener('focus',()=>{if(S.me&&!$('modal')&&!REC&&document.activeElement===document.body)loadData().then(()=>{if(S.up&&!D(S.up.id))S.up=null;render()}).catch(()=>{})});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});

@@ -28,23 +28,24 @@ async function start(){
   const uid=S.session.user_id||jwtSub(S.session.access_token);
   const rows=await rest('staff_members','select=user_id,name,role,is_active&user_id=eq.'+uid),me=rows&&rows[0];
   if(!me||!me.is_active){signOut('This login is switched off. Ask the owner.');return}
-  S.me=me;S.mode=me.role==='owner'?'owner':'staff';S.staffGroup=lsGet('st_sgroup','urgency');S.tab=lsGet('uvs_tab','dash');
+  S.me=me;S.mode=me.role==='owner'?'owner':'staff';S.staffGroup=lsGet('st_sgroup','urgency');S.tab=lsGet('uvs_tab','today');
   await loadData();$('auth').classList.add('hidden');$('app').classList.remove('hidden');S.openId=null;render();scrollTo(0,0)}
 
 // ── SHELL ────────────────────────────────────────────────────────────────────
-const TABS=[['dash','Dashboard'],['today','Today'],['designs','Designs'],['samples','Samples'],['colours','Colours'],['production','Production'],['vendors','Vendors'],['updates','Updates']];
+// First four are the phone bottom bar; the rest sit under More.
+const TABS=[['today','Today'],['designs','Designs'],['samples','Samples'],['vendors','Vendors'],['dash','Dashboard'],['colours','Colours'],['production','Production'],['updates','Updates']];
 function go(t){S.tab=t;S.trash=false;S.openId=null;lsSet('uvs_tab',t);$('view').innerHTML='';render();scrollTo(0,0)}
 function openD(id){S.openId=id;$('view').innerHTML='';render();scrollTo(0,0)}
 function rerender(){if(S.me)render()}
 function render(){
   syncStages();const staff=S.mode==='staff';
   $('who').textContent=S.me.name+(staff&&isOwner()?' · staff view':'');
-  $('hbtns').innerHTML=(isOwner()?`<button class="hb" data-act="mode" data-v="${staff?'owner':'staff'}">${staff?'Owner view':'Staff view'}</button>`:'')+
-    (isOwner()&&!staff?'<button class="hb" data-act="logins">Logins</button>':'')+`<button class="hb" data-act="refresh" aria-label="Reload">↻</button><button class="hb" data-act="signout">Sign out</button>`;
+  $('hbtns').innerHTML=(staff?'':'<button class="hb" data-act="gsearch">Search</button>')+`<button class="hb" data-act="refresh" aria-label="Reload">↻</button><button class="hb" data-act="menu">Menu</button>`;
   if(staff){$('nav').innerHTML='';$('nav').classList.add('hidden');return renderStaff()}
   $('nav').classList.remove('hidden');
   const tb=todayBuckets(),sp=samplePool(),badge={today:tb.overdue.length+tb.today.length,samples:sp.filter(x=>x.r.status==='received'||isLate(x)).length};
-  morph($('nav'),TABS.map(([k,l])=>`<button class="${S.tab===k&&!S.openId?'on':''}" data-act="go" data-v="${k}">${l}${badge[k]?` <span class="nb">${badge[k]}</span>`:''}</button>`).join(''));
+  const xtra=TABS.slice(4).some(([k])=>k===S.tab);
+  morph($('nav'),TABS.map(([k,l],i)=>`<button class="${i>3?'xtra ':''}${S.tab===k&&!S.openId?'on':''}" data-act="go" data-v="${k}">${l}${badge[k]?` <span class="nb">${badge[k]}</span>`:''}</button>`).join('')+`<button class="more-btn ${xtra&&!S.openId?'on':''}" data-act="more">More</button>`);
   if(S.openId)return designPage();
   const v=$('view');
   ({dash:dashV,today:todayV,designs:listD,samples:samV,colours:colV,production:prodV,vendors:venV,updates:feedV}[S.tab]||dashV)(v);
@@ -64,8 +65,8 @@ function dlg(title,body,ok,fn){openModal(`<h2>${title}</h2>${body}<p class="err"
 function todayItems(){
   const t=todayStr(),out=[];
   live().forEach(d=>{const open={};
-    allLines(d).forEach(([k,cs])=>{const r=lastRound(d,k,cs);if(!r||!(r.status==='withvendor'||r.status==='received'))return;if(k!=='design')open[k]=1;
-      const date=r.status==='received'?(r.received_date||t):r.due_date;out.push({kind:'smp',d,k,cs,r,date,diff:date?dayDiff(date,t):null})});
+    allLines(d).forEach(([k,cs])=>{const r=lastRound(d,k,cs);if(!r||!(r.status==='withvendor'||r.status==='received'||(r.status==='rejected'&&r.decide_by)))return;if(k!=='design')open[k]=1;
+      const date=r.status==='received'?(r.received_date||t):r.status==='rejected'?r.decide_by:r.due_date;out.push({kind:'smp',d,k,cs,r,date,diff:date?dayDiff(date,t):null})});
     compsFor(d).forEach(c=>{if(open[c.k])return;const w=d.ws[c.k];if(!w||w.status==='done'||w.status==='hold')return;const date=w.next_action_date;
       if(!(w.status==='onme'||w.status==='onvendor'||date))return;out.push({kind:'ws',d,c,w,date,diff:date?dayDiff(date,t):null})})});
   S.rems.filter(r=>r.status==='open').forEach(r=>{const d=D(r.saree_id);if(!d||d.deleted_at)return;if(S.rf==='mine'&&r.assigned_to&&r.assigned_to!==S.me.user_id)return;
@@ -73,25 +74,24 @@ function todayItems(){
   return out}
 function todayBuckets(items){items=items||todayItems();const b={overdue:[],today:[],onme:[],onvendor:[],later:[],nodate:[]};
   items.forEach(x=>{if(x.diff!==null&&x.diff<0)b.overdue.push(x);else if(x.diff===0)b.today.push(x);else if(x.kind==='rem')b.later.push(x);
-    else if(x.kind==='smp')(x.r.status==='received'?b.onme:b.onvendor).push(x);else if(x.w.status==='onme')b.onme.push(x);else if(x.w.status==='onvendor')b.onvendor.push(x);if(x.diff===null)b.nodate.push(x)});
+    else if(x.kind==='smp')(x.r.status==='withvendor'?b.onvendor:b.onme).push(x);else if(x.w.status==='onme')b.onme.push(x);else if(x.w.status==='onvendor')b.onvendor.push(x);if(x.diff===null)b.nodate.push(x)});
   Object.values(b).forEach(a=>a.sort((p,q)=>(p.date||'9999')<(q.date||'9999')?-1:1));return b}
 function dueLabel(diff){if(diff===null)return['none','No date'];if(diff<0)return['od',plural(-diff,'day')+' overdue'];if(diff===0)return['td','Today'];return['','In '+plural(diff,'day')]}
 const qd=(act,id,k)=>`<div class="qd">${[[1,'Tomorrow'],[3,'+3 days'],[7,'+1 week']].map(([n,l])=>`<button data-act="${act}" data-id="${id}" data-k="${k}" data-n="${n}">${l}</button>`).join('')}</div>`;
 const sbtns=(d,k,st,act)=>`<div class="seg">${['onme','onvendor','done','hold'].map(s=>`<button class="${s===st?'on '+s:''}" data-act="${act}" data-id="${d.id}" data-k="${k}" data-v="${s}">${STATUS[s]}</button>`).join('')}</div>`;
-function trow(x){const [dc,dl]=dueLabel(x.diff),d=x.d;
-  if(x.kind==='smp'){const {k,cs,r}=x,A=(act,cls,l)=>`<button class="sm ${cls}" data-act="${act}" data-id="${d.id}" data-k="${k}" data-cs="${cs}">${l}</button>`,back=r.status==='received';
-    return `<div class="item trow ${dc==='od'?'od':back?'bk':''}" id="tr-s${d.id}-${k}-${cs}">${thumb(d)}<div class="tmain"><a href="#" data-act="open" data-id="${d.id}"><b>${esc(d.name)}</b></a> <span class="mut">${esc(d.code||'')}</span>
-    <div><span class="tag w">${esc(smpName(k,cs))} · round ${r.round_no}</span> ${vtag(rv(r))}</div><div class="mut">${back?'Came back. Approve it or ask for changes.':'Waiting for the vendor to send it back.'}</div></div>
-    <div class="due ${dc}">${back?(x.diff<0?'Waiting '+plural(-x.diff,'day'):'Came back today'):dl}${back?'':`<input type="date" class="${!x.date?'need':''}" data-chg="sdate" data-id="${d.id}" data-k="${k}" data-cs="${cs}" value="${esc(x.date||'')}" aria-label="Expected back"/>${qd('sqdate',d.id,k+'" data-cs="'+cs)}`}</div>
-    <div class="tact">${back?A('sm-ok','ok','✓ Approve')+A('sm-no','warn','Needs changes'):A('sm-back','','It came back')}</div></div>`}
-  if(x.kind==='rem')return `<div class="item trow ${dc==='od'?'od':''}" id="tr-r${x.r.id}">${thumb(d)}<div class="tmain"><a href="#" data-act="open" data-id="${d.id}"><b>${esc(d.name)}</b></a> <span class="mut">${esc(d.code||'')}</span>
-    <div><span class="tag b">Follow-up</span> ${esc(x.r.note||'Follow up')}</div><div class="mut">For ${esc(x.r.assigned_to?nm(x.r.assigned_to):'anyone')}</div></div>
-    <div class="due ${dc}">${dl}<div class="mut">${fmtD(x.date)}</div></div><div class="tact"><button class="sm" data-act="rem-done" data-id="${x.r.id}">Done</button></div></div>`;
-  const {c,w}=x;
-  return `<div class="item trow ${dc==='od'?'od':''}" id="tr-${d.id}-${c.k}">${thumb(d)}<div class="tmain"><a href="#" data-act="open" data-id="${d.id}"><b>${esc(d.name)}</b></a> <span class="mut">${esc(d.code||'')}</span>
-    <div><span class="tag">${esc(c.l)}</span> ${vtag(vendorOf(d,c.k))}</div>${w.next_action_note?`<div class="mut">${esc(w.next_action_note)}</div>`:''}</div>
-    <div class="due ${dc}">${dl}<input type="date" class="${!x.date?'need':''}" data-chg="tdate" data-id="${d.id}" data-k="${c.k}" value="${esc(x.date||'')}" aria-label="Follow-up date"/>${qd('qdate',d.id,c.k)}</div>
-    <div class="tact">${sbtns(d,c.k,w.status,'tstatus')}</div></div>`}
+// One compact row per due item: what it is, when, and the one action that moves it on. Tap the date to change it.
+function trow(x){const [dc,dl]=dueLabel(x.diff),d=x.d,key=x.kind==='rem'?'r'+x.r.id:x.kind==='smp'?'s'+d.id+x.k+x.cs:'w'+d.id+x.c.k,open=S.topen.has(key);
+  let tag,sub,act,edit='',cls=dc==='od'?'od':'';
+  if(x.kind==='smp'){const st=lineState(d,x.k,x.cs),r=x.r;tag=`<span class="tag w">${esc(smpName(x.k,x.cs))}</span> ${vtag(rv(r))}`;sub=st.line;act=st.btns;if(r.status==='received')cls=cls||'bk';
+    if(r.status==='withvendor')edit=`<label>Expected back</label><input type="date" data-chg="sdate" data-id="${d.id}" data-k="${x.k}" data-cs="${x.cs}" value="${esc(r.due_date||'')}"/>${qd('sqdate',d.id,x.k+'" data-cs="'+x.cs)}`;
+    if(r.status==='rejected')edit=`<label>Decide by</label><input type="date" data-chg="ddate" data-id="${d.id}" data-k="${x.k}" data-cs="${x.cs}" value="${esc(r.decide_by||'')}"/>`}
+  else if(x.kind==='ws'){const {c,w}=x;tag=`<span class="tag">${esc(c.l)}</span> ${vtag(vendorOf(d,c.k))}`;sub=esc(w.next_action_note||(w.status==='onme'?'With you':'With the vendor, no sample logged'));
+    act=`<button class="sm sec" data-act="sm-send" data-id="${d.id}" data-k="${c.k}" data-cs="">Send sample</button><button class="sm sec" data-act="t-done" data-id="${d.id}" data-k="${c.k}">Done</button>`;
+    edit=`<label>Next follow-up</label><input type="date" class="${!x.date?'need':''}" data-chg="tdate" data-id="${d.id}" data-k="${c.k}" value="${esc(x.date||'')}"/>${qd('qdate',d.id,c.k)}`}
+  else{tag='<span class="tag b">Follow-up</span>';sub=esc(x.r.note||'Follow up')+` · for ${esc(x.r.assigned_to?nm(x.r.assigned_to):'anyone')}`;act=`<button class="sm" data-act="rem-done" data-id="${x.r.id}">Done</button>`}
+  return `<div class="item trow ${cls}" id="tr-${key}">${thumb(d)}<div class="tmain"><a href="#" data-act="open" data-id="${d.id}"><b>${esc(d.name)}</b></a> <span class="mut">${esc(d.code||'')}</span><div>${tag}</div><div class="mut">${sub}</div></div>
+  <div class="tright">${edit?`<button class="due-btn ${dc}" data-act="t-open" data-v="${key}">${dl}${x.date?' · '+fmtD(x.date):''} <span aria-hidden="true">${open?'▴':'▾'}</span></button>`:`<span class="due ${dc}">${dl}</span>`}<div class="sb">${act}</div></div>
+  ${open&&edit?`<div class="tedit">${edit}</div>`:''}</div>`}
 function todayV(v){
   const q=S.q.toLowerCase(),items=todayItems().filter(x=>!q||[x.d.name,x.d.code,x.kind==='ws'?vendorOf(x.d,x.c.k)+' '+x.c.l:x.kind==='smp'?rv(x.r)+' '+lineLabel(x.k,x.cs):x.r.note].join(' ').toLowerCase().includes(q)),b=todayBuckets(items),tab=S.tt;
   const tabs=[['all','All',b.overdue.length+b.today.length+b.onme.length+b.onvendor.length+b.later.length],['overdue','Overdue',b.overdue.length],['today','Due today',b.today.length],['onme','Waiting on me',b.onme.length],['onvendor','With vendors',b.onvendor.length],['later','Follow-ups',b.later.length],['nodate','No date',b.nodate.length]];
@@ -142,10 +142,10 @@ function trashV(v){const l=S.designs.filter(d=>d.deleted_at);
   morph(v,`<p><button class="sec sm" data-act="go" data-v="designs">← Designs</button></p><h1>Trash</h1>`+(l.length?l.map(d=>`<div class="item"><div><b>${esc(d.name)}</b> <span class="mut">${esc(d.code||'')}</span><div class="mut">Deleted ${when(d.deleted_at)} by ${esc(nm(d.deleted_by))}${d.delete_reason?' · '+esc(d.delete_reason):''}</div></div><button class="sm" data-act="restore" data-id="${d.id}">Restore</button></div>`).join(''):'<div class="empty">Trash is empty.</div>'))}
 
 // ── SAMPLES ──────────────────────────────────────────────────────────────────
-const SF=['Open','Came back','Late','With vendor','Approved','All'];
+const SF=['Open','Came back','Late','With vendor','Needs changes','Approved','All'];
 function samV(v){
   const q=S.q.toLowerCase(),pool=samplePool().filter(x=>{const st=x.r.status;
-    if(S.sf==='Open'&&!(st==='withvendor'||st==='received'))return false;if(S.sf==='Came back'&&st!=='received')return false;if(S.sf==='Late'&&!isLate(x))return false;
+    if(S.sf==='Open'&&st==='approved')return false;if(S.sf==='Needs changes'&&st!=='rejected')return false;if(S.sf==='Came back'&&st!=='received')return false;if(S.sf==='Late'&&!isLate(x))return false;
     if(S.sf==='With vendor'&&st!=='withvendor')return false;if(S.sf==='Approved'&&st!=='approved')return false;
     if(S.vf!=='all'&&rvId(x.r)!==S.vf)return false;return !q||[x.d.name,x.d.code,rv(x.r),lineLabel(x.k,x.cs)].join(' ').toLowerCase().includes(q)});
   const ord={received:0,withvendor:1,approved:2,rejected:3};pool.sort((a,b)=>(ord[a.r.status]-ord[b.r.status])||(isLate(b)-isLate(a))||((a.r.due_date||'9')<(b.r.due_date||'9')?-1:1));
@@ -154,10 +154,10 @@ function samV(v){
     return `<div class="item ${late?'od':r.status==='received'?'bk':''}" id="sr-${d.id}-${k}-${cs}">${thumb(d)}<div class="tmain"><a href="#" data-act="open" data-id="${d.id}"><b>${esc(d.name)}</b></a> <span class="mut">${esc(d.code||'')} · ${esc(lineLabel(k,cs))} · round ${r.round_no}</span>
     <div>${vtag(rv(r))} <span class="tag ${r.status==='received'?'w':r.status==='approved'?'g':late?'r':''}">${late?'Late':RST[r.status]}</span></div>
     <div class="mut">Sent ${fmtD(r.sent_date)||'—'}${r.due_date?' · due '+fmtD(r.due_date):''}${r.received_date?' · back '+fmtD(r.received_date):''}${late?` · <b class="redt">${plural(-x.diff,'day')} late</b>`:''}</div></div>
-    <div class="tact">${r.status==='withvendor'?A('sm-back','','It came back'):r.status==='received'?A('sm-ok','ok','✓ Approve')+A('sm-no','warn','Needs changes'):A('sm-send','sec','New round')}</div></div>`};
+    <div class="tact">${lineState(d,k,cs).btns||A('sm-send','sec','New round')}</div></div>`};
   morph(v,`<h1>Samples</h1><div class="bar"><input id="sq" placeholder="Search design, vendor, part" value="${esc(S.q)}" data-in="q"/>
   <select data-chg="sf">${SF.map(s=>`<option ${s===S.sf?'selected':''}>${s}</option>`).join('')}</select>
-  <select data-chg="vf"><option value="all">All vendors</option>${vendors.map(v=>`<option value="${v.id}" ${S.vf===v.id?'selected':''}>${esc(v.name)}</option>`).join('')}</select></div>
+  <button class="sec" data-act="visit-pick">Vendor visit</button><select data-chg="vf"><option value="all">All vendors</option>${vendors.map(v=>`<option value="${v.id}" ${S.vf===v.id?'selected':''}>${esc(v.name)}</option>`).join('')}</select></div>
   <p class="mut">Send a sample from any design's page: each part (saree, blouse, border…) and the full design, in base colours or a colour scheme.</p>
   ${pool.length?pool.map(row).join(''):'<div class="empty">No samples match.</div>'}`)}
 
@@ -186,12 +186,12 @@ function prodV(v){const t=todayStr();
     ${ls.map(l=>{const d=D(l.saree_id);return `<div class="item ${r.status!=='Delivered'&&l.due_date&&l.due_date<t?'od':''}" style="margin:8px 0 0"><div><a href="#" data-act="open" data-id="${l.saree_id}"><b>${esc(d?d.name:'Design')}</b></a> <span class="mut">${esc(d&&d.code||'')}</span><div class="mut">${esc(vname(l.vendor_id)||l.vendor||'No vendor')}${l.due_date?' · due '+fmtD(l.due_date):''}</div></div><b>${l.quantity_pcs??'–'} pcs</b></div>`}).join('')}</div>`}).join(''):'<div class="empty">No production runs yet. Approve a design (or a colour scheme on it), then create a run.</div>'))}
 function eligible(csId){return live().filter(d=>csId?S.cways.some(w=>w.saree_id===d.id&&w.colour_scheme_id===csId&&w.status==='Approved'):FLOW.indexOf(d.stages[0])>=FLOW.indexOf('Design Approved')&&!S.lines.some(l=>l.saree_id===d.id))}
 function runLines(){const cs=$('pf-s').value,ds=eligible(cs),vv=$('pf-v').value;
-  $('pf-l').innerHTML=ds.length?ds.map(d=>`<div class="row pl"><span>${esc(d.name)} <span class="mut">${esc(d.code||'')}</span></span><input class="pf-q" data-id="${d.id}" type="number" min="0" inputmode="numeric" placeholder="pcs"/><select class="pf-lv">${vendorOptions('mainsaree',vv||vendorIdOf(d,'mainsaree'))}</select></div>`).join('')
+  $('pf-l').innerHTML=ds.length?ds.map(d=>`<div class="row pl"><span>${esc(d.name)} <span class="mut">${esc(d.code||'')}</span></span><input class="pf-q" data-id="${d.id}" type="number" min="0" inputmode="numeric" placeholder="pcs"/><select class="pf-lv">${vendorOptions(mainK(d),vv||vendorIdOf(d,mainK(d)))}</select></div>`).join('')
     :`<p class="mut">No designs are approved ${cs?'in this colour scheme':'yet'}. ${cs?'Approve the colour scheme sample on a design first.':'Approve a full sample (or tick the Design Approved stage) first.'}</p>`}
 function runForm(){
   dlg('New production run',`<label for="pf-n">Run name (optional)</label><input id="pf-n" placeholder="e.g. Diwali lot 1"/>
   <label for="pf-s">Colours</label><select id="pf-s" data-chg="pf-s"><option value="">Base colours</option>${S.schemes.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select>
-  <div class="two"><div><label for="pf-v">Vendor for all</label><select id="pf-v" data-chg="pf-v">${vendorOptions('mainsaree','')}</select></div><div><label for="pf-d">Due date *</label><input id="pf-d" type="date" value="${addDays(30)}"/></div></div>
+  <div class="two"><div><label for="pf-v">Vendor for all</label><select id="pf-v" data-chg="pf-v">${vendorOptions(null,'')}</select></div><div><label for="pf-d">Due date *</label><input id="pf-d" type="date" value="${addDays(30)}"/></div></div>
   <label>Pieces for each design</label><div id="pf-l"></div>`,'Create run',async()=>{
     const due=$('pf-d').value;if(!due)throw new Error('Choose a due date');
     const rows=[...document.querySelectorAll('.pf-q')].map(q=>({n:+q.value,id:q.dataset.id,v:q.parentElement.querySelector('.pf-lv').value})).filter(x=>x.n>0);
@@ -219,7 +219,7 @@ function venD(id){const m=V(id)||{},L=vendorLoad(id);
   ${m.notes?`<p>${esc(m.notes)}</p>`:''}
   <h2>Samples out (${L.sp.length})</h2>${L.sp.length?L.sp.map(x=>`<div class="item ${isLate(x)?'od':''}"><div><a href="#" data-act="open" data-id="${x.d.id}"><b>${esc(x.d.name)}</b></a> <span class="mut">${esc(lineLabel(x.k,x.cs))} · round ${x.r.round_no}</span><div class="mut">${x.r.status==='received'?'Came back':'Due '+(fmtD(x.r.due_date)||'—')}</div></div></div>`).join(''):'<p class="mut">Nothing out.</p>'}
   <h2>Other jobs with this vendor (${L.jobs.length})</h2>${L.jobs.length?L.jobs.map(x=>`<div class="item"><div><a href="#" data-act="open" data-id="${x.d.id}"><b>${esc(x.d.name)}</b></a> <span class="mut">${esc(x.c.l)}</span><div class="mut">Follow up ${fmtD(x.w.next_action_date)||'—'}</div></div></div>`).join(''):'<p class="mut">None.</p>'}
-  <div class="mfoot"><button class="sec" data-act="close-modal">Close</button>${L.sp.length+L.jobs.length?`<button class="sec" data-act="copy-msg" data-v="${id}">Copy message</button>`:''}${isOwner()?`<button data-act="ven-edit" data-v="${id}">Edit</button>`:''}</div>`)}
+  <div class="mfoot"><button class="sec" data-act="close-modal">Close</button><button class="sec" data-act="visit" data-v="${id}">Vendor visit</button>${L.sp.length+L.jobs.length?`<button class="sec" data-act="copy-msg" data-v="${id}">Copy message</button>`:''}${isOwner()?`<button data-act="ven-edit" data-v="${id}">Edit</button>`:''}</div>`)}
 function venForm(id){const m=V(id)||{},cats=id?catsOf(id):[],others=S.vendors.filter(x=>x.id!==id);
   dlg(id?'Edit vendor':'New vendor',`<label for="vf-n">Name *</label><input id="vf-n" value="${esc(m.name||'')}"/>
   <label>Makes</label><div class="chk">${COMPS.map(c=>`<label class="pick"><input type="checkbox" class="vf-c" value="${c.k}" ${cats.includes(c.k)?'checked':''}/>${esc(c.l)}</label>`).join('')}</div>
@@ -253,3 +253,41 @@ function evHTML(e,showD){const d=D(e.saree_id),t=e.event_type,lk=e.batch_id?S.ev
 function feedV(v){const l=S.events.filter(e=>S.uf==='all'||e.created_by===S.uf).filter((e,i,a)=>!e.batch_id||a.findIndex(x=>x.batch_id===e.batch_id)===i).slice(0,200);
   morph(v,`<h1>Updates</h1><div class="bar"><select data-chg="uf"><option value="all">Everyone</option>${Object.values(S.people).map(p=>`<option value="${p.user_id}" ${S.uf===p.user_id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>
   <div class="tl">${l.length?l.map(e=>evHTML(e,true)).join(''):'<div class="empty">No updates yet.</div>'}</div>`)}
+
+// ── MORE / MENU / SEARCH ─────────────────────────────────────────────────────
+function openMore(){openModal(`<h2>More</h2><div class="menu">${TABS.slice(4).map(([k,l])=>`<button class="sec wide" data-act="go" data-v="${k}">${l}</button>`).join('')}</div><div class="mfoot"><button class="sec" data-act="close-modal">Close</button></div>`)}
+function openMenu(){const staff=S.mode==='staff';openModal(`<h2>${esc(S.me.name)}</h2><div class="menu">
+  ${isOwner()?`<button class="sec wide" data-act="mode" data-v="${staff?'owner':'staff'}">${staff?'Back to owner view':'Staff view (vendor follow-ups)'}</button>`:''}
+  ${isOwner()&&!staff?'<button class="sec wide" data-act="logins">Staff logins</button>':''}<button class="sec wide" data-act="signout">Sign out</button></div><div class="mfoot"><button class="sec" data-act="close-modal">Close</button></div>`)}
+function openSearch(){openModal(`<h2>Search</h2><input id="gs" data-in="gs" placeholder="Design name, code, colour or vendor" autocomplete="off"/><div id="gs-res"></div>`);setTimeout(()=>$('gs')&&$('gs').focus(),0);drawSearch('')}
+function drawSearch(q){q=q.trim().toLowerCase();const el=$('gs-res');if(!el)return;
+  const ds=q?live().filter(d=>`${d.name} ${d.code} ${d.colours||''} ${d.fabric||''} ${d.product} ${compsFor(d).map(c=>vendorOf(d,c.k)).join(' ')}`.toLowerCase().includes(q)).slice(0,12):[];
+  const vs=q?S.vendors.filter(v=>v.name.toLowerCase().includes(q)).slice(0,5):[];
+  el.innerHTML=!q?'<p class="mut">Start typing. Tap a result to open it.</p>':(ds.map(d=>`<button class="res" data-act="open" data-id="${d.id}">${thumb(d)}<span><b>${esc(d.name)}</b><br><span class="mut">${esc([d.code,d.product,d.stages.join(', ')].filter(Boolean).join(' · '))}</span></span></button>`).join('')+
+    vs.map(v=>`<button class="res" data-act="ven" data-v="${v.id}"><span class="th ph">V</span><span><b>${esc(v.name)}</b><br><span class="mut">Vendor · ${esc(catsOf(v.id).map(c=>CL[c]).join(', '))}</span></span></button>`).join('')||'<p class="mut">Nothing found.</p>')}
+
+// ── VENDOR VISIT: everything that came back and everything handed over, in one go ──
+function visitLists(vid){const back=[],send=[];
+  live().forEach(d=>{allLines(d).forEach(([k,cs])=>{const r=lastRound(d,k,cs);if(!r||rvId(r)!==vid)return;if(r.status==='withvendor')back.push({d,k,cs,r});if(r.status==='rejected')send.push({d,k,cs,r})});
+    compsFor(d).forEach(c=>{const w=d.ws[c.k];if(!w||w.status==='done'||w.status==='hold'||roundsOf(d,c.k,'').length)return;if(vendorIdOf(d,c.k)===vid)send.push({d,k:c.k,cs:'',r:null})})});
+  return{back,send}}
+const vkey=x=>x.d.id+'|'+x.k+'|'+x.cs;
+function openVisit(vid){S.visit={vid,back:new Set(),send:new Set(),due:addDays(7)};
+  openModal(`<h2>Vendor visit · ${esc(vname(vid))}</h2><div id="vv-body"></div><p class="err" id="vv-err"></p><div class="mfoot"><button class="sec" data-act="close-modal">Cancel</button><button id="vv-save" data-act="vv-save">Save</button></div>`);drawVisit()}
+function drawVisit(){const v=S.visit,b=$('vv-body');if(!v||!b)return;if($('vv-due'))v.due=$('vv-due').value;const L=visitLists(v.vid);
+  const row=(x,set,act,sub)=>`<button class="vrow ${set.has(vkey(x))?'on':''}" data-act="${act}" data-v="${esc(vkey(x))}" aria-pressed="${set.has(vkey(x))}"><span class="tick">${set.has(vkey(x))?'✓':''}</span>${thumb(x.d)}<span><b>${esc(x.d.name)}</b><br><span class="mut">${sub}</span></span></button>`;
+  b.innerHTML=`<p class="mut">Tick what came back and what you're handing over. Everything saves together.</p>
+  <h2>Came back</h2>${L.back.length?L.back.map(x=>row(x,v.back,'vv-back',`${esc(lineLabel(x.k,x.cs))} · round ${x.r.round_no}${x.r.due_date?' · due '+fmtD(x.r.due_date):''}`)).join(''):'<p class="mut">Nothing is out with this vendor.</p>'}
+  <h2>Handing over now</h2>${L.send.length?L.send.map(x=>row(x,v.send,'vv-send',`${esc(lineLabel(x.k,x.cs))} · ${x.r?'round '+(x.r.round_no+1)+' (changes from round '+x.r.round_no+')':'first sample'}`)).join(''):'<p class="mut">Nothing is waiting to go to this vendor. Parts show up here once this vendor is set on them.</p>'}
+  ${v.send.size?`<label for="vv-due">Expected back by</label><input id="vv-due" type="date" value="${esc(v.due)}"/>`:''}`;
+  const sv=$('vv-save');if(sv)sv.textContent=v.back.size||v.send.size?`Save (${[v.back.size?v.back.size+' back':'',v.send.size?v.send.size+' sent':''].filter(Boolean).join(', ')})`:'Save'}
+async function saveVisit(){const v=S.visit;if($('vv-due'))v.due=$('vv-due').value;if(!v.back.size&&!v.send.size)return $('vv-err').textContent='Tick at least one sample.';
+  if(v.send.size&&!v.due)return $('vv-err').textContent='Pick when they should be back.';
+  const btn=$('vv-save');btn.disabled=true;btn.textContent='Saving…';const L=visitLists(v.vid),get=k=>[...L.back,...L.send].find(x=>vkey(x)===k);
+  try{for(const k of v.back){const x=get(k);if(x)cameBack(x.d,x.k,x.cs,true)}
+    for(const k of v.send){const x=get(k);if(!x)continue;const what=x.r?[...(x.r.changes||[]),x.r.note||''].filter(Boolean).join(', '):'';await sendRound(x.d,x.k,x.cs,v.vid,v.due,'',what);
+      if(what)logEv(x.d,{event_type:'sample',body:`${lineLabel(x.k,x.cs)} round ${x.r.round_no+1} sent to ${vname(v.vid)}, back by ${fmtD(v.due)}`,detail:what})}
+    const msg=[v.back.size?v.back.size+' came back':'',v.send.size?v.send.size+' sent':''].filter(Boolean).join(', ');S.visit=null;closeModal();toast(vname(v.vid)+': '+msg);render()}
+  catch(e){$('vv-err').textContent='Could not save: '+e.message;btn.disabled=false;btn.textContent='Save'}}
+function visitPick(){const vs=S.vendors.filter(v=>v.active!==false).map(v=>({v,L:visitLists(v.id)})).sort((a,b)=>(b.L.back.length+b.L.send.length)-(a.L.back.length+a.L.send.length)||a.v.name.localeCompare(b.v.name));
+  openModal(`<h2>Vendor visit</h2><p class="mut">Pick the vendor who came by, or who you're visiting.</p><div class="menu">${vs.map(({v,L})=>`<button class="sec wide" data-act="visit" data-v="${v.id}" style="justify-content:space-between"><span>${esc(v.name)}</span><span class="mut">${L.back.length?L.back.length+' out':''}${L.back.length&&L.send.length?' · ':''}${L.send.length?L.send.length+' to send':''}</span></button>`).join('')}</div><div class="mfoot"><button class="sec" data-act="close-modal">Close</button></div>`)}

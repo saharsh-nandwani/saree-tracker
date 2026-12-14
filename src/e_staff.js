@@ -14,7 +14,7 @@ function scard(x,sec){const d=x.d,need=x.diff===null,id=`${d.id}|${x.k}|${x.cs}|
   <div class="row sp"><h3>${esc(d.name||'Untitled')}</h3><span class="tag ${urg[0]}">${urg[1]}</span></div>
   <div><span class="tag b">${esc(x.label)}</span> ${x.vendor?vtag(x.vendor):'<span class="tag">No vendor set</span>'}${x.round&&x.round>1?` <span class="tag">Round ${x.round}</span>`:''}</div>
   ${x.note?`<div class="mut">${esc(x.note)}</div>`:''}
-  <div class="sacts"><button class="big ok" data-act="s-done" data-v="${esc(id)}">${x.kind==='smp'?'✓ Sample came back':'✓ Mark as done'}</button>
+  <div class="sacts"><button class="big ok" data-act="s-done" data-v="${esc(id)}">${x.kind==='smp'||x.round?'✓ Sample came back':'✓ Mark as done'}</button>
   <div><label>Next follow-up${need?' <b class="redt">needed</b>':''}</label><input type="date" class="${need?'need':''}" data-chg="s-date" data-v="${esc(id)}" value="${esc(x.date||'')}"/></div></div>
   <div class="qd"><span class="mut">Called them? Next follow-up:</span>${[[1,'Tomorrow'],[3,'In 3 days'],[7,'Next week']].map(([n,l])=>`<button data-act="s-qdate" data-v="${esc(id)}" data-n="${n}">${l}</button>`).join('')}</div></div></article>`}
 function renderStaff(){
@@ -24,7 +24,7 @@ function renderStaff(){
   if(S.staffGroup==='vendor'){const all=[...b.overdue.map(x=>[x,'overdue']),...b.today.map(x=>[x,'today']),...b.waiting.map(x=>[x,'waiting']),...b.nodate.map(x=>[x,'nodate'])],by={};
     all.forEach(([x,s])=>{const v=x.vendor||'No vendor set';(by[v]=by[v]||[]).push([x,s])});const urgent=a=>a.filter(([,s])=>s==='overdue'||s==='today').length;
     body=Object.keys(by).sort((p,q)=>urgent(by[q])-urgent(by[p])||p.localeCompare(q)).map(v=>`<div class="ssec">${v==='No vendor set'?'<b>No vendor set</b>':vtag(v)} <span class="mut">${by[v].length}</span>${urgent(by[v])?` <span class="tag r">${urgent(by[v])} urgent</span>`:''}
-      ${v!=='No vendor set'&&by[v][0][0].vid?`<button class="sm sec" style="margin-left:auto" data-act="copy-msg" data-v="${by[v][0][0].vid}">Copy WhatsApp message</button>`:''}</div>${by[v].map(([x,s])=>scard(x,s)).join('')}`).join('')}
+      ${v!=='No vendor set'&&by[v][0][0].vid?`<button class="sm sec" style="margin-left:auto" data-act="copy-msg" data-v="${by[v][0][0].vid}">Copy WhatsApp message</button><button class="sm sec" data-act="visit" data-v="${by[v][0][0].vid}">Vendor visit</button>`:''}</div>${by[v].map(([x,s])=>scard(x,s)).join('')}`).join('')}
   else{const sec=(k,t,hint)=>b[k].length?`<div class="ssec"><h2>${t}</h2><span class="mut">${b[k].length} · ${hint}</span></div>${b[k].map(x=>scard(x,k)).join('')}`:'';
     body=sec('overdue','Overdue','Chase these first')+sec('today','Due today','Before end of day')+sec('waiting','Waiting on vendor','Next call is booked')+sec('nodate','Missing date','Add a follow-up date')}
   morph($('view'),`<h1>Vendor follow-ups <span class="mut">${plural(total,'job')}</span></h1>${seg}${body||'<div class="empty">Nothing to chase right now.</div>'}`)}
@@ -45,10 +45,22 @@ const ACT={
     el.disabled=true;el.textContent='Setting up…';try{const uid=await rpc('bootstrap_owner',{p_name:n,p_pin:p});await doLogin(uid,p);await start()}catch(e){renderSetup(e.message)}},
   signout:()=>signOut(),
   undo:()=>{const u=toastUndo;$('toast').classList.add('hidden');toastUndo=null;if(u){u();toast('Undone')}},
-  mode:el=>{S.mode=el.dataset.v;S.openId=null;$('view').innerHTML='';render();scrollTo(0,0)},
+  mode:el=>{closeModal();S.mode=el.dataset.v;S.openId=null;$('view').innerHTML='';render();scrollTo(0,0)},
   refresh:async()=>{try{await loadData();render();toast('Up to date')}catch(e){toast('Could not reload: '+e.message)}},
   logins:()=>openLogins(),
-  go:el=>go(el.dataset.v),
+  go:el=>{closeModal();go(el.dataset.v)},
+  more:()=>openMore(),menu:()=>openMenu(),gsearch:()=>openSearch(),
+  visit:el=>openVisit(el.dataset.v),'visit-pick':()=>visitPick(),
+  'vv-back':el=>{const st=S.visit.back,k=el.dataset.v;st.has(k)?st.delete(k):st.add(k);drawVisit()},
+  'vv-send':el=>{const st=S.visit.send,k=el.dataset.v;st.has(k)?st.delete(k):st.add(k);drawVisit()},
+  'vv-save':()=>saveVisit(),
+  'p-open':el=>{const k=el.dataset.v;S.popen.has(k)?S.popen.delete(k):S.popen.add(k);render()},
+  't-open':el=>{const k=el.dataset.v;S.topen.has(k)?S.topen.delete(k):S.topen.add(k);render()},
+  'p-st':el=>{const d=D(S.openId),k=el.dataset.k;setStatus(d,k,el.dataset.v).then(render).catch(()=>{});render()},
+  't-done':el=>{const d=ds(el),k=el.dataset.k;confirmBox('Mark '+CL[k]+' done?',d.name+' – no sample is logged for this part.','Mark done',()=>{setStatus(d,k,'done').then(render).catch(()=>{});render()})},
+  'up-open':()=>{S.upOpen=true;render();setTimeout(()=>$('ut')&&$('ut').focus(),0)},
+  'up-close':()=>{if(REC&&REC.target===S.up)stopRec();S.up=null;S.upOpen=false;render()},
+  'sm-later':el=>{grabSm();S.sm.later=el.dataset.v==='1';S.sm.due=S.sm.later?addDays(2):addDays(7);drawSm()},
   'go-today':el=>{S.tt=el.dataset.v;go('today')},
   'go-samples':el=>{S.sf=el.dataset.v;S.vf='all';go('samples')},
   'go-updates':el=>{S.uf=el.dataset.v;go('updates')},
@@ -119,9 +131,9 @@ const ACT={
   'staff-group':el=>{S.staffGroup=el.dataset.v;lsSet('st_sgroup',S.staffGroup);render()},
   's-qdate':el=>{const x=staffFind(el.dataset.v);if(!x)return;staffSetDate(x,addDays(+el.dataset.n)).then(()=>{toast('Next follow-up '+fmtD(addDays(+el.dataset.n)));render()}).catch(()=>{})},
   's-done':el=>{const x=staffFind(el.dataset.v);if(!x)return;
-    confirmBox(x.kind==='smp'?'Sample came back?':'Mark as done?',`${x.d.name} – ${x.label}${x.vendor?' from '+x.vendor:''}`,x.kind==='smp'?'Yes, it came back':'Yes, mark done',()=>{
+    confirmBox(x.kind==='smp'||x.round?'Sample came back?':'Mark as done?',`${x.d.name} – ${x.label}${x.vendor?' from '+x.vendor:''}`,x.kind==='smp'||x.round?'Yes, it came back':'Yes, mark done',()=>{
       const card=document.getElementById('sc-'+el.dataset.v);if(card)card.classList.add('gone');
-      setTimeout(()=>{if(x.kind==='smp')cameBack(x.d,x.k,x.cs);else{setStatus(x.d,x.k,'done',{quiet:true}).catch(()=>{});toast('Marked done');render()}},250)})},
+      setTimeout(()=>{if(x.kind==='smp'||x.round)cameBack(x.d,x.k,x.cs);else{setStatus(x.d,x.k,'done',{quiet:true}).catch(()=>{});toast('Marked done');render()}},250)})},
   // logins
   'pin-show':el=>{const b=$('pin-'+el.dataset.id);b.classList.toggle('hidden');b.querySelector('input').focus()},
   'pin-save':async el=>{const p=$('pin-'+el.dataset.id).querySelector('input').value.trim();if(!/^\d{4,8}$/.test(p))return toast('PIN must be 4 to 8 digits');
@@ -147,6 +159,8 @@ const CHG2={
   'nd-file':el=>{const f=el.files[0];if(!f)return;S.nd.file=f;readImg(f,u=>{S.nd.preview=u;drawNd()})},
   'sm-file':el=>{const f=el.files[0];if(!f||!S.sm)return;grabSm();S.sm.photo=f;readImg(f,u=>{if(S.sm){S.sm.photoPrev=u;drawSm()}})},
   'pf-s':()=>runLines(),
+  'nd-p':()=>drawNd(),
+  ddate:el=>{const d=ds(el),r=lastRound(d,el.dataset.k,el.dataset.cs);if(!r||!el.value)return;updRound(d,r,{decide_by:el.value}).then(render).catch(()=>{});if(el.dataset.k!=='design')upsertWs(d,el.dataset.k,{next_action_date:el.value}).catch(()=>{})},
   'pf-v':el=>document.querySelectorAll('.pf-lv').forEach(x=>x.value=el.value),
   's-date':el=>{const x=staffFind(el.dataset.v);if(!x)return;staffSetDate(x,el.value||null).then(()=>{toast('Saved');setTimeout(render,600)}).catch(()=>{})},
 };
@@ -155,12 +169,14 @@ const CHG2={
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;if(el.tagName==='A')e.preventDefault();const f=ACT[el.dataset.act];if(f)f(el,e)});
 document.addEventListener('change',e=>{const el=e.target.closest('[data-chg]');if(el&&CHG2[el.dataset.chg])CHG2[el.dataset.chg](el,e)});
 let qT;document.addEventListener('input',e=>{const el=e.target;
-  if(el.dataset.up&&S.up){S.up[el.dataset.up]=el.value;return}
+  if(el.dataset.up&&S.up){const was=!!S.up[el.dataset.up];S.up[el.dataset.up]=el.value;if(el.dataset.up==='rd'&&was!==!!el.value)render();return}
+  if(el.dataset.in==='gs'){drawSearch(el.value);return}
   if(el.dataset.in==='q'){clearTimeout(qT);qT=setTimeout(()=>{S.q=el.value;render()},150)}});
 document.addEventListener('keydown',e=>{const t=e.target;
   if(e.key==='Enter'&&t.matches('input[data-chg]:not([type=date])'))t.blur();
   if(e.key==='Enter'&&(t.id==='su-pin2'||t.id==='su-pin'))ACT.setup(document.querySelector('[data-act=setup]'));
   if(!$('auth').classList.contains('hidden')&&AUTH.pick&&!t.matches('input')){if(/^\d$/.test(e.key))pinKey(e.key);else if(e.key==='Backspace')pinKey('back');else if(e.key==='Enter')pinKey('ok')}
+  if(e.key==='/'&&!t.matches('input,textarea,select')&&S.me&&S.mode==='owner'&&!$('modal')){e.preventDefault();openSearch()}
   if(e.key==='Escape'){if($('modal'))return closeModal();if(S.openId)return ACT.back()}});
 window.addEventListener('focus',()=>{if(S.me&&!$('modal')&&!REC&&document.activeElement===document.body)loadData().then(()=>{if(S.up&&!D(S.up.id))S.up=null;render()}).catch(()=>{})});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
