@@ -1,0 +1,185 @@
+{
+// ── CONFIG ───────────────────────────────────────────────────────────────────
+const SB_URL='https://dwibbzunmhhnwxcwhexe.supabase.co';
+const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR3aWJienVubWhobnd4Y3doZXhlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM3NDk1MTQsImV4cCI6MjA4OTMyNTUxNH0.ZJctkMluI4vTyvPzChGN0fl9HN_uxaN2Ezp69_QWVo8';
+
+const COMPS=[{k:'mainsaree',l:'Saree'},{k:'blouse',l:'Blouse'},{k:'embroidery',l:'Embroidery'},{k:'jhalar',l:'Jhalar'},{k:'border',l:'Border'},
+  {k:'blouseembroidery',l:'Blouse embroidery'},{k:'printing',l:'Printing'},{k:'dupatta',l:'Dupatta',suit:true}];
+const CL=Object.fromEntries(COMPS.map(c=>[c.k,c.l]));
+const STATUS={onme:'With me',onvendor:'With vendor',done:'Done',hold:'Hold',notstarted:'Not started'};
+const STAGES=['Designing','CAD Stage','Sampling','Design Approved','Production','Done','Hold'];
+const TYPES=['Top Dyed Weaving','Print','Weave','Embroidered','Other'];
+const SOURCES=['Pure Reference','Modified from Pure','In-house'];
+const LEGACY={blouse:'blouse_manufacturer',embroidery:'embroidery',jhalar:'jhalar',border:'lace_border',blouseembroidery:'blouse_embroidery',printing:'printing'};
+const CHG=['Design change','Pallu change','Blouse change','Border change','Fabric change','Butta size change','Butta cutting change','Border cutting change','Colour share change','New colour options','Embroidery change','Other'];
+const RST={withvendor:'With vendor',received:'Came back',approved:'Approved',rejected:'Needs changes'};
+const CS_ST=['In development','Awaiting approval','Approved','Rejected'];
+
+const S={session:null,me:null,people:{},designs:[],mfrs:[],events:[],rems:[],schemes:[],cways:[],runs:[],lines:[],
+  mode:'owner',tab:'dash',openId:null,q:'',fs:'All',fp:'All',trash:false,rg:7,uf:'all',rf:'all',tt:'all',sf:'Open',vf:'all',
+  showAll:true,hist:new Set(),staffGroup:'urgency',sm:null,nd:null,up:null};
+
+// ── HELPERS ──────────────────────────────────────────────────────────────────
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const todayStr=()=>ymd(new Date());
+const addDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
+const dayDiff=(a,b)=>Math.round((new Date(a+'T00:00:00')-new Date(b+'T00:00:00'))/86400000);
+const fmtD=s=>s?new Date(s+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'}):'';
+const when=t=>new Date(t).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+const plural=(n,w)=>n+' '+w+(n===1?'':'s');
+const initials=n=>String(n||'?').trim().split(/\s+/).map(p=>p[0]).slice(0,2).join('').toUpperCase();
+const nm=id=>(id&&S.people[id]&&S.people[id].name)||'Someone';
+const isOwner=()=>S.me&&S.me.role==='owner';
+const IMG_PH='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>';
+const thumb=(d,cls='th')=>d&&d.image_url?`<img class="${cls}" src="${esc(d.image_url)}" alt="" loading="lazy"/>`:`<span class="${cls} ph">${IMG_PH}</span>`;
+const PAL=[['#dbeafe','#1e40af'],['#dcfce7','#166534'],['#fef3c7','#854d0e'],['#f3e8ff','#6b21a8'],['#fee2e2','#991b1b'],['#ffedd5','#9a3412'],['#ccfbf1','#0f766e'],['#fce7f3','#9d174d'],['#e0e7ff','#3730a3'],['#e7e5e4','#44403c']];
+function vcol(n){let h=0;for(const ch of String(n))h=(h*31+ch.charCodeAt(0))|0;return PAL[Math.abs(h)%PAL.length]}
+const vtag=n=>{if(!n)return '<span class="mut">No vendor</span>';const [bg,fg]=vcol(n);return `<span class="vtag" style="background:${bg};color:${fg}">${esc(n)}</span>`};
+const STC={'Designing':'','CAD Stage':'b','Sampling':'w','Design Approved':'g','Production':'p','Done':'g','Hold':'r'};
+const stag=s=>`<span class="tag ${STC[s]||''}">${esc(s)}</span>`;
+let toastT,toastUndo=null;
+function toast(m,undo){const t=$('toast');toastUndo=undo||null;t.innerHTML=esc(m)+(undo?' <button class="toast-undo" data-act="undo">Undo</button>':'');
+  t.classList.remove('hidden');clearTimeout(toastT);toastT=setTimeout(()=>{t.classList.add('hidden');toastUndo=null},undo?6000:2800)}
+function lsGet(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+function lsSet(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+
+// Patch only what changed, so typing, focus and images survive re-renders
+function morph(el,html){const t=document.createElement(el.tagName);t.innerHTML=html;kids(el,t)}
+function kids(a,b){const bn=[...b.childNodes];
+  bn.forEach((y,i)=>{let x=a.childNodes[i];if(y.id&&(!x||x.id!==y.id)){const m=a.querySelector(':scope>#'+CSS.escape(y.id));if(m){a.insertBefore(m,x||null);x=m}}
+    if(!x)a.appendChild(y.cloneNode(true));else node(x,y)});
+  while(a.childNodes.length>bn.length)a.removeChild(a.lastChild)}
+function node(x,y){
+  if(x.nodeType!==y.nodeType||x.nodeName!==y.nodeName){x.replaceWith(y.cloneNode(true));return}
+  if(x.nodeType!==1){if(x.nodeValue!==y.nodeValue)x.nodeValue=y.nodeValue;return}
+  for(const at of [...x.attributes])if(!y.hasAttribute(at.name))x.removeAttribute(at.name);
+  for(const at of [...y.attributes])if(x.getAttribute(at.name)!==at.value)x.setAttribute(at.name,at.value);
+  const f=document.activeElement===x;
+  if(x.tagName==='INPUT'){if(!f){if(x.type==='checkbox')x.checked=y.hasAttribute('checked');else if(x.type!=='file')x.value=y.getAttribute('value')||''}return}
+  if(x.tagName==='TEXTAREA'){if(!f)x.value=y.textContent;return}
+  kids(x,y);
+  if(x.tagName==='SELECT'&&!f){const s=y.querySelector('option[selected]');x.value=s?(s.value||s.textContent):(x.options[0]?x.options[0].value:'')}
+}
+
+// ── API + AUTH ───────────────────────────────────────────────────────────────
+function setSession(j){S.session={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600),user_id:j.user&&j.user.id};lsSet('st_session',S.session)}
+function jwtSub(t){try{return JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).sub}catch(e){return null}}
+async function refreshSession(){
+  if(!S.session||!S.session.refresh_token)return false;
+  try{const r=await fetch(SB_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:S.session.refresh_token})});
+    if(!r.ok)return false;setSession(await r.json());return true}catch(e){return false}}
+async function api(path,opts={},retried){
+  if(S.session&&!retried&&Date.now()/1000>S.session.expires_at-60)await refreshSession();
+  const h={apikey:SB_KEY,'Content-Type':'application/json',...(opts.headers||{})};
+  h.Authorization='Bearer '+(S.session?S.session.access_token:SB_KEY);
+  const r=await fetch(SB_URL+path,{...opts,headers:h});
+  if(r.status===401&&S.session&&!retried){if(await refreshSession())return api(path,opts,true);signOut('Please sign in again.');throw new Error('Signed out')}
+  if(!r.ok){let m='Error '+r.status;try{const j=await r.json();m=j.message||j.msg||j.error_description||j.error||m}catch(e){}throw new Error(m)}
+  if(r.status===204)return null;const t=await r.text();return t?JSON.parse(t):null}
+const rest=(t,q,o)=>api('/rest/v1/'+t+(q?'?'+q:''),o||{});
+const rpc=(fn,args)=>api('/rest/v1/rpc/'+fn,{method:'POST',body:JSON.stringify(args||{})});
+const ins=async(t,obj)=>{const r=await rest(t,'',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify(obj)});return Array.isArray(r)?r:[r]};
+const patch=(t,q,obj)=>rest(t,q,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify(obj)});
+const del=(t,q)=>rest(t,q,{method:'DELETE',headers:{Prefer:'return=minimal'}});
+async function doLogin(uid,pin){
+  const email=await rpc('resolve_staff_login',{p_user_id:uid});
+  if(!email)throw new Error('This login is switched off. Ask the owner.');
+  const r=await fetch(SB_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password:pin})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(r.status===400?'Wrong PIN. Try again.':(j.error_description||j.msg||'Sign-in failed ('+r.status+')'));
+  setSession(j)}
+async function signOut(msg){
+  const s=S.session;S.session=null;S.me=null;lsSet('st_session',null);
+  if(s)fetch(SB_URL+'/auth/v1/logout',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+s.access_token}}).catch(()=>{});
+  closeModal();showAuth(msg)}
+
+// ── DATA ─────────────────────────────────────────────────────────────────────
+async function loadData(){
+  const opt=p=>p.catch(()=>[]);
+  const [sar,ws,mf,sr,ev,rm,cs,cw,pr,pl,pp]=await Promise.all([rest('sarees','select=*&order=created_at.desc.nullslast'),rest('workstreams','select=*'),rest('manufacturers','select=*&order=name.asc'),
+    opt(rest('sample_rounds','select=*&order=round_no.asc')),opt(rest('design_events','select=*&order=created_at.desc&limit=2000')),opt(rest('reminders','select=*&order=due_date.asc')),
+    opt(rest('colour_schemes','select=*&order=created_at.desc')),opt(rest('colourways','select=*')),opt(rest('production_runs','select=*&order=created_at.desc')),opt(rest('production_lines','select=*')),
+    opt(rest('staff_members','select=user_id,name,role,is_active'))]);
+  const by={},rb={};(ws||[]).forEach(w=>{(by[w.saree_id]=by[w.saree_id]||{})[w.componenttype]=w});(sr||[]).forEach(r=>(rb[r.saree_id]=rb[r.saree_id]||[]).push(r));
+  S.designs=(sar||[]).map(s=>prep({...s,ws:by[s.id]||{},rounds:rb[s.id]||[]}));
+  S.mfrs=mf||[];S.events=ev||[];S.rems=rm||[];S.schemes=cs||[];S.cways=cw||[];S.runs=pr||[];S.lines=pl||[];
+  S.people=Object.fromEntries((pp||[]).map(p=>[p.user_id,p]));
+}
+function prep(d){d.product=d.product||'Saree';d.stages=(d.stage||'').split(',').map(x=>x.trim()).filter(Boolean);d.ws=d.ws||{};d.rounds=d.rounds||[];return d}
+const live=()=>S.designs.filter(d=>!d.deleted_at);
+const D=id=>S.designs.find(d=>d.id===id);
+const compsFor=d=>COMPS.filter(c=>!c.suit||d.product==='Suit');
+const vendorOf=(d,k)=>{const w=d.ws[k];return (w&&w.manufacturer)||(LEGACY[k]&&d[LEGACY[k]])||''};
+const statusOf=(d,k)=>{const w=d.ws[k];return w?w.status:''};
+const isDone=d=>d.stages.includes('Done');
+const sch=id=>S.schemes.find(s=>s.id===id);
+function overall(st){if(st.includes('Done'))return'done';if(st.includes('Hold'))return'hold';if(st.includes('Production'))return'onvendor';return st.length?'onme':'notstarted'}
+const lastActivity=d=>{const e=S.events.find(x=>x.saree_id===d.id);return e?e.created_at:(d.created_at||null)};
+
+// ── SAVING ───────────────────────────────────────────────────────────────────
+let pending=0;
+async function saving(p){pending++;document.body.classList.add('is-saving');
+  try{const r=await p;return r}catch(e){toast('Could not save: '+e.message);throw e}
+  finally{pending--;if(!pending)document.body.classList.remove('is-saving')}}
+function logEv(d,obj){const row={saree_id:d.id,event_type:'update',...obj};
+  const tmp={...row,id:'tmp'+Math.random(),created_at:new Date().toISOString(),created_by:S.me&&S.me.user_id,is_important:!!obj.is_important};S.events.unshift(tmp);
+  return ins('design_events',row).then(r=>{Object.assign(tmp,r[0]);return tmp}).catch(e=>{toast('History not saved: '+e.message)})}
+async function patchSaree(d,obj){Object.assign(d,obj);if('stage' in obj)d.stages=(obj.stage||'').split(',').filter(Boolean);
+  return saving(patch('sarees','id=eq.'+d.id,obj))}
+async function upsertWs(d,k,obj){
+  d.ws[k]={saree_id:d.id,componenttype:k,status:'notstarted',iteration_count:1,...(d.ws[k]||{}),...obj};
+  const rows=await saving(rest('workstreams','on_conflict=saree_id,componenttype',{method:'POST',body:JSON.stringify({saree_id:d.id,componenttype:k,...obj,updated_at:new Date().toISOString()}),headers:{Prefer:'resolution=merge-duplicates,return=representation'}}));
+  const row=Array.isArray(rows)?rows[0]:rows;if(row)d.ws[k]={...d.ws[k],...row};return d.ws[k]}
+const wsSnap=w=>({status:w.status||'notstarted',next_action_by:w.next_action_by||null,next_action_date:w.next_action_date||null,next_action_note:w.next_action_note||null,completed_date:w.completed_date||null});
+// Status change. With me / With vendor and no date gets a follow-up 3 days out. Owner gets Undo.
+function setStatus(d,k,st,opts={}){
+  const w=d.ws[k]||{},prev=wsSnap(w),o={status:st,next_action_by:st==='onvendor'?'vendor':st==='onme'?'me':null};
+  if(st==='done')o.completed_date=todayStr();else if(w.completed_date)o.completed_date=null;
+  if((st==='onme'||st==='onvendor')&&!w.started_date)o.started_date=todayStr();
+  let auto=false;if((st==='onme'||st==='onvendor')&&!w.next_action_date){o.next_action_date=addDays(3);auto=true}
+  const p=upsertWs(d,k,o);
+  const lr=lastRound(d,k,'');if(lr&&lr.status==='withvendor'&&(st==='onme'||st==='done'))updRound(d,lr,{status:'received',received_date:todayStr()}).catch(()=>{});
+  logEv(d,{event_type:'status',body:`${CL[k]}: ${STATUS[prev.status]||prev.status} → ${STATUS[st]}`});
+  if(!opts.quiet)toast(`${CL[k]} → ${STATUS[st]}`+(auto?` · follow up ${fmtD(o.next_action_date)}`:''),()=>upsertWs(d,k,prev).then(rerender).catch(()=>{}));
+  return p}
+function toggleStage(d,s){const had=d.stages.includes(s),st=had?d.stages.filter(x=>x!==s):[...d.stages,s],ord=STAGES.filter(x=>st.includes(x));
+  logEv(d,{event_type:'status',body:(had?'Stage removed: ':'Stage: ')+s,is_important:!had});
+  return patchSaree(d,{stage:ord.join(',')||null,current_status:overall(ord)})}
+
+// photos: long side 1400px, JPEG ~82%
+function shrink(file){return new Promise(res=>{
+  if(!/^image\/(jpeg|png|webp|heic|heif)/i.test(file.type))return res(file);
+  const url=URL.createObjectURL(file),img=new Image();
+  img.onload=()=>{const s=Math.min(1,1400/Math.max(img.width,img.height));
+    if(s===1&&file.size<600000){URL.revokeObjectURL(url);return res(file)}
+    const c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
+    c.toBlob(b=>res(b&&b.size<file.size?new File([b],'photo.jpg',{type:'image/jpeg'}):file),'image/jpeg',.82)};
+  img.onerror=()=>{URL.revokeObjectURL(url);res(file)};img.src=url})}
+const slug=s=>String(s||'design').replace(/[^a-z0-9]+/gi,'_').slice(0,36);
+async function uploadBlob(blob,fn,type){
+  await api('/storage/v1/object/design-images/'+encodeURIComponent(fn),{method:'POST',body:blob,headers:{'Content-Type':type,'x-upsert':'true'}});
+  return SB_URL+'/storage/v1/object/public/design-images/'+encodeURIComponent(fn)}
+async function uploadImage(file,name){file=await shrink(file);
+  const ext=((file.name||'').split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';
+  return uploadBlob(file,slug(name)+'_'+Date.now()+'.'+ext,file.type||'image/jpeg')}
+const voiceExt=t=>/mp4|aac/.test(t)?'m4a':/ogg/.test(t)?'ogg':'webm';
+
+// ── VOICE NOTES (recorded audio) ─────────────────────────────────────────────
+// REC holds the live recorder; target is the state object that receives the clip, redraw repaints its form.
+let REC=null;
+async function recToggle(target,redraw){
+  if(REC){if(REC.mr.state==='recording')REC.mr.stop();return}
+  if(!navigator.mediaDevices||!window.MediaRecorder||!window.isSecureContext)return toast('Voice notes need Chrome or Safari on the https link');
+  try{const st=await navigator.mediaDevices.getUserMedia({audio:true}),mr=new MediaRecorder(st),ch=[],t0=Date.now();
+    REC={mr,t0,target};mr.ondataavailable=e=>e.data.size&&ch.push(e.data);
+    mr.onstop=()=>{st.getTracks().forEach(x=>x.stop());clearInterval(REC&&REC.tick);const tg=REC&&REC.target;REC=null;if(!tg||tg.dead)return;
+      const type=mr.mimeType||'audio/webm';tg.voice=new Blob(ch,{type});tg.voiceType=type;tg.secs=Math.round((Date.now()-t0)/1000);tg.voiceUrl=URL.createObjectURL(tg.voice);redraw()};
+    mr.start();redraw();
+    REC.tick=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);document.querySelectorAll('.rec-t').forEach(e=>e.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0'));if(s>=180&&mr.state==='recording')mr.stop()},300);
+  }catch(e){REC=null;toast(e.name==='NotAllowedError'?'Microphone is blocked. Allow it in your browser settings.':'Could not record: '+e.message)}}
+function stopRec(){if(REC){REC.target.dead=true;if(REC.mr.state==='recording')REC.mr.stop()}}
+const voiceBtns=(t,clearAct,recAct)=>t.voiceUrl?`<audio controls src="${t.voiceUrl}"></audio><button class="sec sm" data-act="${clearAct}">Remove voice</button>`
+  :`<button class="sec ${REC&&REC.target===t?'rec-on':''}" data-act="${recAct}">${REC&&REC.target===t?'■ Stop <span class="rec-t">0:00</span>':'● Record voice note'}</button>`;

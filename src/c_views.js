@@ -1,0 +1,235 @@
+
+// ── AUTH SCREENS ─────────────────────────────────────────────────────────────
+const AUTH={staff:[],pick:null,pin:'',busy:false};
+const BRAND='<div class="brand big">UVS DESIGN DESK</div>';
+async function showAuth(msg){
+  $('app').classList.add('hidden');$('auth').classList.remove('hidden');const c=$('auth');c.innerHTML=BRAND+'<p class="mut">Loading…</p>';
+  try{if(!(await rpc('owner_exists')))return renderSetup();AUTH.staff=(await rpc('list_staff_names'))||[];renderNames(msg)}
+  catch(e){c.innerHTML=BRAND+`<h1>Can't reach the database</h1><p class="mut">${esc(e.message)}</p><button data-act="auth-retry">Try again</button>`}}
+function renderSetup(err){$('auth').innerHTML=BRAND+`<h1>Set up your owner login</h1><p class="mut">First time only. Afterwards everyone signs in by tapping their name and typing a PIN.</p>
+  <label for="su-name">Your name</label><input id="su-name" autocomplete="name"/>
+  <div class="two"><div><label for="su-pin">PIN (4–8 digits)</label><input id="su-pin" type="password" inputmode="numeric" maxlength="8"/></div><div><label for="su-pin2">Type PIN again</label><input id="su-pin2" type="password" inputmode="numeric" maxlength="8"/></div></div>
+  <p><button class="wide" data-act="setup">Create owner login</button></p><p class="err">${esc(err||'')}</p>`}
+function renderNames(msg){$('auth').innerHTML=BRAND+`<h1>Who's working?</h1><p class="mut">Tap your name.</p><div class="names">${AUTH.staff.map(s=>
+  `<button class="name-btn" data-act="pick" data-id="${esc(s.user_id)}" data-name="${esc(s.name)}"><span class="av">${esc(initials(s.name))}</span>${esc(s.name)}</button>`).join('')}</div><p class="err">${esc(msg||'')}</p>`}
+function renderPin(err){const n=Math.max(4,AUTH.pin.length);
+  $('auth').innerHTML=BRAND+`<h1>${esc(AUTH.pick.name)}</h1><p class="mut">Enter your PIN.</p>
+  <div class="dots">${Array.from({length:n},(_,i)=>`<span class="${i<AUTH.pin.length?'on':''}"></span>`).join('')}</div>
+  <div class="keypad">${[1,2,3,4,5,6,7,8,9].map(k=>`<button class="key" data-act="key" data-k="${k}">${k}</button>`).join('')}
+  <button class="key" data-act="key" data-k="back" aria-label="Delete">⌫</button><button class="key" data-act="key" data-k="0">0</button>
+  <button class="key ok" data-act="key" data-k="ok" ${AUTH.pin.length<4||AUTH.busy?'disabled':''}>${AUTH.busy?'…':'Sign in'}</button></div>
+  <p class="err">${esc(err||'')}</p><p style="text-align:center"><button class="sec sm" data-act="not-me">Not you?</button></p>`}
+async function pinKey(k){if(AUTH.busy)return;
+  if(k==='back')AUTH.pin=AUTH.pin.slice(0,-1);
+  else if(k==='ok'){if(AUTH.pin.length<4)return renderPin('PIN is at least 4 digits');AUTH.busy=true;renderPin();
+    try{await doLogin(AUTH.pick.id,AUTH.pin);AUTH.busy=false;AUTH.pin='';await start();return}catch(e){AUTH.busy=false;AUTH.pin='';return renderPin(e.message)}}
+  else if(AUTH.pin.length<8)AUTH.pin+=k;renderPin()}
+async function start(){
+  const uid=S.session.user_id||jwtSub(S.session.access_token);
+  const rows=await rest('staff_members','select=user_id,name,role,is_active&user_id=eq.'+uid),me=rows&&rows[0];
+  if(!me||!me.is_active){signOut('This login is switched off. Ask the owner.');return}
+  S.me=me;S.mode=me.role==='owner'?'owner':'staff';S.staffGroup=lsGet('st_sgroup','urgency');S.tab=lsGet('uvs_tab','dash');
+  await loadData();$('auth').classList.add('hidden');$('app').classList.remove('hidden');S.openId=null;render();scrollTo(0,0)}
+
+// ── SHELL ────────────────────────────────────────────────────────────────────
+const TABS=[['dash','Dashboard'],['today','Today'],['designs','Designs'],['samples','Samples'],['colours','Colours'],['production','Production'],['vendors','Vendors'],['updates','Updates']];
+function go(t){S.tab=t;S.trash=false;S.openId=null;lsSet('uvs_tab',t);$('view').innerHTML='';render();scrollTo(0,0)}
+function openD(id){S.openId=id;$('view').innerHTML='';render();scrollTo(0,0)}
+function rerender(){if(S.me)render()}
+function render(){
+  const staff=S.mode==='staff';
+  $('who').textContent=S.me.name+(staff&&isOwner()?' · staff view':'');
+  $('hbtns').innerHTML=(isOwner()?`<button class="hb" data-act="mode" data-v="${staff?'owner':'staff'}">${staff?'Owner view':'Staff view'}</button>`:'')+
+    (isOwner()&&!staff?'<button class="hb" data-act="logins">Logins</button>':'')+`<button class="hb" data-act="refresh" aria-label="Reload">↻</button><button class="hb" data-act="signout">Sign out</button>`;
+  if(staff){$('nav').innerHTML='';$('nav').classList.add('hidden');return renderStaff()}
+  $('nav').classList.remove('hidden');
+  const tb=todayBuckets(),sp=samplePool(),badge={today:tb.overdue.length+tb.today.length,samples:sp.filter(x=>x.r.status==='received'||isLate(x)).length};
+  morph($('nav'),TABS.map(([k,l])=>`<button class="${S.tab===k&&!S.openId?'on':''}" data-act="go" data-v="${k}">${l}${badge[k]?` <span class="nb">${badge[k]}</span>`:''}</button>`).join(''));
+  if(S.openId)return designPage();
+  const v=$('view');
+  ({dash:dashV,today:todayV,designs:listD,samples:samV,colours:colV,production:prodV,vendors:venV,updates:feedV}[S.tab]||dashV)(v);
+}
+function openModal(html){closeModal();const m=document.createElement('div');m.id='modal';m.innerHTML=`<div class="panel" role="dialog" aria-modal="true">${html}</div>`;
+  m.addEventListener('mousedown',e=>{if(e.target===m)closeModal()});document.body.appendChild(m)}
+function closeModal(){const m=$('modal');if(m){stopRec();S.sm&&(S.sm.dead=true);S.sm=null;m.remove()}}
+function confirmBox(title,text,ok,fn){openModal(`<h2>${esc(title)}</h2><p>${esc(text)}</p><div class="mfoot"><button class="sec" data-act="close-modal">Cancel</button><button id="cf-ok">${esc(ok)}</button></div>`);
+  $('cf-ok').onclick=()=>{closeModal();fn()};setTimeout(()=>$('cf-ok').focus(),0)}
+// simple form dialog: fn throws Error(message) to keep it open
+function dlg(title,body,ok,fn){openModal(`<h2>${title}</h2>${body}<p class="err" id="dlg-err"></p><div class="mfoot"><button class="sec" data-act="close-modal">Cancel</button><button id="dlg-ok">${ok}</button></div>`);
+  $('dlg-ok').onclick=async()=>{const b=$('dlg-ok');b.disabled=true;try{await fn();closeModal();rerender()}catch(e){$('dlg-err').textContent=e.message||'Failed';b.disabled=false}}}
+
+// ── TODAY: component follow-ups + reminders ──────────────────────────────────
+function todayItems(){
+  const t=todayStr(),out=[];
+  live().forEach(d=>{compsFor(d).forEach(c=>{const w=d.ws[c.k];if(!w||w.status==='done'||w.status==='hold')return;const date=w.next_action_date;
+    if(!(w.status==='onme'||w.status==='onvendor'||date))return;out.push({kind:'ws',d,c,w,date,diff:date?dayDiff(date,t):null})})});
+  S.rems.filter(r=>r.status==='open').forEach(r=>{const d=D(r.saree_id);if(!d||d.deleted_at)return;if(S.rf==='mine'&&r.assigned_to&&r.assigned_to!==S.me.user_id)return;
+    out.push({kind:'rem',d,r,date:r.due_date,diff:dayDiff(r.due_date,t)})});
+  return out}
+function todayBuckets(items){items=items||todayItems();const b={overdue:[],today:[],onme:[],onvendor:[],later:[],nodate:[]};
+  items.forEach(x=>{if(x.diff!==null&&x.diff<0)b.overdue.push(x);else if(x.diff===0)b.today.push(x);else if(x.kind==='rem')b.later.push(x);
+    else if(x.w.status==='onme')b.onme.push(x);else if(x.w.status==='onvendor')b.onvendor.push(x);if(x.diff===null)b.nodate.push(x)});
+  Object.values(b).forEach(a=>a.sort((p,q)=>(p.date||'9999')<(q.date||'9999')?-1:1));return b}
+function dueLabel(diff){if(diff===null)return['none','No date'];if(diff<0)return['od',plural(-diff,'day')+' overdue'];if(diff===0)return['td','Today'];return['','In '+plural(diff,'day')]}
+const qd=(act,id,k)=>`<div class="qd">${[[1,'Tomorrow'],[3,'+3 days'],[7,'+1 week']].map(([n,l])=>`<button data-act="${act}" data-id="${id}" data-k="${k}" data-n="${n}">${l}</button>`).join('')}</div>`;
+const sbtns=(d,k,st,act)=>`<div class="seg">${['onme','onvendor','done','hold'].map(s=>`<button class="${s===st?'on '+s:''}" data-act="${act}" data-id="${d.id}" data-k="${k}" data-v="${s}">${STATUS[s]}</button>`).join('')}</div>`;
+function trow(x){const [dc,dl]=dueLabel(x.diff),d=x.d;
+  if(x.kind==='rem')return `<div class="item trow ${dc==='od'?'od':''}" id="tr-r${x.r.id}">${thumb(d)}<div class="tmain"><a href="#" data-act="open" data-id="${d.id}"><b>${esc(d.name)}</b></a> <span class="mut">${esc(d.code||'')}</span>
+    <div><span class="tag b">Follow-up</span> ${esc(x.r.note||'Follow up')}</div><div class="mut">For ${esc(x.r.assigned_to?nm(x.r.assigned_to):'anyone')}</div></div>
+    <div class="due ${dc}">${dl}<div class="mut">${fmtD(x.date)}</div></div><div class="tact"><button class="sm" data-act="rem-done" data-id="${x.r.id}">Done</button></div></div>`;
+  const {c,w}=x;
+  return `<div class="item trow ${dc==='od'?'od':''}" id="tr-${d.id}-${c.k}">${thumb(d)}<div class="tmain"><a href="#" data-act="open" data-id="${d.id}"><b>${esc(d.name)}</b></a> <span class="mut">${esc(d.code||'')}</span>
+    <div><span class="tag">${esc(c.l)}</span> ${vtag(vendorOf(d,c.k))}</div>${w.next_action_note?`<div class="mut">${esc(w.next_action_note)}</div>`:''}</div>
+    <div class="due ${dc}">${dl}<input type="date" class="${!x.date?'need':''}" data-chg="tdate" data-id="${d.id}" data-k="${c.k}" value="${esc(x.date||'')}" aria-label="Follow-up date"/>${qd('qdate',d.id,c.k)}</div>
+    <div class="tact">${sbtns(d,c.k,w.status,'tstatus')}</div></div>`}
+function todayV(v){
+  const q=S.q.toLowerCase(),items=todayItems().filter(x=>!q||[x.d.name,x.d.code,x.kind==='ws'?vendorOf(x.d,x.c.k)+' '+x.c.l:x.r.note].join(' ').toLowerCase().includes(q)),b=todayBuckets(items),tab=S.tt;
+  const tabs=[['all','All',b.overdue.length+b.today.length+b.onme.length+b.onvendor.length+b.later.length],['overdue','Overdue',b.overdue.length],['today','Due today',b.today.length],['onme','With me',b.onme.length],['onvendor','With vendors',b.onvendor.length],['later','Follow-ups',b.later.length],['nodate','No date',b.nodate.length]];
+  const sec=(t,a)=>a.length?`<h2>${t} <span class="mut">(${a.length})</span></h2>`+a.map(trow).join(''):'';
+  const body=tab==='all'?sec('Overdue',b.overdue)+sec('Due today',b.today)+sec('With me',b.onme)+sec('With vendors',b.onvendor)+sec('Coming follow-ups',b.later):b[tab].map(trow).join('');
+  morph(v,`<h1>Today</h1><div class="bar"><input id="tq" placeholder="Search design, vendor, part" value="${esc(S.q)}" data-in="q"/>
+    <select data-chg="rf"><option value="all" ${S.rf==='all'?'selected':''}>Everyone's follow-ups</option><option value="mine" ${S.rf==='mine'?'selected':''}>My follow-ups</option></select></div>
+  <div class="chips">${tabs.map(([k,l,n])=>`<button class="pick ${tab===k?'on':''}" data-act="tt" data-v="${k}">${l} <b>${n}</b></button>`).join('')}</div>
+  <div id="tl-body">${body||'<div class="empty">Nothing here. Every follow-up is on track.</div>'}</div>`)}
+
+// ── DASHBOARD ────────────────────────────────────────────────────────────────
+function lastTouch(d){let t=d.created_at||'';const e=S.events.find(x=>x.saree_id===d.id);if(e&&e.created_at>t)t=e.created_at;
+  Object.values(d.ws).forEach(w=>{if(w.updated_at&&w.updated_at>t)t=w.updated_at});d.rounds.forEach(r=>{if(r.updated_at&&r.updated_at>t)t=r.updated_at});return t}
+function dashV(v){
+  const ds=live(),DAY=864e5,tb=todayBuckets(),sp=samplePool(),cnt=s=>ds.filter(d=>d.stages.includes(s)).length,tot=ds.length||1;
+  const stuck=ds.filter(d=>!isDone(d)&&!d.stages.includes('Hold')).map(d=>({d,age:Math.floor((Date.now()-new Date(lastTouch(d)||Date.now()))/DAY)})).filter(x=>x.age>=7).sort((a,b)=>b.age-a.age);
+  const rec=S.events.filter(e=>Date.now()-new Date(e.created_at)<S.rg*DAY&&e.created_by),by={};rec.forEach(e=>by[e.created_by]=(by[e.created_by]||0)+1);
+  const ppl=Object.entries(by).sort((a,b)=>b[1]-a[1]),mx=ppl[0]?ppl[0][1]:1,att=[...tb.overdue,...tb.today].slice(0,6);
+  const back=sp.filter(x=>x.r.status==='received').length,late=sp.filter(isLate).length;
+  const T=[['Total designs',ds.length,'data-act="jump" data-v="All"',''],['In sampling',cnt('Sampling'),'data-act="jump" data-v="Sampling"',''],['Design approved',cnt('Design Approved'),'data-act="jump" data-v="Design Approved"',''],
+    ['Overdue follow-ups',tb.overdue.length,'data-act="go-today" data-v="overdue"',tb.overdue.length?'r':''],['Due today',tb.today.length,'data-act="go-today" data-v="today"',''],
+    ['No update 7+ days',stuck.length,'data-act="scroll" data-v="stk"',stuck.length?'w':''],['Samples came back',back,'data-act="go-samples" data-v="Came back"',back?'w':''],['Late samples',late,'data-act="go-samples" data-v="Late"',late?'r':'']];
+  const attRow=x=>{const d=x.d,lbl=x.kind==='rem'?esc(x.r.note||'Follow up'):`${esc(x.c.l)} · ${esc(STATUS[x.w.status]||'')}${vendorOf(d,x.c.k)?' · '+esc(vendorOf(d,x.c.k)):''}`;
+    return `<div class="item ${x.diff<0?'od':''}"><div><a href="#" data-act="open" data-id="${d.id}"><b>${esc(d.name)}</b></a><div>${lbl}</div><div class="mut">${x.diff<0?'Overdue · ':'Today · '}${fmtD(x.date)}</div></div>
+    ${x.kind==='rem'?`<button class="sm" data-act="rem-done" data-id="${x.r.id}">Done</button>`:`<button class="sm sec" data-act="open" data-id="${d.id}">Open</button>`}</div>`};
+  morph(v,`<h1>Dashboard</h1><div class="stats">${T.map(([l,n,a,c])=>`<button class="stat ${c}" ${a}><b>${n}</b><span>${l}</span></button>`).join('')}</div>
+  <div class="dg"><div><h2>Design pipeline <span class="mut">(tap a stage)</span></h2>${STAGES.map(x=>`<button class="pr" data-act="jump" data-v="${esc(x)}"><span>${esc(x)}</span><span class="pb"><i style="width:${cnt(x)/tot*100}%"></i></span><b>${cnt(x)}</b></button>`).join('')}</div>
+  <div><h2>Needs attention</h2>${att.length?att.map(attRow).join('')+(tb.overdue.length+tb.today.length>6?'<button class="sec sm" data-act="go" data-v="today">See all</button>':''):'<div class="empty">Nothing overdue or due today.</div>'}</div>
+  <div id="stk"><h2>Designs with no update for 7+ days</h2>${stuck.length?stuck.slice(0,8).map(({d,age})=>`<div class="item click" data-act="open" data-id="${d.id}"><div><b>${esc(d.name)}</b> <span class="mut">${esc(d.code||'')}</span><div class="mut">${esc(d.stages.join(', ')||'No stage')}</div></div><span class="tag w">${age} days</span></div>`).join(''):'<div class="empty">Every open design has a recent update.</div>'}</div>
+  <div><h2>Team activity</h2><div class="rg">${[7,30].map(n=>`<button class="sm ${S.rg===n?'':'sec'}" data-act="rg" data-v="${n}">Last ${n} days</button>`).join('')}</div>${ppl.length?ppl.map(([id,n])=>`<button class="pr" data-act="go-updates" data-v="${id}"><span>${esc(nm(id))}</span><span class="pb"><i style="width:${n/mx*100}%"></i></span><b>${n}</b></button>`).join(''):'<div class="empty">No activity in this period.</div>'}</div></div>
+  <h2>Latest updates</h2><div class="tl">${S.events.slice(0,6).map(e=>evHTML(e,true)).join('')||'<div class="empty">No updates yet.</div>'}</div>`)}
+
+// ── DESIGNS ──────────────────────────────────────────────────────────────────
+function sampleLine(d){const ls=allLines(d).map(([k,cs])=>({k,cs,r:lastRound(d,k,cs)})).filter(x=>x.r.status==='withvendor'||x.r.status==='received');
+  return ls.length?ls.slice(0,2).map(x=>`${esc(lineLabel(x.k,x.cs))} round ${x.r.round_no} ${x.r.status==='received'?'came back':'with vendor'}`).join(' · '):''}
+function cards(){const q=S.q.toLowerCase(),l=live().filter(d=>(S.fs==='All'||d.stages.includes(S.fs))&&(S.fp==='All'||d.product===S.fp)&&
+    `${d.name} ${d.code} ${d.fabric||''} ${d.colours||''} ${d.saree_type||''} ${compsFor(d).map(c=>vendorOf(d,c.k)).join(' ')}`.toLowerCase().includes(q));
+  return l.length?l.map(d=>{const n=S.rems.filter(r=>r.saree_id===d.id&&r.status==='open').length,sl=sampleLine(d);
+    return `<div class="card click" data-act="open" data-id="${d.id}" id="cd-${d.id}">${thumb(d,'cimg')}<h3>${esc(d.name)}</h3><div class="mut">${esc([d.code,d.product,d.fabric].filter(Boolean).join(' · '))}</div>
+    <p>${d.stages.map(stag).join(' ')||'<span class="tag">No stage</span>'}</p>${sl?`<div class="mut">${sl}</div>`:''}<div class="mut">${esc(d.colours||'')}${n?`${d.colours?' · ':''}${plural(n,'follow-up')} open`:''}</div></div>`}).join(''):`<div class="empty">${live().length?'No designs match.':'No designs yet. Tap “+ New design” to add the first one.'}</div>`}
+function listD(v){if(S.trash)return trashV(v);
+  const tr=S.designs.filter(d=>d.deleted_at).length;
+  morph(v,`<h1>Designs</h1><div class="bar"><input id="dq" placeholder="Search name, code, fabric, colour, vendor" value="${esc(S.q)}" data-in="q"/>
+  <select data-chg="fs">${['All',...STAGES].map(s=>`<option value="${esc(s)}" ${s===S.fs?'selected':''}>${s==='All'?'All stages':esc(s)}</option>`).join('')}</select>
+  <select data-chg="fp">${['All','Saree','Suit'].map(s=>`<option value="${s}" ${s===S.fp?'selected':''}>${s==='All'?'Sarees and suits':s+'s'}</option>`).join('')}</select>
+  <button data-act="new-design">+ New design</button>${tr?`<button class="sec" data-act="trash">Trash (${tr})</button>`:''}</div><div class="cards">${cards()}</div>`)}
+function trashV(v){const l=S.designs.filter(d=>d.deleted_at);
+  morph(v,`<p><button class="sec sm" data-act="go" data-v="designs">← Designs</button></p><h1>Trash</h1>`+(l.length?l.map(d=>`<div class="item"><div><b>${esc(d.name)}</b> <span class="mut">${esc(d.code||'')}</span><div class="mut">Deleted ${when(d.deleted_at)} by ${esc(nm(d.deleted_by))}${d.delete_reason?' · '+esc(d.delete_reason):''}</div></div><button class="sm" data-act="restore" data-id="${d.id}">Restore</button></div>`).join(''):'<div class="empty">Trash is empty.</div>'))}
+
+// ── SAMPLES ──────────────────────────────────────────────────────────────────
+const SF=['Open','Came back','Late','With vendor','Approved','All'];
+function samV(v){
+  const q=S.q.toLowerCase(),pool=samplePool().filter(x=>{const st=x.r.status;
+    if(S.sf==='Open'&&!(st==='withvendor'||st==='received'))return false;if(S.sf==='Came back'&&st!=='received')return false;if(S.sf==='Late'&&!isLate(x))return false;
+    if(S.sf==='With vendor'&&st!=='withvendor')return false;if(S.sf==='Approved'&&st!=='approved')return false;
+    if(S.vf!=='all'&&x.r.vendor!==S.vf)return false;return !q||[x.d.name,x.d.code,x.r.vendor,lineLabel(x.k,x.cs)].join(' ').toLowerCase().includes(q)});
+  const ord={received:0,withvendor:1,approved:2,rejected:3};pool.sort((a,b)=>(ord[a.r.status]-ord[b.r.status])||(isLate(b)-isLate(a))||((a.r.due_date||'9')<(b.r.due_date||'9')?-1:1));
+  const vendors=[...new Set(S.designs.flatMap(d=>d.rounds.map(r=>r.vendor)).filter(Boolean))].sort();
+  const row=x=>{const {d,k,cs,r}=x,A=(act,cls,l)=>`<button class="sm ${cls}" data-act="${act}" data-id="${d.id}" data-k="${k}" data-cs="${cs}">${l}</button>`,late=isLate(x);
+    return `<div class="item ${late?'od':r.status==='received'?'bk':''}" id="sr-${d.id}-${k}-${cs}">${thumb(d)}<div class="tmain"><a href="#" data-act="open" data-id="${d.id}"><b>${esc(d.name)}</b></a> <span class="mut">${esc(d.code||'')} · ${esc(lineLabel(k,cs))} · round ${r.round_no}</span>
+    <div>${vtag(r.vendor)} <span class="tag ${r.status==='received'?'w':r.status==='approved'?'g':late?'r':''}">${late?'Late':RST[r.status]}</span></div>
+    <div class="mut">Sent ${fmtD(r.sent_date)||'—'}${r.due_date?' · due '+fmtD(r.due_date):''}${r.received_date?' · back '+fmtD(r.received_date):''}${late?` · <b class="redt">${plural(-x.diff,'day')} late</b>`:''}</div></div>
+    <div class="tact">${r.status==='withvendor'?A('sm-back','','It came back'):r.status==='received'?A('sm-ok','ok','✓ Approve')+A('sm-no','warn','Needs changes'):A('sm-send','sec','New round')}</div></div>`};
+  morph(v,`<h1>Samples</h1><div class="bar"><input id="sq" placeholder="Search design, vendor, part" value="${esc(S.q)}" data-in="q"/>
+  <select data-chg="sf">${SF.map(s=>`<option ${s===S.sf?'selected':''}>${s}</option>`).join('')}</select>
+  <select data-chg="vf"><option value="all">All vendors</option>${vendors.map(n=>`<option ${S.vf===n?'selected':''}>${esc(n)}</option>`).join('')}</select></div>
+  <p class="mut">Send a sample from any design's page: each part (saree, blouse, border…) and the full design, in base colours or a colour scheme.</p>
+  ${pool.length?pool.map(row).join(''):'<div class="empty">No samples match.</div>'}`)}
+
+// ── COLOUR SCHEMES ───────────────────────────────────────────────────────────
+function colV(v){
+  morph(v,`<h1>Colour schemes</h1><p><button data-act="cs-new">+ New colour scheme</button></p>`+(S.schemes.length?S.schemes.map(s=>{
+    const cw=S.cways.filter(w=>w.colour_scheme_id===s.id),ds=cw.map(w=>{const d=D(w.saree_id);return d&&!d.deleted_at?`<a href="#" data-act="open" data-id="${d.id}">${esc(d.name)}</a>${w.status==='Approved'?' ✓':''}`:''}).filter(Boolean);
+    return `<div class="item"><div><b>${esc(s.name)}</b> <span class="tag ${s.status==='Approved'?'g':s.status==='Awaiting approval'?'w':s.status==='Rejected'?'r':''}">${esc(s.status)}</span>
+    <div class="swatches">${(s.colours||[]).map(c=>`<span>${esc(c)}</span>`).join('')}</div>${s.notes?`<div class="mut">${esc(s.notes)}</div>`:''}<div class="mut">Designs: ${ds.join(', ')||'none yet'}</div></div>
+    <div class="tact">${['In development','Rejected'].includes(s.status)?`<button class="sm sec" data-act="cs-st" data-id="${s.id}" data-v="Awaiting approval">Request approval</button>`:''}
+    ${isOwner()&&s.status==='Awaiting approval'?`<button class="sm ok" data-act="cs-st" data-id="${s.id}" data-v="Approved">Approve</button><button class="sm sec" data-act="cs-st" data-id="${s.id}" data-v="Rejected">Reject</button>`:''}
+    <button class="sm sec" data-act="cs-edit" data-id="${s.id}">Edit</button></div></div>`}).join(''):'<div class="empty">No colour schemes yet.</div>'))}
+const cols=v=>v.split(',').map(x=>x.trim()).filter(Boolean);
+function csForm(id){const s=S.schemes.find(x=>x.id===id)||{};
+  dlg(id?'Edit colour scheme':'New colour scheme',`<label for="cf-n">Name *</label><input id="cf-n" value="${esc(s.name||'')}" placeholder="e.g. Festive reds"/>
+  <label for="cf-c">Colours (separate with commas)</label><textarea id="cf-c" placeholder="Red, Maroon, Gold, Navy, Green, Cream">${esc((s.colours||[]).join(', '))}</textarea><label for="cf-o">Notes</label><input id="cf-o" value="${esc(s.notes||'')}"/>`,'Save',async()=>{
+    const n=$('cf-n').value.trim();if(!n)throw new Error('Give the scheme a name');const row={name:n,colours:cols($('cf-c').value),notes:$('cf-o').value.trim()||null};
+    if(id){await saving(patch('colour_schemes','id=eq.'+id,row));Object.assign(s,row)}else{const r=await saving(ins('colour_schemes',row));S.schemes.unshift(r[0])}})}
+
+// ── PRODUCTION ───────────────────────────────────────────────────────────────
+function prodV(v){const t=todayStr();
+  morph(v,`<h1>Production</h1><p><button data-act="run-new">+ New production run</button></p>`+(S.runs.length?S.runs.map(r=>{const ls=S.lines.filter(l=>l.run_id===r.id),tot=ls.reduce((a,l)=>a+(l.quantity_pcs||0),0),late=r.status!=='Delivered'&&ls.some(l=>l.due_date&&l.due_date<t);
+    return `<div class="panel" style="margin-bottom:12px"><div class="row sp"><div><b>${esc(r.name||((sch(r.colour_scheme_id)||{}).name)||'Base colours')}</b> <span class="tag ${r.status==='Delivered'?'g':late?'r':r.status==='In production'?'w':''}">${late?'Late · ':''}${esc(r.status)}</span>
+    <div class="mut">${esc(r.colour_scheme_id?(sch(r.colour_scheme_id)||{}).name||'':'Base colours')} · ${tot} pcs in total</div></div>
+    <div>${r.status==='Planned'?`<button class="sm" data-act="run-st" data-id="${r.id}" data-v="In production">Start</button>`:''}${r.status==='In production'?`<button class="sm ok" data-act="run-st" data-id="${r.id}" data-v="Delivered">Mark delivered</button>`:''}</div></div>
+    ${ls.map(l=>{const d=D(l.saree_id);return `<div class="item ${r.status!=='Delivered'&&l.due_date&&l.due_date<t?'od':''}" style="margin:8px 0 0"><div><a href="#" data-act="open" data-id="${l.saree_id}"><b>${esc(d?d.name:'Design')}</b></a> <span class="mut">${esc(d&&d.code||'')}</span><div class="mut">${esc(l.vendor||'No vendor')}${l.due_date?' · due '+fmtD(l.due_date):''}</div></div><b>${l.quantity_pcs??'–'} pcs</b></div>`}).join('')}</div>`}).join(''):'<div class="empty">No production runs yet. Approve a design (or a colour scheme on it), then create a run.</div>'))}
+function eligible(csId){return live().filter(d=>csId?S.cways.some(w=>w.saree_id===d.id&&w.colour_scheme_id===csId&&w.status==='Approved'):d.stages.includes('Design Approved'))}
+function runLines(){const cs=$('pf-s').value,ds=eligible(cs),vv=$('pf-v').value;
+  $('pf-l').innerHTML=ds.length?ds.map(d=>`<div class="row pl"><span>${esc(d.name)} <span class="mut">${esc(d.code||'')}</span></span><input class="pf-q" data-id="${d.id}" type="number" min="0" inputmode="numeric" placeholder="pcs"/><select class="pf-lv">${vendorOptions('mainsaree',vv||vendorOf(d,'mainsaree'))}</select></div>`).join('')
+    :`<p class="mut">No designs are approved ${cs?'in this colour scheme':'yet'}. ${cs?'Approve the colour scheme sample on a design first.':'Approve a full sample (or tick the Design Approved stage) first.'}</p>`}
+function runForm(){
+  dlg('New production run',`<label for="pf-n">Run name (optional)</label><input id="pf-n" placeholder="e.g. Diwali lot 1"/>
+  <label for="pf-s">Colours</label><select id="pf-s" data-chg="pf-s"><option value="">Base colours</option>${S.schemes.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select>
+  <div class="two"><div><label for="pf-v">Vendor for all</label><select id="pf-v" data-chg="pf-v">${vendorOptions('mainsaree','')}</select></div><div><label for="pf-d">Due date *</label><input id="pf-d" type="date" value="${addDays(30)}"/></div></div>
+  <label>Pieces for each design</label><div id="pf-l"></div>`,'Create run',async()=>{
+    const due=$('pf-d').value;if(!due)throw new Error('Choose a due date');
+    const rows=[...document.querySelectorAll('.pf-q')].map(q=>({n:+q.value,id:q.dataset.id,v:q.parentElement.querySelector('.pf-lv').value})).filter(x=>x.n>0);
+    if(!rows.length)throw new Error('Enter pieces for at least one design');
+    const r=(await saving(ins('production_runs',{name:$('pf-n').value.trim()||null,colour_scheme_id:$('pf-s').value||null})))[0];S.runs.unshift(r);
+    const ls=await saving(ins('production_lines',rows.map(x=>({run_id:r.id,saree_id:x.id,vendor:x.v||null,quantity_pcs:x.n,due_date:due}))));S.lines.push(...ls);
+    rows.forEach(x=>{const d=D(x.id);logEv(d,{event_type:'status',body:`Production run: ${x.n} pcs with ${x.v||'vendor'}, due ${fmtD(due)}`,is_important:true});if(!d.stages.includes('Production'))toggleStage(d,'Production')})});runLines()}
+
+// ── VENDORS ──────────────────────────────────────────────────────────────────
+function vendorGroups(){const g={};S.mfrs.forEach(m=>{(g[m.name]=g[m.name]||[]).push(m)});return Object.entries(g).sort((a,b)=>a[0].localeCompare(b[0]))}
+function vendorLoad(n){const sp=samplePool().filter(x=>x.r.vendor===n&&(x.r.status==='withvendor'||x.r.status==='received')),jobs=[];
+  live().forEach(d=>compsFor(d).forEach(c=>{const w=d.ws[c.k];if(w&&w.status==='onvendor'&&vendorOf(d,c.k)===n)jobs.push({d,c,w})}));return{sp,jobs,late:sp.filter(isLate).length}}
+function venV(v){const q=S.q.toLowerCase(),gs=vendorGroups().filter(([n,rows])=>!q||(n+' '+rows.map(r=>CL[r.category]+' '+(r.city||'')).join(' ')).toLowerCase().includes(q));
+  morph(v,`<h1>Vendors</h1><div class="bar"><input id="vq" placeholder="Search vendor, part, city" value="${esc(S.q)}" data-in="q"/>${isOwner()?'<button data-act="ven-new">+ Add vendor</button>':''}</div>`+(gs.length?gs.map(([n,rows])=>{
+    const m=rows[0],L=vendorLoad(n),act=rows.some(r=>r.active!==false);
+    return `<div class="item click" data-act="ven" data-v="${esc(n)}" style="${act?'':'opacity:.55'}"><div><b>${esc(n)}</b> <span class="mut">${esc(m.city||'')}</span>
+    <div>${rows.map(r=>`<span class="tag">${esc(CL[r.category]||r.category)}</span>`).join(' ')}</div><div class="mut">${esc(m.contact_person||'')}${m.phone?' · '+esc(m.phone):''}${act?'':' · inactive'}</div></div>
+    <div style="text-align:right">${L.sp.length?`<span class="tag">${plural(L.sp.length,'sample')}</span>`:''}${L.late?` <span class="tag r">${L.late} late</span>`:''}${L.jobs.length?` <span class="tag b">${plural(L.jobs.length,'job')}</span>`:''}</div></div>`}).join(''):'<div class="empty">No vendors yet.</div>'))}
+const waNum=p=>{let x=String(p||'').replace(/\D/g,'');if(x.length===10)x='91'+x;return x};
+function venD(n){const rows=S.mfrs.filter(m=>m.name===n),m=rows[0]||{},L=vendorLoad(n);
+  openModal(`<h2>${esc(n)}</h2><div class="mut">${esc([m.contact_person,m.city].filter(Boolean).join(' · '))}</div>
+  <div>${rows.map(r=>`<span class="tag">${esc(CL[r.category]||r.category)}</span>`).join(' ')}</div>
+  ${m.phone?`<p class="row"><a class="btnl" href="tel:${esc(m.phone)}">Call ${esc(m.phone)}</a><a class="btnl sec" href="https://wa.me/${waNum(m.phone)}?text=${encodeURIComponent(vendorMessage(n))}" target="_blank" rel="noopener">WhatsApp</a></p>`:''}
+  ${m.notes?`<p>${esc(m.notes)}</p>`:''}
+  <h2>Samples out (${L.sp.length})</h2>${L.sp.length?L.sp.map(x=>`<div class="item ${isLate(x)?'od':''}"><div><a href="#" data-act="open" data-id="${x.d.id}"><b>${esc(x.d.name)}</b></a> <span class="mut">${esc(lineLabel(x.k,x.cs))} · round ${x.r.round_no}</span><div class="mut">${x.r.status==='received'?'Came back':'Due '+(fmtD(x.r.due_date)||'—')}</div></div></div>`).join(''):'<p class="mut">Nothing out.</p>'}
+  <h2>Jobs with this vendor (${L.jobs.length})</h2>${L.jobs.length?L.jobs.map(x=>`<div class="item"><div><a href="#" data-act="open" data-id="${x.d.id}"><b>${esc(x.d.name)}</b></a> <span class="mut">${esc(x.c.l)}</span><div class="mut">Follow up ${fmtD(x.w.next_action_date)||'—'}</div></div></div>`).join(''):'<p class="mut">None.</p>'}
+  <div class="mfoot"><button class="sec" data-act="close-modal">Close</button>${L.sp.length+L.jobs.length?`<button class="sec" data-act="copy-msg" data-v="${esc(n)}">Copy message</button>`:''}${isOwner()?`<button data-act="ven-edit" data-v="${esc(n)}">Edit</button>`:''}</div>`)}
+function venForm(n){const rows=n?S.mfrs.filter(m=>m.name===n):[],m=rows[0]||{},cats=rows.map(r=>r.category);
+  dlg(n?'Edit vendor':'New vendor',`<label for="vf-n">Name *</label><input id="vf-n" value="${esc(n||'')}" ${n?'disabled':''}/>
+  <label>Makes</label><div class="chk">${COMPS.map(c=>`<label class="pick"><input type="checkbox" class="vf-c" value="${c.k}" ${cats.includes(c.k)?'checked':''}/>${esc(c.l)}</label>`).join('')}</div>
+  <div class="two"><div><label for="vf-p">Phone / WhatsApp</label><input id="vf-p" type="tel" value="${esc(m.phone||'')}"/></div><div><label for="vf-cp">Contact person</label><input id="vf-cp" value="${esc(m.contact_person||'')}"/></div></div>
+  <div class="two"><div><label for="vf-t">City</label><input id="vf-t" value="${esc(m.city||'')}"/></div><div><label for="vf-o">Notes</label><input id="vf-o" value="${esc(m.notes||'')}"/></div></div>
+  ${n?`<label class="pick" style="margin-top:12px"><input type="checkbox" id="vf-a" ${rows.some(r=>r.active!==false)?'checked':''}/> Active</label>`:''}`,'Save',async()=>{
+    const name=n||$('vf-n').value.trim();if(!name)throw new Error('Enter a vendor name');const want=[...document.querySelectorAll('.vf-c:checked')].map(i=>i.value);if(!want.length)throw new Error('Tick at least one part they make');
+    const info={phone:$('vf-p').value.trim()||null,contact_person:$('vf-cp').value.trim()||null,city:$('vf-t').value.trim()||null,notes:$('vf-o').value.trim()||null,active:n?$('vf-a').checked:true};
+    if(!n&&S.mfrs.some(x=>x.name.toLowerCase()===name.toLowerCase()))throw new Error('That vendor already exists. Open it and tap Edit.');
+    for(const r of rows){if(want.includes(r.category)){await saving(patch('manufacturers','id=eq.'+r.id,info));Object.assign(r,info)}else{await saving(del('manufacturers','id=eq.'+r.id));S.mfrs=S.mfrs.filter(x=>x!==r)}}
+    const add=want.filter(c=>!cats.includes(c));if(add.length){const r=await saving(ins('manufacturers',add.map(c=>({name,category:c,...info}))));S.mfrs.push(...r)}
+    S.mfrs.sort((a,b)=>a.name.localeCompare(b.name))})}
+function vendorMessage(v){const L=vendorLoad(v),items=[...L.sp.filter(x=>x.r.status==='withvendor').map(x=>`${x.d.name} – ${lineLabel(x.k,x.cs)} sample (round ${x.r.round_no})`),...L.jobs.map(x=>`${x.d.name} – ${x.c.l}`)];
+  return `Hi ${v}, checking on these:\n`+[...new Set(items)].map((t,i)=>`${i+1}. ${t}`).join('\n')+`\nWhen can we expect them? Thanks.`}
+
+// ── UPDATES FEED ─────────────────────────────────────────────────────────────
+function evHTML(e,showD){const d=D(e.saree_id),t=e.event_type,lk=e.batch_id?S.events.filter(x=>x.batch_id===e.batch_id&&x.id!==e.id).map(x=>(D(x.saree_id)||{}).code).filter(Boolean):[];
+  return `<div class="ev ${t==='status'||t==='sample'?'st':''} ${e.is_important?'imp':''}"><time>${when(e.created_at)} · <b>${esc(nm(e.created_by))}</b>${e.voice_url?' · voice note':''}<button class="star" data-act="star" data-id="${e.id}" aria-label="Mark important">${e.is_important?'★':'☆'}</button></time>
+  <div>${showD&&d?`<a href="#" data-act="open" data-id="${d.id}"><b>${esc(d.name)}</b></a> · `:''}${esc(e.body||'')}</div>
+  ${(e.update_types||[]).length?`<div>${e.update_types.map(c=>`<span class="tag r">${esc(c)}</span>`).join(' ')}</div>`:''}${e.detail?`<div class="mut">${esc(e.detail)}</div>`:''}
+  ${e.voice_url?`<audio controls preload="none" src="${esc(e.voice_url)}"></audio>`:''}${e.photo_url?`<a href="${esc(e.photo_url)}" target="_blank" rel="noopener"><img src="${esc(e.photo_url)}" alt="" loading="lazy"/></a>`:''}${lk.length?`<div class="mut">Same update also on ${esc(lk.join(', '))}</div>`:''}</div>`}
+function feedV(v){const l=S.events.filter(e=>S.uf==='all'||e.created_by===S.uf).filter((e,i,a)=>!e.batch_id||a.findIndex(x=>x.batch_id===e.batch_id)===i).slice(0,200);
+  morph(v,`<h1>Updates</h1><div class="bar"><select data-chg="uf"><option value="all">Everyone</option>${Object.values(S.people).map(p=>`<option value="${p.user_id}" ${S.uf===p.user_id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>
+  <div class="tl">${l.length?l.map(e=>evHTML(e,true)).join(''):'<div class="empty">No updates yet.</div>'}</div>`)}
