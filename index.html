@@ -678,7 +678,7 @@ function todayV(v){
   if(S.tg==='vendor'){const g={};shown.forEach(x=>{const k=(x.kind==='smp'?rvId(x.r):x.kind==='ws'?vendorIdOf(x.d,x.c.k):'')||'_';(g[k]=g[k]||[]).push(x)});
     const urg=a=>a.filter(x=>x.diff!==null&&x.diff<=0).length;
     body=Object.keys(g).sort((a,c)=>(a==='_')-(c==='_')||urg(g[c])-urg(g[a])||vname(a).localeCompare(vname(c))).map(k=>`<div class="vgrp"><h2>${k==='_'?'Follow-ups':esc(vname(k))} <span class="mut">(${g[k].length})</span></h2>
-      ${k==='_'?'':`<button class="sm sec" data-act="visit" data-v="${k}">Vendor visit</button><button class="sm sec" data-act="copy-msg" data-v="${k}">Copy message</button>`}</div>`+capped(g[k].sort(byDate),'g'+k,trow,8)).join('')}
+      ${k==='_'?'':`<button class="sm sec" data-act="visit" data-v="${k}">Samples in / out</button><button class="sm sec" data-act="copy-msg" data-v="${k}">Copy message</button>`}</div>`+capped(g[k].sort(byDate),'g'+k,trow,8)).join('')}
   else body=tab==='all'?sec('Overdue',b.overdue)+sec('Due today',b.today)+sec('Needs me',b.onme)+sec('With vendors',b.onvendor)+sec('Coming follow-ups',b.later):capped(shown.sort(byDate),'tab'+tab,trow);
   const old=isOwner()?legacyParts().length:0;
   morph(v,`<div class="row sp"><h1>Follow ups</h1><div class="seg"><button class="${S.tg!=='vendor'?'on':''}" data-act="tg" data-v="date">By date</button><button class="${S.tg==='vendor'?'on':''}" data-act="tg" data-v="vendor">By vendor</button></div></div>
@@ -822,7 +822,7 @@ function venDBase(id){const m=V(id)||{},L=vendorLoad(id);
   ${m.notes?`<p>${esc(m.notes)}</p>`:''}
   <h2>Samples out (${L.sp.length})</h2>${L.sp.length?L.sp.map(x=>`<div class="item ${isLate(x)?'od':''}"><div><a href="#" data-act="open" data-id="${x.d.id}"><b>${esc(x.d.name)}</b></a> <span class="mut">${esc(lineLabel(x.k,x.cs))} · round ${x.r.round_no}</span><div class="mut">${x.r.status==='received'?'Came back':'Due '+(fmtD(x.r.due_date)||'—')}</div></div></div>`).join(''):'<p class="mut">Nothing out.</p>'}
   <h2>Other jobs with this vendor (${L.jobs.length})</h2>${L.jobs.length?L.jobs.map(x=>`<div class="item"><div><a href="#" data-act="open" data-id="${x.d.id}"><b>${esc(x.d.name)}</b></a> <span class="mut">${esc(x.c.l)}</span><div class="mut">Follow up ${fmtD(x.w.next_action_date)||'—'}</div></div></div>`).join(''):'<p class="mut">None.</p>'}
-  <div class="mfoot"><button class="sec" data-act="close-modal">Close</button><button class="sec" data-act="visit" data-v="${id}">Vendor visit</button>${L.sp.length+L.jobs.length?`<button class="sec" data-act="copy-msg" data-v="${id}">Copy message</button>`:''}${isOwner()?`<button data-act="ven-edit" data-v="${id}">Edit</button>`:''}</div>`)}
+  <div class="mfoot"><button class="sec" data-act="close-modal">Close</button><button class="sec" data-act="visit" data-v="${id}">Samples in / out</button>${L.sp.length+L.jobs.length?`<button class="sec" data-act="copy-msg" data-v="${id}">Copy message</button>`:''}${isOwner()?`<button data-act="ven-edit" data-v="${id}">Edit</button>`:''}</div>`)}
 function venForm(id){const m=V(id)||{},cats=id?catsOf(id):[],others=S.vendors.filter(x=>x.id!==id);
   dlg(id?'Edit vendor':'New vendor',`<label for="vf-n">Name *</label><input id="vf-n" value="${esc(m.name||'')}"/>
   <label>Makes</label><div class="chk" id="vf-makes">${[...COMPS.map(c=>[c.k,c.l]),...customMakes().map(m=>[m,m])].map(([k,l])=>`<label class="pick"><input type="checkbox" class="vf-c" value="${esc(k)}" ${cats.includes(k)?'checked':''}/>${esc(l)}</label>`).join('')}</div>
@@ -876,13 +876,14 @@ function visitLists(vid){const back=[],send=[];
     compsFor(d).forEach(c=>{const w=d.ws[c.k];if(!w||w.status==='done'||w.status==='hold'||roundsOf(d,c.k,'').length)return;if(vendorIdOf(d,c.k)===vid)send.push({d,k:c.k,cs:'',r:null})})});
   return{back,send}}
 const vkey=x=>x.d.id+'|'+x.k+'|'+x.cs;
-function openVisit(vid){S.visit={vid,back:new Set(),send:new Set(),due:addDays(7)};
-  openModal(`<h2>Vendor visit · ${esc(vname(vid))}</h2><div id="vv-body"></div><p class="err" id="vv-err"></p><div class="mfoot"><button class="sec" data-act="close-modal">Cancel</button><button id="vv-save" data-act="vv-save">Save</button></div>`);drawVisit()}
+const HOW={came:'Vendor came by',sent:'We sent it',visit:'We visited'};
+function openVisit(vid){S.visit={vid,back:new Set(),send:new Set(),due:addDays(7),how:'came'};
+  openModal(`<h2>Samples in / out · ${esc(vname(vid))}</h2><div id="vv-body"></div><p class="err" id="vv-err"></p><div class="mfoot"><button class="sec" data-act="close-modal">Cancel</button><button id="vv-save" data-act="vv-save">Save</button></div>`);drawVisit()}
 function drawVisit(){const v=S.visit,b=$('vv-body');if(!v||!b)return;if($('vv-due'))v.due=$('vv-due').value;const L=visitLists(v.vid);
   const row=(x,set,act,sub)=>`<button class="vrow ${set.has(vkey(x))?'on':''}" data-act="${act}" data-v="${esc(vkey(x))}" aria-pressed="${set.has(vkey(x))}"><span class="tick">${set.has(vkey(x))?'✓':''}</span>${thumb(x.d)}<span><b>${esc(x.d.name)}</b><br><span class="mut">${sub}</span></span></button>`;
-  b.innerHTML=`<p class="mut">Tick what came back and what you're handing over. Everything saves together.</p>
-  <h2>Came back</h2>${L.back.length?L.back.map(x=>row(x,v.back,'vv-back',`${esc(lineLabel(x.k,x.cs))} · round ${x.r.round_no}${x.r.due_date?' · due '+fmtD(x.r.due_date):''}`)).join(''):'<p class="mut">Nothing is out with this vendor.</p>'}
-  <h2>Handing over now</h2>${L.send.length?L.send.map(x=>row(x,v.send,'vv-send',`${esc(lineLabel(x.k,x.cs))} · ${x.r?'round '+(x.r.round_no+1)+' (changes from round '+x.r.round_no+')':'first sample'}`)).join(''):'<p class="mut">Nothing is waiting to go to this vendor. Parts show up here once this vendor is set on them.</p>'}
+  b.innerHTML=`<p class="mut">Tick what you got back and what's going to them. Everything saves together.</p>
+  <h2>Received from them</h2>${L.back.length?L.back.map(x=>row(x,v.back,'vv-back',`${esc(lineLabel(x.k,x.cs))} · round ${x.r.round_no}${x.r.due_date?' · due '+fmtD(x.r.due_date):''}`)).join(''):'<p class="mut">Nothing is out with this vendor.</p>'}
+  <h2>Going to them</h2>${L.send.length?L.send.map(x=>row(x,v.send,'vv-send',`${esc(lineLabel(x.k,x.cs))} · ${x.r?'round '+(x.r.round_no+1)+' (changes from round '+x.r.round_no+')':'first sample'}`)).join(''):'<p class="mut">Nothing is waiting to go to this vendor. Parts show up here once this vendor is set on them.</p>'}
   ${v.send.size?`<label for="vv-due">Expected back by</label><input id="vv-due" type="date" value="${esc(v.due)}"/>`:''}`;
   const sv=$('vv-save');if(sv)sv.textContent=v.back.size||v.send.size?`Save (${[v.back.size?v.back.size+' back':'',v.send.size?v.send.size+' sent':''].filter(Boolean).join(', ')})`:'Save'}
 async function saveVisit(){const v=S.visit;if($('vv-due'))v.due=$('vv-due').value;if(!v.back.size&&!v.send.size)return $('vv-err').textContent='Tick at least one sample.';
@@ -894,7 +895,7 @@ async function saveVisit(){const v=S.visit;if($('vv-due'))v.due=$('vv-due').valu
     const msg=[v.back.size?v.back.size+' came back':'',v.send.size?v.send.size+' sent':''].filter(Boolean).join(', ');S.visit=null;closeModal();toast(vname(v.vid)+': '+msg);render()}
   catch(e){$('vv-err').textContent='Could not save: '+e.message;btn.disabled=false;btn.textContent='Save'}}
 function visitPick(){const vs=S.vendors.filter(v=>v.active!==false).map(v=>({v,L:visitLists(v.id)})).sort((a,b)=>(b.L.back.length+b.L.send.length)-(a.L.back.length+a.L.send.length)||a.v.name.localeCompare(b.v.name));
-  openModal(`<h2>Vendor visit</h2><p class="mut">Pick the vendor who came by, or who you're visiting.</p><div class="menu">${vs.map(({v,L})=>`<button class="sec wide" data-act="visit" data-v="${v.id}" style="justify-content:space-between"><span>${esc(v.name)}</span><span class="mut">${L.back.length?L.back.length+' out':''}${L.back.length&&L.send.length?' · ':''}${L.send.length?L.send.length+' to send':''}</span></button>`).join('')}</div><div class="mfoot"><button class="sec" data-act="close-modal">Close</button></div>`)}
+  openModal(`<h2>Samples in / out</h2><p class="mut">Pick the vendor.</p><div class="menu">${vs.map(({v,L})=>`<button class="sec wide" data-act="visit" data-v="${v.id}" style="justify-content:space-between"><span>${esc(v.name)}</span><span class="mut">${L.back.length?L.back.length+' out':''}${L.back.length&&L.send.length?' · ':''}${L.send.length?L.send.length+' to send':''}</span></button>`).join('')}</div><div class="mfoot"><button class="sec" data-act="close-modal">Close</button></div>`)}
 
 function stageBox(d){const {stage,why,auto}=stageOf(d),i=FLOW.indexOf(stage),early=FLOW.indexOf(stage)<=1;
   return `<div class="flow" aria-label="Stage">${FLOW.map((s,j)=>`<span class="${j<i?'past':j===i?'now':''}">${esc(s)}</span>`).join('<i>›</i>')}</div>
@@ -1275,6 +1276,9 @@ Object.assign(SPEC_ACT,{
   'cs-del':el=>{const s=S.schemes.find(x=>x.id===el.dataset.id);sure('Delete '+s.name+'?','Its samples on every design are deleted too.','Delete',async()=>{await saving(rpc('delete_colour_scheme',{p_id:s.id}));closeModal();await loadData();toast('Colour scheme deleted')})},
 });
 
+SPEC_ACT['vv-how']=el=>{S.visit.how=el.dataset.v;drawVisit()};
+SPEC_ACT['sm-how']=el=>{grabSm();S.sm.how=el.dataset.v;drawSm()};
+
 // ── STAFF CHASE LIST ─────────────────────────────────────────────────────────
 function staffItems(){const t=todayStr(),out=[];
   live().forEach(d=>{compsFor(d).forEach(c=>{const w=d.ws[c.k];if(!w||w.status!=='onvendor')return;const r=lastRound(d,c.k,'');
@@ -1300,7 +1304,7 @@ function renderStaff(){
   if(S.staffGroup==='vendor'){const all=[...b.overdue.map(x=>[x,'overdue']),...b.today.map(x=>[x,'today']),...b.waiting.map(x=>[x,'waiting']),...b.nodate.map(x=>[x,'nodate'])],by={};
     all.forEach(([x,s])=>{const v=x.vendor||'No vendor set';(by[v]=by[v]||[]).push([x,s])});const urgent=a=>a.filter(([,s])=>s==='overdue'||s==='today').length;
     body=Object.keys(by).sort((p,q)=>urgent(by[q])-urgent(by[p])||p.localeCompare(q)).map(v=>`<div class="ssec">${v==='No vendor set'?'<b>No vendor set</b>':vtag(v)} <span class="mut">${by[v].length}</span>${urgent(by[v])?` <span class="tag r">${urgent(by[v])} urgent</span>`:''}
-      ${v!=='No vendor set'&&by[v][0][0].vid?`<button class="sm sec" style="margin-left:auto" data-act="copy-msg" data-v="${by[v][0][0].vid}">Copy WhatsApp message</button><button class="sm sec" data-act="visit" data-v="${by[v][0][0].vid}">Vendor visit</button>`:''}</div>${by[v].map(([x,s])=>scard(x,s)).join('')}`).join('')}
+      ${v!=='No vendor set'&&by[v][0][0].vid?`<button class="sm sec" style="margin-left:auto" data-act="copy-msg" data-v="${by[v][0][0].vid}">Copy WhatsApp message</button><button class="sm sec" data-act="visit" data-v="${by[v][0][0].vid}">Samples in / out</button>`:''}</div>${by[v].map(([x,s])=>scard(x,s)).join('')}`).join('')}
   else{const sec=(k,t,hint)=>b[k].length?`<div class="ssec"><h2>${t}</h2><span class="mut">${b[k].length} · ${hint}</span></div>${b[k].map(x=>scard(x,k)).join('')}`:'';
     body=sec('overdue','Overdue','Chase these first')+sec('today','Due today','Before end of day')+sec('waiting','Waiting on vendor','Next call is booked')+sec('nodate','Missing date','Add a follow-up date')}
   morph($('view'),`<h1>Vendor follow-ups <span class="mut">${plural(total,'job')}</span></h1>${seg}${body||'<div class="empty">Nothing to chase right now.</div>'}`)}

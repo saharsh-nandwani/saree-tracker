@@ -233,3 +233,6 @@ Object.assign(SPEC_ACT,{
   'ev-del':el=>{const e=S.events.find(x=>String(x.id)===el.dataset.id);if(!e)return;sure('Delete this update?',(e.body||'').slice(0,120),'Delete',async()=>{await saving(del('design_events','id=eq.'+e.id));S.events=S.events.filter(x=>x!==e)})},
   'cs-del':el=>{const s=S.schemes.find(x=>x.id===el.dataset.id);sure('Delete '+s.name+'?','Its samples on every design are deleted too.','Delete',async()=>{await saving(rpc('delete_colour_scheme',{p_id:s.id}));closeModal();await loadData();toast('Colour scheme deleted')})},
 });
+
+SPEC_ACT['vv-how']=el=>{S.visit.how=el.dataset.v;drawVisit()};
+SPEC_ACT['sm-how']=el=>{grabSm();S.sm.how=el.dataset.v;drawSm()};
