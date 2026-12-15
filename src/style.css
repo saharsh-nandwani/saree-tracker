@@ -158,3 +158,5 @@ body:has(#modal) #toast{bottom:auto;top:calc(12px + env(safe-area-inset-top))}
 .flow span,.flow span.past,.flow span.now{background:none;padding:2px 0;border-radius:0}
 @media(max-width:799px){nav button{position:relative;white-space:nowrap;font-size:12.5px}nav .nb{position:absolute;top:3px;right:50%;margin-right:-34px;font-size:10px;padding:0 5px}}
 body{overflow-wrap:break-word}.tmain,.dhead,.ev,.ev>div,.card,.sl,.ls,.ln{min-width:0;overflow-wrap:anywhere}
+button.danger,.pick.danger{background:#fff;color:var(--redt);border:1px solid #e6aea3}
+.xdel{background:none;color:#a99;padding:0 6px;min-height:30px;min-width:30px;font-size:13px;order:9}

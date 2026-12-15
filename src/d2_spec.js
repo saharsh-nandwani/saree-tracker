@@ -38,7 +38,7 @@ function todayItems(){
 function trow(x){if(x.kind!=='rem')return trowBase(x);const d=x.d,r=x.r,[dc,dl]=r.status==='vendor_done'?['td','Marked done']:dueLabel(x.diff);
   return `<div class="item trow ${dc==='od'?'od':r.status==='vendor_done'?'bk':''}" id="tr-r${r.id}">${thumb(d)}<div class="tmain"><a href="#" data-act="open" data-id="${d.id}"><b>${esc(d.name)}</b></a> <span class="mut">${esc(d.code||'')}</span>
   <div><span class="tag">Follow-up</span> ${r.assigned_vendor?vtag(vname(r.assigned_vendor)):''}</div><div class="mut">${esc(r.note||'Follow up')}${r.assigned_vendor?'':' · for '+esc(remWho(r))}${r.status==='vendor_done'?' · <b>vendor says done</b>':''}</div></div>
-  <div class="tright"><span class="due ${dc}">${dl}${r.status==='vendor_done'?'':' · '+fmtD(r.due_date)}</span><div class="sb">${r.status==='vendor_done'?`<button class="sm ok" data-act="rem-confirm" data-id="${r.id}">✓ Got it</button><button class="sm sec" data-act="rem-reopen" data-id="${r.id}">Not done</button>`:`<button class="sm" data-act="rem-done" data-id="${r.id}">Done</button>`}</div></div></div>`}
+  <div class="tright"><span class="due ${dc}">${dl}${r.status==='vendor_done'?'':' · '+fmtD(r.due_date)}</span><div class="sb">${r.status==='vendor_done'?`<button class="sm ok" data-act="rem-confirm" data-id="${r.id}">✓ Got it</button><button class="sm sec" data-act="rem-reopen" data-id="${r.id}">Not done</button>`:`<button class="sm" data-act="rem-done" data-id="${r.id}">Done</button>`}${isOwner()?`<button class="sm danger" data-act="rem-del" data-id="${r.id}">Delete</button>`:''}</div></div></div>`}
 
 // Dashboard per spec: pipeline, needs attention, vendor activity (7/30 days, tap to open), starred updates.
 function vendorActivity(days){const since=addDays(-days),c={};const add=(id)=>{if(id)c[id]=(c[id]||0)+1};
@@ -100,7 +100,7 @@ async function saveNd(){const name=$('nd-name').value.trim();if(!name){$('nd-err
 // Production per spec: from designs moved to Production, vendor adds runs, you approve / mark received.
 const PST={Proposed:'Vendor proposed','Planned':'In production','In production':'In production',Done:'Vendor says done',Delivered:'Received',Received:'Received',Rejected:'Not approved'};
 function prodRow(l,act){const d=D(l.saree_id);return `<div class="item ${l.status==='Done'||l.status==='Proposed'?'bk':''}">${thumb(d)}<div class="tmain"><a href="#" data-act="open" data-id="${l.saree_id}"><b>${esc(d?d.name:'Design')}</b></a> <span class="mut">${esc(d&&d.code||'')}</span>
-  <div><b>${l.quantity_pcs??'–'} pcs</b>${l.colour?' · '+esc(l.colour):''} · ${vtag(vname(l.vendor_id)||l.vendor)}</div><div class="mut">${PST[l.status]||l.status}${l.due_date?' · due '+fmtD(l.due_date):''}${l.added_by_vendor?' · added by vendor':''}</div></div><div class="tact">${act}</div></div>`}
+  <div><b>${l.quantity_pcs??'–'} pcs</b>${l.colour?' · '+esc(l.colour):''} · ${vtag(vname(l.vendor_id)||l.vendor)}</div><div class="mut">${PST[l.status]||l.status}${l.due_date?' · due '+fmtD(l.due_date):''}${l.added_by_vendor?' · added by vendor':''}</div></div><div class="tact">${act}${isOwner()?`<button class="sm danger" data-act="pl-del" data-id="${l.id}">Delete</button>`:''}</div></div>`}
 function prodV(v){
   const L=S.lines.filter(l=>{const d=D(l.saree_id);return d&&!d.deleted_at}),g=s=>L.filter(l=>s.includes(l.status)),A=(id,st,cls,t)=>`<button class="sm ${cls}" data-act="pl-st" data-id="${id}" data-v="${st}">${t}</button>`;
   const prop=g(['Proposed']),run=g(['Planned','In production']),vd=g(['Done']),rec=g(['Delivered','Received']);
@@ -130,7 +130,7 @@ async function saveProd(){const vid=$('np-v').value,due=$('np-d').value,rows=[..
 const DT={designs:'Designs',vendors:'Vendors',samples:'Samples',followups:'Follow ups',production:'Production',updates:'Updates'};
 function dataRows(k){
   if(k==='designs')return[['Code','Name','Product','Method','Fabric','Stage','On hold','Vendors','Sample rounds','Open follow-ups','Pieces','Created'],live().map(d=>[d.code,d.name,d.product,(d.method||[]).join(' + '),d.fabric,d.stages[0],d.on_hold?'Yes':'',[...new Set(compsFor(d).map(c=>vendorOf(d,c.k)).filter(Boolean))].join(', '),d.rounds.length,S.rems.filter(r=>r.saree_id===d.id&&r.status!=='done').length,d.production_pcs||'',(d.created_at||'').slice(0,10)])];
-  if(k==='vendors')return[['Name','Phone','Place','About','Makes','Samples out','Avg days back','% late','Production pcs'],S.vendors.map(v=>{const L=vendorLoad(v.id);return[v.name,v.phone,v.city,v.notes,catsOf(v.id).map(c=>CL[c]).join(', '),L.sp.length,L.avg??'',L.lateRate??'',S.lines.filter(l=>l.vendor_id===v.id).reduce((a,l)=>a+(l.quantity_pcs||0),0)]})];
+  if(k==='vendors')return[['Name','Phone','Place','About','Makes','Samples out','Avg days back','% late','Production pcs'],S.vendors.map(v=>{const L=vendorLoad(v.id);return[v.name,v.phone,v.city,v.notes,catsOf(v.id).map(c=>CL[c]||c).join(', '),L.sp.length,L.avg??'',L.lateRate??'',S.lines.filter(l=>l.vendor_id===v.id).reduce((a,l)=>a+(l.quantity_pcs||0),0)]})];
   if(k==='samples')return[['Design','Part','Round','Vendor','Status','Sent','Due','Back','Changes','Note'],live().flatMap(d=>d.rounds.map(r=>[d.name,lineLabel(SK(r.componenttype),r.colour_scheme_id||''),r.round_no,rv(r),RST[r.status],r.sent_date,r.due_date,r.received_date,(r.changes||[]).join(', '),r.outcome_note||r.note||r.back_note]))];
   if(k==='followups')return[['Design','Due','Note','For','Status'],S.rems.map(r=>[(D(r.saree_id)||{}).name,r.due_date,r.note,remWho(r),r.status])];
   if(k==='production')return[['Design','Vendor','Pieces','Colour','Status','Due'],S.lines.map(l=>[(D(l.saree_id)||{}).name,vname(l.vendor_id)||l.vendor,l.quantity_pcs,l.colour,PST[l.status]||l.status,l.due_date])];
@@ -207,3 +207,29 @@ const SPEC_CHG={
 const PAGE=60;let more={};
 function capped(list,key,rowFn,size){const n=more[key]||size||PAGE;return list.slice(0,n).map(rowFn).join('')+(list.length>n?`<button class="sec wide" data-act="more-rows" data-v="${key}">Show ${Math.min(PAGE*2,list.length-n)} more of ${list.length-n}</button>`:'')}
 SPEC_ACT['more-rows']=el=>{more[el.dataset.v]=(more[el.dataset.v]||PAGE)+PAGE*2;render()};
+
+// ── DELETES (admin only) and custom makes ──
+const customMakes=()=>[...new Set(S.mfrs.map(m=>m.category).filter(c=>!CL[c]))].sort();
+function trashV(v){const l=S.designs.filter(d=>d.deleted_at);
+  morph(v,`<p><button class="sec sm" data-act="go" data-v="designs">← Designs</button></p><div class="row sp"><h1>Trash</h1>${l.length&&isOwner()?'<button class="sm danger" data-act="trash-empty">Empty Trash</button>':''}</div>`+(l.length?l.map(d=>`<div class="item"><div><b>${esc(d.name)}</b> <span class="mut">${esc(d.code||'')}</span><div class="mut">Deleted ${when(d.deleted_at)} by ${esc(nm(d.deleted_by))}${d.delete_reason?' · '+esc(d.delete_reason):''}</div></div>
+    <div class="tact"><button class="sm" data-act="restore" data-id="${d.id}">Restore</button>${isOwner()?`<button class="sm danger" data-act="d-forever" data-id="${d.id}">Delete forever</button>`:''}</div></div>`).join(''):'<div class="empty">Trash is empty.</div>'))}
+async function hardDeleteDesigns(ids){for(const id of ids){await saving(del('sarees','id=eq.'+id))}
+  const set=new Set(ids);S.designs=S.designs.filter(d=>!set.has(d.id));S.events=S.events.filter(e=>!set.has(e.saree_id));S.rems=S.rems.filter(r=>!set.has(r.saree_id));S.lines=S.lines.filter(l=>!set.has(l.saree_id));S.cways=S.cways.filter(w=>!set.has(w.saree_id))}
+const sure=(title,text,ok,fn)=>confirmBox(title,text,ok,()=>Promise.resolve(fn()).then(()=>render()).catch(e=>toast('Could not delete: '+e.message)));
+Object.assign(SPEC_ACT,{
+  'vf-add':()=>{const i=$('vf-new'),t=i.value.trim();if(!t)return;if(t.length>40)return toast('Keep it under 40 letters');
+    const ex=[...document.querySelectorAll('.vf-c')].find(x=>x.value.toLowerCase()===t.toLowerCase()||(CL[x.value]||'').toLowerCase()===t.toLowerCase());
+    if(ex){ex.checked=true}else $('vf-makes').insertAdjacentHTML('beforeend',`<label class="pick"><input type="checkbox" class="vf-c" value="${esc(t)}" checked/>${esc(t)}</label>`);i.value=''},
+  'ven-del':el=>{const id=el.dataset.v;sure('Delete '+vname(id)+'?','Their parts, samples, follow-ups and production stay, with no vendor set. Their login is switched off. This can\'t be undone.','Delete vendor',async()=>{await saving(rpc('delete_vendor',{p_id:id}));closeModal();await loadData();toast('Vendor deleted')})},
+  'd-forever':el=>{const d=D(el.dataset.id);sure('Delete '+d.name+' forever?','Its parts, samples, history, follow-ups and production go too. This can\'t be undone.','Delete forever',async()=>{await hardDeleteDesigns([d.id]);toast('Deleted')})},
+  'trash-empty':()=>{const ids=S.designs.filter(d=>d.deleted_at).map(d=>d.id);sure(`Delete ${plural(ids.length,'design')} forever?`,'Everything in Trash goes, with its history. This can\'t be undone.','Empty Trash',async()=>{await hardDeleteDesigns(ids);toast('Trash emptied')})},
+  'part-del':el=>{const d=D(S.openId),k=el.dataset.k,n=roundsOf(d,k,'').length;sure('Remove '+CL[k]+'?',n?`Its ${plural(n,'sample round')} will be deleted too.`:'The part goes from this design.','Remove part',async()=>{
+    if(n)await saving(del('sample_rounds',`saree_id=eq.${d.id}&componenttype=eq.${k}`));await saving(del('workstreams',`saree_id=eq.${d.id}&componenttype=eq.${k}`));
+    d.rounds=d.rounds.filter(r=>r.componenttype!==k);delete d.ws[k];d._rc=null;logEv(d,{event_type:'status',body:'Part removed: '+CL[k]})})},
+  'rd-del':el=>{const d=S.designs.find(x=>x.rounds.some(r=>r.id===el.dataset.id)),r=d&&d.rounds.find(x=>x.id===el.dataset.id);if(!r)return;
+    sure(`Delete round ${r.round_no}?`,`${lineLabel(SK(r.componenttype),r.colour_scheme_id||'')} round ${r.round_no} with ${rv(r)||'no vendor'} will be removed.`,'Delete round',async()=>{await saving(del('sample_rounds','id=eq.'+r.id));d.rounds=d.rounds.filter(x=>x!==r);d._rc=null})},
+  'rem-del':el=>{const r=S.rems.find(x=>x.id===el.dataset.id);if(!r)return;sure('Delete this follow-up?',r.note||'Follow up','Delete',async()=>{await saving(del('reminders','id=eq.'+r.id));S.rems=S.rems.filter(x=>x!==r)})},
+  'pl-del':el=>{const l=S.lines.find(x=>x.id===el.dataset.id);if(!l)return;sure('Delete this production entry?',`${(D(l.saree_id)||{}).name||'Design'} · ${l.quantity_pcs} pcs`,'Delete',async()=>{await saving(del('production_lines','id=eq.'+l.id));S.lines=S.lines.filter(x=>x!==l)})},
+  'ev-del':el=>{const e=S.events.find(x=>String(x.id)===el.dataset.id);if(!e)return;sure('Delete this update?',(e.body||'').slice(0,120),'Delete',async()=>{await saving(del('design_events','id=eq.'+e.id));S.events=S.events.filter(x=>x!==e)})},
+  'cs-del':el=>{const s=S.schemes.find(x=>x.id===el.dataset.id);sure('Delete '+s.name+'?','Its samples on every design are deleted too.','Delete',async()=>{await saving(rpc('delete_colour_scheme',{p_id:s.id}));closeModal();await loadData();toast('Colour scheme deleted')})},
+});

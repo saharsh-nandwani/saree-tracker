@@ -197,7 +197,7 @@ function colV(v){
     <button class="sm sec" data-act="cs-edit" data-id="${s.id}">Edit</button></div></div>`}).join(''):'<div class="empty">No colour schemes yet.</div>'))}
 const cols=v=>v.split(',').map(x=>x.trim()).filter(Boolean);
 function csForm(id){const s=S.schemes.find(x=>x.id===id)||{};
-  dlg(id?'Edit colour scheme':'New colour scheme',`<label for="cf-n">Name *</label><input id="cf-n" value="${esc(s.name||'')}" placeholder="e.g. Festive reds"/>
+  dlg(id?'Edit colour scheme':'New colour scheme',`${id&&isOwner()?`<p><button class="sm danger" data-act="cs-del" data-id="${id}">Delete colour scheme</button></p>`:''}<label for="cf-n">Name *</label><input id="cf-n" value="${esc(s.name||'')}" placeholder="e.g. Festive reds"/>
   <label for="cf-c">Colours (separate with commas)</label><textarea id="cf-c" placeholder="Red, Maroon, Gold, Navy, Green, Cream">${esc((s.colours||[]).join(', '))}</textarea><label for="cf-o">Notes</label><input id="cf-o" value="${esc(s.notes||'')}"/>`,'Save',async()=>{
     const n=$('cf-n').value.trim();if(!n)throw new Error('Give the scheme a name');const row={name:n,colours:cols($('cf-c').value),notes:$('cf-o').value.trim()||null};
     if(id){await saving(patch('colour_schemes','id=eq.'+id,row));Object.assign(s,row)}else{const r=await saving(ins('colour_schemes',row));S.schemes.unshift(r[0])}})}
@@ -230,7 +230,7 @@ function vendorLoad(id){const sp=samplePool().filter(x=>rvId(x.r)===id&&(x.r.sta
   live().forEach(d=>compsFor(d).forEach(c=>{const w=d.ws[c.k];if(w&&w.status==='onvendor'&&vendorIdOf(d,c.k)===id&&!(lastRound(d,c.k,'')||{}).status?.match(/withvendor|received/))jobs.push({d,c,w})}));
   const done=S.designs.flatMap(d=>d.rounds).filter(r=>rvId(r)===id&&r.received_date&&r.sent_date),days=done.map(r=>dayDiff(r.received_date,r.sent_date)),lateN=done.filter(r=>r.due_date&&r.received_date>r.due_date).length;
   return{sp,jobs,late:sp.filter(isLate).length,avg:days.length?Math.round(days.reduce((a,b)=>a+b,0)/days.length):null,lateRate:done.length?Math.round(lateN/done.length*100):null,doneN:done.length}}
-function venV(v){const q=S.q.toLowerCase(),vs=S.vendors.filter(x=>!q||(x.name+' '+catsOf(x.id).map(c=>CL[c]).join(' ')+' '+(x.city||'')).toLowerCase().includes(q));
+function venV(v){const q=S.q.toLowerCase(),vs=S.vendors.filter(x=>!q||(x.name+' '+catsOf(x.id).map(c=>CL[c]||c).join(' ')+' '+(x.city||'')).toLowerCase().includes(q));
   morph(v,`<h1>Vendors</h1><div class="bar"><input id="vq" placeholder="Search vendor, part, city" value="${esc(S.q)}" data-in="q"/>${isOwner()?'<button data-act="ven-new">+ Add vendor</button>':''}</div>`+(vs.length?vs.map(m=>{const L=vendorLoad(m.id);
     return `<div class="item click" data-act="ven" data-v="${m.id}" style="${m.active!==false?'':'opacity:.55'}"><div><b>${esc(m.name)}</b> <span class="mut">${esc(m.city||'')}</span>
     <div>${catsOf(m.id).map(c=>`<span class="tag">${esc(CL[c]||c)}</span>`).join(' ')}</div><div class="mut">${esc(m.contact_person||'')}${m.phone?' · '+esc(m.phone):''}${m.active!==false?'':' · inactive'}${L.avg!=null?` · samples back in ${L.avg} days on average`:''}</div></div>
@@ -247,12 +247,13 @@ function venDBase(id){const m=V(id)||{},L=vendorLoad(id);
   <div class="mfoot"><button class="sec" data-act="close-modal">Close</button><button class="sec" data-act="visit" data-v="${id}">Vendor visit</button>${L.sp.length+L.jobs.length?`<button class="sec" data-act="copy-msg" data-v="${id}">Copy message</button>`:''}${isOwner()?`<button data-act="ven-edit" data-v="${id}">Edit</button>`:''}</div>`)}
 function venForm(id){const m=V(id)||{},cats=id?catsOf(id):[],others=S.vendors.filter(x=>x.id!==id);
   dlg(id?'Edit vendor':'New vendor',`<label for="vf-n">Name *</label><input id="vf-n" value="${esc(m.name||'')}"/>
-  <label>Makes</label><div class="chk">${COMPS.map(c=>`<label class="pick"><input type="checkbox" class="vf-c" value="${c.k}" ${cats.includes(c.k)?'checked':''}/>${esc(c.l)}</label>`).join('')}</div>
+  <label>Makes</label><div class="chk" id="vf-makes">${[...COMPS.map(c=>[c.k,c.l]),...customMakes().map(m=>[m,m])].map(([k,l])=>`<label class="pick"><input type="checkbox" class="vf-c" value="${esc(k)}" ${cats.includes(k)?'checked':''}/>${esc(l)}</label>`).join('')}</div>
+  <div class="row" style="margin-top:6px"><input id="vf-new" placeholder="Add an option, e.g. Dyeing, Zari" style="flex:1"/><button class="sm sec" data-act="vf-add">+ Add</button></div>
   <div class="two"><div><label for="vf-p">Phone / WhatsApp</label><input id="vf-p" type="tel" value="${esc(m.phone||'')}"/></div><div><label for="vf-cp">Contact person</label><input id="vf-cp" value="${esc(m.contact_person||'')}"/></div></div>
   <div class="two"><div><label for="vf-t">City</label><input id="vf-t" value="${esc(m.city||'')}"/></div><div><label for="vf-o">Notes</label><input id="vf-o" value="${esc(m.notes||'')}"/></div></div>
   ${id?`<label class="pick" style="margin-top:12px"><input type="checkbox" id="vf-a" ${m.active!==false?'checked':''}/> Active</label>
   <label for="vf-m">Same vendor entered twice? Merge into</label><select id="vf-m"><option value="">Don't merge</option>${others.map(o=>`<option value="${o.id}">${esc(o.name)}</option>`).join('')}</select>
-  <p class="mut">Merging moves every part, sample and production line of ${esc(m.name)} to the vendor you pick, then removes ${esc(m.name)}.</p>`:''}`,'Save',async()=>{
+  <p class="mut">Merging moves every part, sample and production line of ${esc(m.name)} to the vendor you pick, then removes ${esc(m.name)}.</p><p><button class="sm danger" data-act="ven-del" data-v="${id}">Delete vendor</button></p>`:''}`,'Save',async()=>{
     const name=$('vf-n').value.trim();if(!name)throw new Error('Enter a vendor name');const want=[...document.querySelectorAll('.vf-c:checked')].map(i=>i.value);
     const merge=id&&$('vf-m').value;
     if(merge){const to=V(merge);if(!confirm(`Merge ${m.name} into ${to.name}? This can't be undone.`))throw new Error('Not merged');
@@ -271,7 +272,7 @@ function vendorMessage(id){const L=vendorLoad(id),items=[...L.sp.filter(x=>x.r.s
 const saidLine=x=>x.transcript&&x.transcript_lang&&!/^en/.test(x.transcript_lang)?`<div class="said"><b>Said:</b> ${esc(x.transcript)}</div>`:'';
 // ── UPDATES FEED ─────────────────────────────────────────────────────────────
 function evHTML(e,showD){const d=D(e.saree_id),t=e.event_type,lk=e.batch_id?S.events.filter(x=>x.batch_id===e.batch_id&&x.id!==e.id).map(x=>(D(x.saree_id)||{}).code).filter(Boolean):[];
-  return `<div class="ev ${t==='status'||t==='sample'?'st':''} ${e.is_important?'imp':''}"><time>${when(e.created_at)} · <b>${esc(nm(e.created_by))}</b>${e.voice_url?' · voice note':''}<button class="star" data-act="star" data-id="${e.id}" aria-label="Mark important">${e.is_important?'★':'☆'}</button></time>
+  return `<div class="ev ${t==='status'||t==='sample'?'st':''} ${e.is_important?'imp':''}"><time>${when(e.created_at)} · <b>${esc(nm(e.created_by))}</b>${e.voice_url?' · voice note':''}${isOwner()&&!String(e.id).startsWith('tmp')?`<button class="xdel" data-act="ev-del" data-id="${e.id}" aria-label="Delete update">✕</button>`:''}<button class="star" data-act="star" data-id="${e.id}" aria-label="Mark important">${e.is_important?'★':'☆'}</button></time>
   <div>${showD&&d?`<a href="#" data-act="open" data-id="${d.id}"><b>${esc(d.name)}</b></a> · `:''}${esc(e.body||'')}</div>
   ${(e.update_types||[]).length?`<div>${e.update_types.map(c=>`<span class="tag r">${esc(c)}</span>`).join(' ')}</div>`:''}${e.detail?`<div class="mut">${esc(e.detail)}</div>`:''}
   ${e.voice_url?`<audio controls preload="none" src="${esc(e.voice_url)}"></audio>`:''}${saidLine(e)}${e.photo_url?`<a href="${esc(e.photo_url)}" target="_blank" rel="noopener"><img src="${esc(e.photo_url)}" alt="" loading="lazy"/></a>`:''}${lk.length?`<div class="mut">Same update also on ${esc(lk.join(', '))}</div>`:''}</div>`}
@@ -289,7 +290,7 @@ function drawSearch(q){q=q.trim().toLowerCase();const el=$('gs-res');if(!el)retu
   const ds=q?live().filter(d=>`${d.name} ${d.code} ${d.colours||''} ${d.fabric||''} ${d.product} ${compsFor(d).map(c=>vendorOf(d,c.k)).join(' ')}`.toLowerCase().includes(q)).slice(0,12):[];
   const vs=q?S.vendors.filter(v=>v.name.toLowerCase().includes(q)).slice(0,5):[];
   el.innerHTML=!q?'<p class="mut">Start typing. Tap a result to open it.</p>':(ds.map(d=>`<button class="res" data-act="open" data-id="${d.id}">${thumb(d)}<span><b>${esc(d.name)}</b><br><span class="mut">${esc([d.code,d.product,d.stages.join(', ')].filter(Boolean).join(' · '))}</span></span></button>`).join('')+
-    vs.map(v=>`<button class="res" data-act="ven" data-v="${v.id}"><span class="th ph">V</span><span><b>${esc(v.name)}</b><br><span class="mut">Vendor · ${esc(catsOf(v.id).map(c=>CL[c]).join(', '))}</span></span></button>`).join('')||'<p class="mut">Nothing found.</p>')}
+    vs.map(v=>`<button class="res" data-act="ven" data-v="${v.id}"><span class="th ph">V</span><span><b>${esc(v.name)}</b><br><span class="mut">Vendor · ${esc(catsOf(v.id).map(c=>CL[c]||c).join(', '))}</span></span></button>`).join('')||'<p class="mut">Nothing found.</p>')}
 
 // ── VENDOR VISIT: everything that came back and everything handed over, in one go ──
 function visitLists(vid){const back=[],send=[];

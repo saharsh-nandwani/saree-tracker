@@ -21,7 +21,7 @@ function designPage(){
       :`<div><label>Next follow-up</label><input type="date" data-chg="r-date" data-k="${c.k}" value="${esc(w.next_action_date||'')}"/>${qd('r-qdate',d.id,c.k)}</div>`}</div>
     <input class="note" data-chg="r-note" data-k="${c.k}" value="${esc(w.next_action_note||'')}" placeholder="Note, e.g. colour issue, sent by courier" aria-label="${esc(c.l)} note"/>
     <div class="chips" style="margin:8px 0">${st==='hold'?`<button class="pick" data-act="p-st" data-k="${c.k}" data-v="onme">Resume</button>`:`<button class="pick" data-act="p-st" data-k="${c.k}" data-v="hold">Put on hold</button>`}
-      ${st==='done'?`<button class="pick" data-act="p-st" data-k="${c.k}" data-v="onme">Reopen</button>`:out?'':`<button class="pick" data-act="p-st" data-k="${c.k}" data-v="done">Done without a sample</button>`}</div>`};
+      ${st==='done'?`<button class="pick" data-act="p-st" data-k="${c.k}" data-v="onme">Reopen</button>`:out?'':`<button class="pick" data-act="p-st" data-k="${c.k}" data-v="done">Done without a sample</button>`}${isOwner()?`<button class="pick danger" data-act="part-del" data-k="${c.k}">Remove part</button>`:''}</div>`};
   const cw=S.cways.filter(w=>w.saree_id===d.id),freeCs=S.schemes.filter(s=>!cw.some(w=>w.colour_scheme_id===s.id));
   const ev=S.events.filter(e=>e.saree_id===d.id),shown=S.showAll?ev:ev.filter(e=>e.is_important),days={};
   shown.forEach(e=>{const k=ymd(new Date(e.created_at));(days[k]=days[k]||[]).push(e)});const keys=Object.keys(days).sort().reverse(),t=todayStr();
@@ -54,7 +54,7 @@ function designPage(){
       <div class="row" style="margin-top:10px"><select id="cw-pick"><option value="new">+ New colour scheme…</option>${freeCs.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select><button class="sm sec" data-act="cw-add">Add colour scheme</button></div>
 </div>
     <div id="dp-h"><div class="row sp"><h2>History</h2><button class="sm sec" data-act="show-all">${S.showAll?'Important only':'Show everything'}</button></div>
-    <div id="dp-hist">${up.length?`<div class="tl">`+up.map(r=>`<div class="ev up"><time>Coming up · ${fmtD(r.due_date)}${r.due_date<t?' · <b class="redt">overdue</b>':''} · for ${esc(remWho(r))}</time><div>${esc(r.note||'Follow up')} <button class="sm sec" data-act="rem-done" data-id="${r.id}">Done</button></div></div>`).join('')+'</div>':''}
+    <div id="dp-hist">${up.length?`<div class="tl">`+up.map(r=>`<div class="ev up"><time>Coming up · ${fmtD(r.due_date)}${r.due_date<t?' · <b class="redt">overdue</b>':''} · for ${esc(remWho(r))}</time><div>${esc(r.note||'Follow up')} <button class="sm sec" data-act="rem-done" data-id="${r.id}">Done</button>${isOwner()?` <button class="sm danger" data-act="rem-del" data-id="${r.id}">Delete</button>`:''}</div></div>`).join('')+'</div>':''}
     ${keys.map((k,i)=>{const l=days[k];return `<details class="dy" ${i<2?'open':''}><summary><b>${new Date(k+'T00:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})}${k===t?' (today)':''}</b> · ${plural(l.length,'update')}</summary><div class="tl">${l.map(e=>evHTML(e,false)).join('')}</div></details>`}).join('')}
     ${ev.length?'':'<div class="empty">No history yet. Updates, sample rounds and status changes show up here.</div>'}</div>
     ${isOwner()?'<p><button class="sec sm" data-act="del-d">Move design to Trash</button></p>':''}</div>

@@ -24,6 +24,10 @@ def handle(route,req):
         i=json.loads(req.post_data)['p_id'];[r.update(status='vendor_done') for r in DB['reminders'] if r['id']==i];return route.fulfill(status=204,body='')
     if '/rpc/vendor_production_done' in u:
         i=json.loads(req.post_data)['p_id'];[r.update(status='Done') for r in DB['production_lines'] if r['id']==i];return route.fulfill(status=204,body='')
+    if '/rpc/delete_vendor' in u:
+        i=json.loads(req.post_data)['p_id'];DB['vendors']=[v for v in DB['vendors'] if v['id']!=i];return route.fulfill(status=204,body='')
+    if '/rpc/delete_colour_scheme' in u:
+        i=json.loads(req.post_data)['p_id'];DB['colour_schemes']=[v for v in DB['colour_schemes'] if v['id']!=i];return route.fulfill(status=204,body='')
     if '/rpc/add_vendor_login' in u: return route.fulfill(status=200,content_type='application/json',body='"u9"')
     return _h(route,req)
 errs=[]

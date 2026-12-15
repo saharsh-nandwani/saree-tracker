@@ -165,6 +165,8 @@ body:has(#modal) #toast{bottom:auto;top:calc(12px + env(safe-area-inset-top))}
 .flow span,.flow span.past,.flow span.now{background:none;padding:2px 0;border-radius:0}
 @media(max-width:799px){nav button{position:relative;white-space:nowrap;font-size:12.5px}nav .nb{position:absolute;top:3px;right:50%;margin-right:-34px;font-size:10px;padding:0 5px}}
 body{overflow-wrap:break-word}.tmain,.dhead,.ev,.ev>div,.card,.sl,.ls,.ln{min-width:0;overflow-wrap:anywhere}
+button.danger,.pick.danger{background:#fff;color:var(--redt);border:1px solid #e6aea3}
+.xdel{background:none;color:#a99;padding:0 6px;min-height:30px;min-width:30px;font-size:13px;order:9}
 
 </style></head><body>
 <div id="auth" class="hidden"></div>
@@ -548,7 +550,7 @@ function lineBlock(d,k,cs,label,extra){
   ${open?`<div class="lbody">${extra||''}${rs.length?`<div class="tl">${rs.slice().reverse().map(histRow).join('')}</div>`:'<p class="mut">No sample rounds yet.</p>'}
     ${st.r&&st.r.status==='approved'?`<button class="sm sec" data-act="sm-send" data-id="${d.id}" data-k="${k}" data-cs="${cs}">Start a new round</button>`:''}</div>`:''}</div>`}
 function histRow(r){
-  return `<div class="ev ${r.status==='approved'?'st':r.status==='rejected'?'rj':''}"><time>Round ${r.round_no} · ${esc(rv(r)||'No vendor')} · sent ${fmtD(r.sent_date)||'—'}${r.received_date?' · back '+fmtD(r.received_date):''}</time>
+  return `<div class="ev ${r.status==='approved'?'st':r.status==='rejected'?'rj':''}"><time>${isOwner()?`<button class="xdel" data-act="rd-del" data-id="${r.id}" aria-label="Delete round">✕</button>`:''}Round ${r.round_no} · ${esc(rv(r)||'No vendor')} · sent ${fmtD(r.sent_date)||'—'}${r.received_date?' · back '+fmtD(r.received_date):''}</time>
   <div><span class="tag ${r.status==='approved'?'g':r.status==='rejected'?'r':r.status==='received'?'w':''}">${RST[r.status]||r.status}</span>${(r.changes||[]).map(c=>` <span class="tag r">${esc(c)}</span>`).join('')}</div>
   ${r.note?`<div>${esc(r.note)}</div>`:''}${r.back_note?`<div><b>Came back:</b> ${esc(r.back_note)}</div>`:''}${r.outcome_note?`<div><b>Approved:</b> ${esc(r.outcome_note)}</div>`:''}${r.outcome_photo?`<a href="${esc(r.outcome_photo)}" target="_blank" rel="noopener"><img src="${esc(r.outcome_photo)}" alt="Approved sample" loading="lazy"/></a>`:''}${r.voice_url?`<audio controls preload="none" src="${esc(r.voice_url)}"></audio>`:''}${saidLine(r)}${r.photo_url?`<a href="${esc(r.photo_url)}" target="_blank" rel="noopener"><img src="${esc(r.photo_url)}" alt="Sample photo" loading="lazy"/></a>`:''}</div>`}
 
@@ -772,7 +774,7 @@ function colV(v){
     <button class="sm sec" data-act="cs-edit" data-id="${s.id}">Edit</button></div></div>`}).join(''):'<div class="empty">No colour schemes yet.</div>'))}
 const cols=v=>v.split(',').map(x=>x.trim()).filter(Boolean);
 function csForm(id){const s=S.schemes.find(x=>x.id===id)||{};
-  dlg(id?'Edit colour scheme':'New colour scheme',`<label for="cf-n">Name *</label><input id="cf-n" value="${esc(s.name||'')}" placeholder="e.g. Festive reds"/>
+  dlg(id?'Edit colour scheme':'New colour scheme',`${id&&isOwner()?`<p><button class="sm danger" data-act="cs-del" data-id="${id}">Delete colour scheme</button></p>`:''}<label for="cf-n">Name *</label><input id="cf-n" value="${esc(s.name||'')}" placeholder="e.g. Festive reds"/>
   <label for="cf-c">Colours (separate with commas)</label><textarea id="cf-c" placeholder="Red, Maroon, Gold, Navy, Green, Cream">${esc((s.colours||[]).join(', '))}</textarea><label for="cf-o">Notes</label><input id="cf-o" value="${esc(s.notes||'')}"/>`,'Save',async()=>{
     const n=$('cf-n').value.trim();if(!n)throw new Error('Give the scheme a name');const row={name:n,colours:cols($('cf-c').value),notes:$('cf-o').value.trim()||null};
     if(id){await saving(patch('colour_schemes','id=eq.'+id,row));Object.assign(s,row)}else{const r=await saving(ins('colour_schemes',row));S.schemes.unshift(r[0])}})}
@@ -805,7 +807,7 @@ function vendorLoad(id){const sp=samplePool().filter(x=>rvId(x.r)===id&&(x.r.sta
   live().forEach(d=>compsFor(d).forEach(c=>{const w=d.ws[c.k];if(w&&w.status==='onvendor'&&vendorIdOf(d,c.k)===id&&!(lastRound(d,c.k,'')||{}).status?.match(/withvendor|received/))jobs.push({d,c,w})}));
   const done=S.designs.flatMap(d=>d.rounds).filter(r=>rvId(r)===id&&r.received_date&&r.sent_date),days=done.map(r=>dayDiff(r.received_date,r.sent_date)),lateN=done.filter(r=>r.due_date&&r.received_date>r.due_date).length;
   return{sp,jobs,late:sp.filter(isLate).length,avg:days.length?Math.round(days.reduce((a,b)=>a+b,0)/days.length):null,lateRate:done.length?Math.round(lateN/done.length*100):null,doneN:done.length}}
-function venV(v){const q=S.q.toLowerCase(),vs=S.vendors.filter(x=>!q||(x.name+' '+catsOf(x.id).map(c=>CL[c]).join(' ')+' '+(x.city||'')).toLowerCase().includes(q));
+function venV(v){const q=S.q.toLowerCase(),vs=S.vendors.filter(x=>!q||(x.name+' '+catsOf(x.id).map(c=>CL[c]||c).join(' ')+' '+(x.city||'')).toLowerCase().includes(q));
   morph(v,`<h1>Vendors</h1><div class="bar"><input id="vq" placeholder="Search vendor, part, city" value="${esc(S.q)}" data-in="q"/>${isOwner()?'<button data-act="ven-new">+ Add vendor</button>':''}</div>`+(vs.length?vs.map(m=>{const L=vendorLoad(m.id);
     return `<div class="item click" data-act="ven" data-v="${m.id}" style="${m.active!==false?'':'opacity:.55'}"><div><b>${esc(m.name)}</b> <span class="mut">${esc(m.city||'')}</span>
     <div>${catsOf(m.id).map(c=>`<span class="tag">${esc(CL[c]||c)}</span>`).join(' ')}</div><div class="mut">${esc(m.contact_person||'')}${m.phone?' · '+esc(m.phone):''}${m.active!==false?'':' · inactive'}${L.avg!=null?` · samples back in ${L.avg} days on average`:''}</div></div>
@@ -822,12 +824,13 @@ function venDBase(id){const m=V(id)||{},L=vendorLoad(id);
   <div class="mfoot"><button class="sec" data-act="close-modal">Close</button><button class="sec" data-act="visit" data-v="${id}">Vendor visit</button>${L.sp.length+L.jobs.length?`<button class="sec" data-act="copy-msg" data-v="${id}">Copy message</button>`:''}${isOwner()?`<button data-act="ven-edit" data-v="${id}">Edit</button>`:''}</div>`)}
 function venForm(id){const m=V(id)||{},cats=id?catsOf(id):[],others=S.vendors.filter(x=>x.id!==id);
   dlg(id?'Edit vendor':'New vendor',`<label for="vf-n">Name *</label><input id="vf-n" value="${esc(m.name||'')}"/>
-  <label>Makes</label><div class="chk">${COMPS.map(c=>`<label class="pick"><input type="checkbox" class="vf-c" value="${c.k}" ${cats.includes(c.k)?'checked':''}/>${esc(c.l)}</label>`).join('')}</div>
+  <label>Makes</label><div class="chk" id="vf-makes">${[...COMPS.map(c=>[c.k,c.l]),...customMakes().map(m=>[m,m])].map(([k,l])=>`<label class="pick"><input type="checkbox" class="vf-c" value="${esc(k)}" ${cats.includes(k)?'checked':''}/>${esc(l)}</label>`).join('')}</div>
+  <div class="row" style="margin-top:6px"><input id="vf-new" placeholder="Add an option, e.g. Dyeing, Zari" style="flex:1"/><button class="sm sec" data-act="vf-add">+ Add</button></div>
   <div class="two"><div><label for="vf-p">Phone / WhatsApp</label><input id="vf-p" type="tel" value="${esc(m.phone||'')}"/></div><div><label for="vf-cp">Contact person</label><input id="vf-cp" value="${esc(m.contact_person||'')}"/></div></div>
   <div class="two"><div><label for="vf-t">City</label><input id="vf-t" value="${esc(m.city||'')}"/></div><div><label for="vf-o">Notes</label><input id="vf-o" value="${esc(m.notes||'')}"/></div></div>
   ${id?`<label class="pick" style="margin-top:12px"><input type="checkbox" id="vf-a" ${m.active!==false?'checked':''}/> Active</label>
   <label for="vf-m">Same vendor entered twice? Merge into</label><select id="vf-m"><option value="">Don't merge</option>${others.map(o=>`<option value="${o.id}">${esc(o.name)}</option>`).join('')}</select>
-  <p class="mut">Merging moves every part, sample and production line of ${esc(m.name)} to the vendor you pick, then removes ${esc(m.name)}.</p>`:''}`,'Save',async()=>{
+  <p class="mut">Merging moves every part, sample and production line of ${esc(m.name)} to the vendor you pick, then removes ${esc(m.name)}.</p><p><button class="sm danger" data-act="ven-del" data-v="${id}">Delete vendor</button></p>`:''}`,'Save',async()=>{
     const name=$('vf-n').value.trim();if(!name)throw new Error('Enter a vendor name');const want=[...document.querySelectorAll('.vf-c:checked')].map(i=>i.value);
     const merge=id&&$('vf-m').value;
     if(merge){const to=V(merge);if(!confirm(`Merge ${m.name} into ${to.name}? This can't be undone.`))throw new Error('Not merged');
@@ -846,7 +849,7 @@ function vendorMessage(id){const L=vendorLoad(id),items=[...L.sp.filter(x=>x.r.s
 const saidLine=x=>x.transcript&&x.transcript_lang&&!/^en/.test(x.transcript_lang)?`<div class="said"><b>Said:</b> ${esc(x.transcript)}</div>`:'';
 // ── UPDATES FEED ─────────────────────────────────────────────────────────────
 function evHTML(e,showD){const d=D(e.saree_id),t=e.event_type,lk=e.batch_id?S.events.filter(x=>x.batch_id===e.batch_id&&x.id!==e.id).map(x=>(D(x.saree_id)||{}).code).filter(Boolean):[];
-  return `<div class="ev ${t==='status'||t==='sample'?'st':''} ${e.is_important?'imp':''}"><time>${when(e.created_at)} · <b>${esc(nm(e.created_by))}</b>${e.voice_url?' · voice note':''}<button class="star" data-act="star" data-id="${e.id}" aria-label="Mark important">${e.is_important?'★':'☆'}</button></time>
+  return `<div class="ev ${t==='status'||t==='sample'?'st':''} ${e.is_important?'imp':''}"><time>${when(e.created_at)} · <b>${esc(nm(e.created_by))}</b>${e.voice_url?' · voice note':''}${isOwner()&&!String(e.id).startsWith('tmp')?`<button class="xdel" data-act="ev-del" data-id="${e.id}" aria-label="Delete update">✕</button>`:''}<button class="star" data-act="star" data-id="${e.id}" aria-label="Mark important">${e.is_important?'★':'☆'}</button></time>
   <div>${showD&&d?`<a href="#" data-act="open" data-id="${d.id}"><b>${esc(d.name)}</b></a> · `:''}${esc(e.body||'')}</div>
   ${(e.update_types||[]).length?`<div>${e.update_types.map(c=>`<span class="tag r">${esc(c)}</span>`).join(' ')}</div>`:''}${e.detail?`<div class="mut">${esc(e.detail)}</div>`:''}
   ${e.voice_url?`<audio controls preload="none" src="${esc(e.voice_url)}"></audio>`:''}${saidLine(e)}${e.photo_url?`<a href="${esc(e.photo_url)}" target="_blank" rel="noopener"><img src="${esc(e.photo_url)}" alt="" loading="lazy"/></a>`:''}${lk.length?`<div class="mut">Same update also on ${esc(lk.join(', '))}</div>`:''}</div>`}
@@ -864,7 +867,7 @@ function drawSearch(q){q=q.trim().toLowerCase();const el=$('gs-res');if(!el)retu
   const ds=q?live().filter(d=>`${d.name} ${d.code} ${d.colours||''} ${d.fabric||''} ${d.product} ${compsFor(d).map(c=>vendorOf(d,c.k)).join(' ')}`.toLowerCase().includes(q)).slice(0,12):[];
   const vs=q?S.vendors.filter(v=>v.name.toLowerCase().includes(q)).slice(0,5):[];
   el.innerHTML=!q?'<p class="mut">Start typing. Tap a result to open it.</p>':(ds.map(d=>`<button class="res" data-act="open" data-id="${d.id}">${thumb(d)}<span><b>${esc(d.name)}</b><br><span class="mut">${esc([d.code,d.product,d.stages.join(', ')].filter(Boolean).join(' · '))}</span></span></button>`).join('')+
-    vs.map(v=>`<button class="res" data-act="ven" data-v="${v.id}"><span class="th ph">V</span><span><b>${esc(v.name)}</b><br><span class="mut">Vendor · ${esc(catsOf(v.id).map(c=>CL[c]).join(', '))}</span></span></button>`).join('')||'<p class="mut">Nothing found.</p>')}
+    vs.map(v=>`<button class="res" data-act="ven" data-v="${v.id}"><span class="th ph">V</span><span><b>${esc(v.name)}</b><br><span class="mut">Vendor · ${esc(catsOf(v.id).map(c=>CL[c]||c).join(', '))}</span></span></button>`).join('')||'<p class="mut">Nothing found.</p>')}
 
 // ── VENDOR VISIT: everything that came back and everything handed over, in one go ──
 function visitLists(vid){const back=[],send=[];
@@ -914,7 +917,7 @@ function designPage(){
       :`<div><label>Next follow-up</label><input type="date" data-chg="r-date" data-k="${c.k}" value="${esc(w.next_action_date||'')}"/>${qd('r-qdate',d.id,c.k)}</div>`}</div>
     <input class="note" data-chg="r-note" data-k="${c.k}" value="${esc(w.next_action_note||'')}" placeholder="Note, e.g. colour issue, sent by courier" aria-label="${esc(c.l)} note"/>
     <div class="chips" style="margin:8px 0">${st==='hold'?`<button class="pick" data-act="p-st" data-k="${c.k}" data-v="onme">Resume</button>`:`<button class="pick" data-act="p-st" data-k="${c.k}" data-v="hold">Put on hold</button>`}
-      ${st==='done'?`<button class="pick" data-act="p-st" data-k="${c.k}" data-v="onme">Reopen</button>`:out?'':`<button class="pick" data-act="p-st" data-k="${c.k}" data-v="done">Done without a sample</button>`}</div>`};
+      ${st==='done'?`<button class="pick" data-act="p-st" data-k="${c.k}" data-v="onme">Reopen</button>`:out?'':`<button class="pick" data-act="p-st" data-k="${c.k}" data-v="done">Done without a sample</button>`}${isOwner()?`<button class="pick danger" data-act="part-del" data-k="${c.k}">Remove part</button>`:''}</div>`};
   const cw=S.cways.filter(w=>w.saree_id===d.id),freeCs=S.schemes.filter(s=>!cw.some(w=>w.colour_scheme_id===s.id));
   const ev=S.events.filter(e=>e.saree_id===d.id),shown=S.showAll?ev:ev.filter(e=>e.is_important),days={};
   shown.forEach(e=>{const k=ymd(new Date(e.created_at));(days[k]=days[k]||[]).push(e)});const keys=Object.keys(days).sort().reverse(),t=todayStr();
@@ -947,7 +950,7 @@ function designPage(){
       <div class="row" style="margin-top:10px"><select id="cw-pick"><option value="new">+ New colour scheme…</option>${freeCs.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select><button class="sm sec" data-act="cw-add">Add colour scheme</button></div>
 </div>
     <div id="dp-h"><div class="row sp"><h2>History</h2><button class="sm sec" data-act="show-all">${S.showAll?'Important only':'Show everything'}</button></div>
-    <div id="dp-hist">${up.length?`<div class="tl">`+up.map(r=>`<div class="ev up"><time>Coming up · ${fmtD(r.due_date)}${r.due_date<t?' · <b class="redt">overdue</b>':''} · for ${esc(remWho(r))}</time><div>${esc(r.note||'Follow up')} <button class="sm sec" data-act="rem-done" data-id="${r.id}">Done</button></div></div>`).join('')+'</div>':''}
+    <div id="dp-hist">${up.length?`<div class="tl">`+up.map(r=>`<div class="ev up"><time>Coming up · ${fmtD(r.due_date)}${r.due_date<t?' · <b class="redt">overdue</b>':''} · for ${esc(remWho(r))}</time><div>${esc(r.note||'Follow up')} <button class="sm sec" data-act="rem-done" data-id="${r.id}">Done</button>${isOwner()?` <button class="sm danger" data-act="rem-del" data-id="${r.id}">Delete</button>`:''}</div></div>`).join('')+'</div>':''}
     ${keys.map((k,i)=>{const l=days[k];return `<details class="dy" ${i<2?'open':''}><summary><b>${new Date(k+'T00:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})}${k===t?' (today)':''}</b> · ${plural(l.length,'update')}</summary><div class="tl">${l.map(e=>evHTML(e,false)).join('')}</div></details>`}).join('')}
     ${ev.length?'':'<div class="empty">No history yet. Updates, sample rounds and status changes show up here.</div>'}</div>
     ${isOwner()?'<p><button class="sec sm" data-act="del-d">Move design to Trash</button></p>':''}</div>
@@ -1075,7 +1078,7 @@ function todayItems(){
 function trow(x){if(x.kind!=='rem')return trowBase(x);const d=x.d,r=x.r,[dc,dl]=r.status==='vendor_done'?['td','Marked done']:dueLabel(x.diff);
   return `<div class="item trow ${dc==='od'?'od':r.status==='vendor_done'?'bk':''}" id="tr-r${r.id}">${thumb(d)}<div class="tmain"><a href="#" data-act="open" data-id="${d.id}"><b>${esc(d.name)}</b></a> <span class="mut">${esc(d.code||'')}</span>
   <div><span class="tag">Follow-up</span> ${r.assigned_vendor?vtag(vname(r.assigned_vendor)):''}</div><div class="mut">${esc(r.note||'Follow up')}${r.assigned_vendor?'':' · for '+esc(remWho(r))}${r.status==='vendor_done'?' · <b>vendor says done</b>':''}</div></div>
-  <div class="tright"><span class="due ${dc}">${dl}${r.status==='vendor_done'?'':' · '+fmtD(r.due_date)}</span><div class="sb">${r.status==='vendor_done'?`<button class="sm ok" data-act="rem-confirm" data-id="${r.id}">✓ Got it</button><button class="sm sec" data-act="rem-reopen" data-id="${r.id}">Not done</button>`:`<button class="sm" data-act="rem-done" data-id="${r.id}">Done</button>`}</div></div></div>`}
+  <div class="tright"><span class="due ${dc}">${dl}${r.status==='vendor_done'?'':' · '+fmtD(r.due_date)}</span><div class="sb">${r.status==='vendor_done'?`<button class="sm ok" data-act="rem-confirm" data-id="${r.id}">✓ Got it</button><button class="sm sec" data-act="rem-reopen" data-id="${r.id}">Not done</button>`:`<button class="sm" data-act="rem-done" data-id="${r.id}">Done</button>`}${isOwner()?`<button class="sm danger" data-act="rem-del" data-id="${r.id}">Delete</button>`:''}</div></div></div>`}
 
 // Dashboard per spec: pipeline, needs attention, vendor activity (7/30 days, tap to open), starred updates.
 function vendorActivity(days){const since=addDays(-days),c={};const add=(id)=>{if(id)c[id]=(c[id]||0)+1};
@@ -1137,7 +1140,7 @@ async function saveNd(){const name=$('nd-name').value.trim();if(!name){$('nd-err
 // Production per spec: from designs moved to Production, vendor adds runs, you approve / mark received.
 const PST={Proposed:'Vendor proposed','Planned':'In production','In production':'In production',Done:'Vendor says done',Delivered:'Received',Received:'Received',Rejected:'Not approved'};
 function prodRow(l,act){const d=D(l.saree_id);return `<div class="item ${l.status==='Done'||l.status==='Proposed'?'bk':''}">${thumb(d)}<div class="tmain"><a href="#" data-act="open" data-id="${l.saree_id}"><b>${esc(d?d.name:'Design')}</b></a> <span class="mut">${esc(d&&d.code||'')}</span>
-  <div><b>${l.quantity_pcs??'–'} pcs</b>${l.colour?' · '+esc(l.colour):''} · ${vtag(vname(l.vendor_id)||l.vendor)}</div><div class="mut">${PST[l.status]||l.status}${l.due_date?' · due '+fmtD(l.due_date):''}${l.added_by_vendor?' · added by vendor':''}</div></div><div class="tact">${act}</div></div>`}
+  <div><b>${l.quantity_pcs??'–'} pcs</b>${l.colour?' · '+esc(l.colour):''} · ${vtag(vname(l.vendor_id)||l.vendor)}</div><div class="mut">${PST[l.status]||l.status}${l.due_date?' · due '+fmtD(l.due_date):''}${l.added_by_vendor?' · added by vendor':''}</div></div><div class="tact">${act}${isOwner()?`<button class="sm danger" data-act="pl-del" data-id="${l.id}">Delete</button>`:''}</div></div>`}
 function prodV(v){
   const L=S.lines.filter(l=>{const d=D(l.saree_id);return d&&!d.deleted_at}),g=s=>L.filter(l=>s.includes(l.status)),A=(id,st,cls,t)=>`<button class="sm ${cls}" data-act="pl-st" data-id="${id}" data-v="${st}">${t}</button>`;
   const prop=g(['Proposed']),run=g(['Planned','In production']),vd=g(['Done']),rec=g(['Delivered','Received']);
@@ -1167,7 +1170,7 @@ async function saveProd(){const vid=$('np-v').value,due=$('np-d').value,rows=[..
 const DT={designs:'Designs',vendors:'Vendors',samples:'Samples',followups:'Follow ups',production:'Production',updates:'Updates'};
 function dataRows(k){
   if(k==='designs')return[['Code','Name','Product','Method','Fabric','Stage','On hold','Vendors','Sample rounds','Open follow-ups','Pieces','Created'],live().map(d=>[d.code,d.name,d.product,(d.method||[]).join(' + '),d.fabric,d.stages[0],d.on_hold?'Yes':'',[...new Set(compsFor(d).map(c=>vendorOf(d,c.k)).filter(Boolean))].join(', '),d.rounds.length,S.rems.filter(r=>r.saree_id===d.id&&r.status!=='done').length,d.production_pcs||'',(d.created_at||'').slice(0,10)])];
-  if(k==='vendors')return[['Name','Phone','Place','About','Makes','Samples out','Avg days back','% late','Production pcs'],S.vendors.map(v=>{const L=vendorLoad(v.id);return[v.name,v.phone,v.city,v.notes,catsOf(v.id).map(c=>CL[c]).join(', '),L.sp.length,L.avg??'',L.lateRate??'',S.lines.filter(l=>l.vendor_id===v.id).reduce((a,l)=>a+(l.quantity_pcs||0),0)]})];
+  if(k==='vendors')return[['Name','Phone','Place','About','Makes','Samples out','Avg days back','% late','Production pcs'],S.vendors.map(v=>{const L=vendorLoad(v.id);return[v.name,v.phone,v.city,v.notes,catsOf(v.id).map(c=>CL[c]||c).join(', '),L.sp.length,L.avg??'',L.lateRate??'',S.lines.filter(l=>l.vendor_id===v.id).reduce((a,l)=>a+(l.quantity_pcs||0),0)]})];
   if(k==='samples')return[['Design','Part','Round','Vendor','Status','Sent','Due','Back','Changes','Note'],live().flatMap(d=>d.rounds.map(r=>[d.name,lineLabel(SK(r.componenttype),r.colour_scheme_id||''),r.round_no,rv(r),RST[r.status],r.sent_date,r.due_date,r.received_date,(r.changes||[]).join(', '),r.outcome_note||r.note||r.back_note]))];
   if(k==='followups')return[['Design','Due','Note','For','Status'],S.rems.map(r=>[(D(r.saree_id)||{}).name,r.due_date,r.note,remWho(r),r.status])];
   if(k==='production')return[['Design','Vendor','Pieces','Colour','Status','Due'],S.lines.map(l=>[(D(l.saree_id)||{}).name,vname(l.vendor_id)||l.vendor,l.quantity_pcs,l.colour,PST[l.status]||l.status,l.due_date])];
@@ -1244,6 +1247,32 @@ const SPEC_CHG={
 const PAGE=60;let more={};
 function capped(list,key,rowFn,size){const n=more[key]||size||PAGE;return list.slice(0,n).map(rowFn).join('')+(list.length>n?`<button class="sec wide" data-act="more-rows" data-v="${key}">Show ${Math.min(PAGE*2,list.length-n)} more of ${list.length-n}</button>`:'')}
 SPEC_ACT['more-rows']=el=>{more[el.dataset.v]=(more[el.dataset.v]||PAGE)+PAGE*2;render()};
+
+// ── DELETES (admin only) and custom makes ──
+const customMakes=()=>[...new Set(S.mfrs.map(m=>m.category).filter(c=>!CL[c]))].sort();
+function trashV(v){const l=S.designs.filter(d=>d.deleted_at);
+  morph(v,`<p><button class="sec sm" data-act="go" data-v="designs">← Designs</button></p><div class="row sp"><h1>Trash</h1>${l.length&&isOwner()?'<button class="sm danger" data-act="trash-empty">Empty Trash</button>':''}</div>`+(l.length?l.map(d=>`<div class="item"><div><b>${esc(d.name)}</b> <span class="mut">${esc(d.code||'')}</span><div class="mut">Deleted ${when(d.deleted_at)} by ${esc(nm(d.deleted_by))}${d.delete_reason?' · '+esc(d.delete_reason):''}</div></div>
+    <div class="tact"><button class="sm" data-act="restore" data-id="${d.id}">Restore</button>${isOwner()?`<button class="sm danger" data-act="d-forever" data-id="${d.id}">Delete forever</button>`:''}</div></div>`).join(''):'<div class="empty">Trash is empty.</div>'))}
+async function hardDeleteDesigns(ids){for(const id of ids){await saving(del('sarees','id=eq.'+id))}
+  const set=new Set(ids);S.designs=S.designs.filter(d=>!set.has(d.id));S.events=S.events.filter(e=>!set.has(e.saree_id));S.rems=S.rems.filter(r=>!set.has(r.saree_id));S.lines=S.lines.filter(l=>!set.has(l.saree_id));S.cways=S.cways.filter(w=>!set.has(w.saree_id))}
+const sure=(title,text,ok,fn)=>confirmBox(title,text,ok,()=>Promise.resolve(fn()).then(()=>render()).catch(e=>toast('Could not delete: '+e.message)));
+Object.assign(SPEC_ACT,{
+  'vf-add':()=>{const i=$('vf-new'),t=i.value.trim();if(!t)return;if(t.length>40)return toast('Keep it under 40 letters');
+    const ex=[...document.querySelectorAll('.vf-c')].find(x=>x.value.toLowerCase()===t.toLowerCase()||(CL[x.value]||'').toLowerCase()===t.toLowerCase());
+    if(ex){ex.checked=true}else $('vf-makes').insertAdjacentHTML('beforeend',`<label class="pick"><input type="checkbox" class="vf-c" value="${esc(t)}" checked/>${esc(t)}</label>`);i.value=''},
+  'ven-del':el=>{const id=el.dataset.v;sure('Delete '+vname(id)+'?','Their parts, samples, follow-ups and production stay, with no vendor set. Their login is switched off. This can\'t be undone.','Delete vendor',async()=>{await saving(rpc('delete_vendor',{p_id:id}));closeModal();await loadData();toast('Vendor deleted')})},
+  'd-forever':el=>{const d=D(el.dataset.id);sure('Delete '+d.name+' forever?','Its parts, samples, history, follow-ups and production go too. This can\'t be undone.','Delete forever',async()=>{await hardDeleteDesigns([d.id]);toast('Deleted')})},
+  'trash-empty':()=>{const ids=S.designs.filter(d=>d.deleted_at).map(d=>d.id);sure(`Delete ${plural(ids.length,'design')} forever?`,'Everything in Trash goes, with its history. This can\'t be undone.','Empty Trash',async()=>{await hardDeleteDesigns(ids);toast('Trash emptied')})},
+  'part-del':el=>{const d=D(S.openId),k=el.dataset.k,n=roundsOf(d,k,'').length;sure('Remove '+CL[k]+'?',n?`Its ${plural(n,'sample round')} will be deleted too.`:'The part goes from this design.','Remove part',async()=>{
+    if(n)await saving(del('sample_rounds',`saree_id=eq.${d.id}&componenttype=eq.${k}`));await saving(del('workstreams',`saree_id=eq.${d.id}&componenttype=eq.${k}`));
+    d.rounds=d.rounds.filter(r=>r.componenttype!==k);delete d.ws[k];d._rc=null;logEv(d,{event_type:'status',body:'Part removed: '+CL[k]})})},
+  'rd-del':el=>{const d=S.designs.find(x=>x.rounds.some(r=>r.id===el.dataset.id)),r=d&&d.rounds.find(x=>x.id===el.dataset.id);if(!r)return;
+    sure(`Delete round ${r.round_no}?`,`${lineLabel(SK(r.componenttype),r.colour_scheme_id||'')} round ${r.round_no} with ${rv(r)||'no vendor'} will be removed.`,'Delete round',async()=>{await saving(del('sample_rounds','id=eq.'+r.id));d.rounds=d.rounds.filter(x=>x!==r);d._rc=null})},
+  'rem-del':el=>{const r=S.rems.find(x=>x.id===el.dataset.id);if(!r)return;sure('Delete this follow-up?',r.note||'Follow up','Delete',async()=>{await saving(del('reminders','id=eq.'+r.id));S.rems=S.rems.filter(x=>x!==r)})},
+  'pl-del':el=>{const l=S.lines.find(x=>x.id===el.dataset.id);if(!l)return;sure('Delete this production entry?',`${(D(l.saree_id)||{}).name||'Design'} · ${l.quantity_pcs} pcs`,'Delete',async()=>{await saving(del('production_lines','id=eq.'+l.id));S.lines=S.lines.filter(x=>x!==l)})},
+  'ev-del':el=>{const e=S.events.find(x=>String(x.id)===el.dataset.id);if(!e)return;sure('Delete this update?',(e.body||'').slice(0,120),'Delete',async()=>{await saving(del('design_events','id=eq.'+e.id));S.events=S.events.filter(x=>x!==e)})},
+  'cs-del':el=>{const s=S.schemes.find(x=>x.id===el.dataset.id);sure('Delete '+s.name+'?','Its samples on every design are deleted too.','Delete',async()=>{await saving(rpc('delete_colour_scheme',{p_id:s.id}));closeModal();await loadData();toast('Colour scheme deleted')})},
+});
 
 // ── STAFF CHASE LIST ─────────────────────────────────────────────────────────
 function staffItems(){const t=todayStr(),out=[];
