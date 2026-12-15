@@ -17,7 +17,7 @@ USERS={'owner':('Saharsh N','u1'),'staff':('Ramesh','u2'),'vendor':('Jhandawala'
 _h=handle
 def handle(route,req):
     u=req.url
-    if '/auth/v1/token' in u and json.loads(req.post_data).get('password')=='1234':
+    if '/auth/v1/token' in u and (json.loads(req.post_data).get('password')=='1234' or 'refresh_token' in u):
         return route.fulfill(status=200,content_type='application/json',body=json.dumps({'access_token':'x.y.z','refresh_token':'r','expires_in':3600,'user':{'id':USERS[ROLE][1]}}))
     if '/rpc/list_staff_names' in u: return route.fulfill(status=200,content_type='application/json',body=json.dumps([{'user_id':x['user_id'],'name':x['name'],'role':x['role']} for x in DB['staff_members']]))
     if '/rpc/vendor_followup_done' in u:

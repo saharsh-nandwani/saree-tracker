@@ -117,7 +117,8 @@ async function loadData(){
 }
 function prep(d){d.product=d.product||'Saree';d.stages=(d.stage||'').split(',').map(x=>x.trim()).filter(Boolean);d.stageKey=d.stage||'';d.ws=d.ws||{};d.rounds=d.rounds||[];return d}
 const live=()=>S.designs.filter(d=>!d.deleted_at);
-const D=id=>S.designs.find(d=>d.id===id);
+let _dm=null,_da=null,_dn=-1;
+const D=id=>{if(_da!==S.designs||_dn!==S.designs.length){_dm=new Map(S.designs.map(d=>[d.id,d]));_da=S.designs;_dn=S.designs.length}return _dm.get(id)};
 const pgroup=d=>PGROUP[d.product]||'all';
 const compsFor=d=>{const g=pgroup(d);return COMPS.filter(c=>!c.g||g==='all'||c.g.includes(g))};
 const mainK=d=>{const g=pgroup(d);return g==='suit'?'kurta':g==='blouse'?'blouse':'mainsaree'};
@@ -143,7 +144,7 @@ async function saving(p){pending++;document.body.classList.add('is-saving');
   finally{pending--;if(!pending)document.body.classList.remove('is-saving')}}
 function logEv(d,obj){obj={...obj,is_important:!!obj.star};delete obj.star;const row={saree_id:d.id,event_type:'update',...obj};
   const tmp={...row,id:'tmp'+Math.random(),created_at:new Date().toISOString(),created_by:S.me&&S.me.user_id,is_important:!!obj.is_important};S.events.unshift(tmp);
-  return ins('design_events',row).then(r=>{Object.assign(tmp,r[0]);return tmp}).catch(e=>{toast('History not saved: '+e.message)})}
+  return ins('design_events',row).then(r=>{Object.assign(tmp,r[0]);return tmp}).catch(e=>{S.events=S.events.filter(x=>x!==tmp);toast('History not saved: '+e.message);return null})}
 async function patchSaree(d,obj){Object.assign(d,obj);
   return saving(patch('sarees','id=eq.'+d.id,obj))}
 async function upsertWs(d,k,obj){

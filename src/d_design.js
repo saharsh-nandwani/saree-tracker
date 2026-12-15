@@ -70,7 +70,7 @@ async function saveUpdate(){
     if(u.types.length||note||det||u.photo||u.voice){
       const photo=u.photo?await uploadImage(u.photo,d.name):null,voice=u.voice?await uploadBlob(u.voice,'voice_'+slug(d.name)+'_'+Date.now()+'.'+voiceExt(u.voiceType),u.voiceType.split(';')[0]):null;
       const tg=[d.id,...u.also],bt=tg.length>1?crypto.randomUUID():null,body=u.types.length?u.types.join(', ')+(note?' — '+note:''):(note||det||(voice?'Voice note':'Photo'));
-      for(const id of tg)await logEv(D(id),{event_type:'update',body,update_types:u.types.length?u.types:null,detail:det||null,photo_url:photo,voice_url:voice,voice_secs:voice?u.secs:null,transcript:voice&&u.transcript||null,transcript_lang:voice&&u.transcript?u.tlang:null,batch_id:bt});
+      for(const id of tg)if(!await logEv(D(id),{event_type:'update',body,update_types:u.types.length?u.types:null,detail:det||null,photo_url:photo,voice_url:voice,voice_secs:voice?u.secs:null,transcript:voice&&u.transcript||null,transcript_lang:voice&&u.transcript?u.tlang:null,batch_id:bt}))throw new Error('the update did not reach the server');
     }
     if(newSt){const old=d.stages[0];await patchSaree(d,{stage:newSt,current_status:overall([newSt]),...(newSt==='Production'&&pcs?{production_pcs:pcs}:{})});d.stages=[newSt].concat(d.on_hold?['Hold']:[]);
       logEv(d,{event_type:'status',body:`Stage: ${old} → ${newSt}${newSt==='Production'&&pcs?` · ${pcs} pcs`:''}`});

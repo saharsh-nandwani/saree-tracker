@@ -15,7 +15,7 @@ function render(){
   $('who').textContent=S.me.name+(isVendor()?' · vendor':'');
   $('hbtns').innerHTML=(isVendor()?'':'<button class="hb" data-act="gsearch">Search</button>')+`<button class="hb" data-act="refresh" aria-label="Reload">↻</button><button class="hb" data-act="menu">Menu</button>`;
   if(isVendor())return renderVendor();
-  const T=tabsFor(),tb=todayBuckets(),badge={today:tb.overdue.length+tb.today.length},xtra=T.slice(4).some(([k])=>k===S.tab);
+  const T=tabsFor(),badge={today:todayItems().filter(x=>x.diff!==null&&x.diff<=0).length},xtra=T.slice(4).some(([k])=>k===S.tab);
   $('nav').classList.remove('hidden');
   morph($('nav'),T.map(([k,l],i)=>`<button class="${i>3?'xtra ':''}${S.tab===k&&!S.openId?'on':''}" data-act="go" data-v="${k}">${l}${badge[k]?` <span class="nb">${badge[k]}</span>`:''}</button>`).join('')+`<button class="more-btn ${xtra&&!S.openId?'on':''}" data-act="more">More</button>`);
   if(S.openId)return designPage();
@@ -69,9 +69,9 @@ function listD(v){if(S.trash)return trashV(v);
   <div class="cards">${cards()}</div>`)}
 function cards(){const q=S.q.toLowerCase(),sel=S.sel,l=live().filter(d=>(S.fs==='All'||d.stages.includes(S.fs))&&(S.fp==='All'||d.product===S.fp)&&
     `${d.name} ${d.code} ${d.fabric||''} ${d.colours||''} ${(d.method||[]).join(' ')} ${compsFor(d).map(c=>vendorOf(d,c.k)).join(' ')}`.toLowerCase().includes(q));
-  return l.length?l.map(d=>{const n=S.rems.filter(r=>r.saree_id===d.id&&r.status!=='done').length,sl=sampleLine(d),on=sel&&sel.has(d.id);
+  return l.length?capped(l,'cards',d=>{const n=S.rems.filter(r=>r.saree_id===d.id&&r.status!=='done').length,sl=sampleLine(d),on=sel&&sel.has(d.id);
     return `<div class="card click ${on?'picked':''}" data-act="${sel?'sel-tog':'open'}" data-id="${d.id}" id="cd-${d.id}">${sel?`<span class="tick">${on?'✓':''}</span>`:''}${d.image_url?thumb(d,'cimg'):''}<h3>${esc(d.name)}</h3><div class="mut">${esc([d.code,d.product,d.fabric].filter(Boolean).join(' · '))}</div>
-    <p>${d.stages.map(stag).join(' ')}</p>${sl?`<div class="mut">${sl}</div>`:''}${n?`<div class="mut">${plural(n,'follow-up')} open</div>`:''}</div>`}).join(''):`<div class="empty">${live().length?'No designs match.':'No designs yet. Tap “+ New design” to add the first one.'}</div>`}
+    <p>${d.stages.map(stag).join(' ')}</p>${sl?`<div class="mut">${sl}</div>`:''}${n?`<div class="mut">${plural(n,'follow-up')} open</div>`:''}</div>`}):`<div class="empty">${live().length?'No designs match.':'No designs yet. Tap “+ New design” to add the first one.'}</div>`}
 
 // New design per spec.
 function newDesign(){S.nd={file:null,preview:'',method:[]};
@@ -104,7 +104,7 @@ function prodRow(l,act){const d=D(l.saree_id);return `<div class="item ${l.statu
 function prodV(v){
   const L=S.lines.filter(l=>{const d=D(l.saree_id);return d&&!d.deleted_at}),g=s=>L.filter(l=>s.includes(l.status)),A=(id,st,cls,t)=>`<button class="sm ${cls}" data-act="pl-st" data-id="${id}" data-v="${st}">${t}</button>`;
   const prop=g(['Proposed']),run=g(['Planned','In production']),vd=g(['Done']),rec=g(['Delivered','Received']);
-  const sec=(t,a,f)=>a.length?`<h2>${t} <span class="mut">(${a.length})</span></h2>`+a.map(l=>prodRow(l,f(l))).join(''):'';
+  const sec=(t,a,f)=>a.length?`<h2>${t} <span class="mut">(${a.length})</span></h2>`+capped(a,'p'+t,l=>prodRow(l,f(l))):'';
   morph(v,`<div class="row sp"><h1>Production</h1><button data-act="np-open">+ New production</button></div>
   ${sec('Vendor proposed, needs your OK',prop,l=>A(l.id,'In production','ok','Approve')+A(l.id,'Rejected','sec','Not now'))}
   ${sec('Vendor says done, confirm you received it',vd,l=>A(l.id,'Received','ok','✓ Received')+A(l.id,'In production','sec','Not yet'))}
@@ -140,7 +140,7 @@ function dataV(v){if(!isOwner())return morph(v,'<div class="empty">Only admins c
   morph(v,`<div class="row sp"><h1>UVS Data</h1><button class="sec sm" data-act="csv">Download CSV</button></div>
   <div class="chips">${Object.entries(DT).map(([x,l])=>`<button class="pick ${k===x?'on':''}" data-act="dt" data-v="${x}">${l}</button>`).join('')}</div>
   <div class="bar"><input id="dtq" placeholder="Search this table" value="${esc(S.q)}" data-in="q"/></div>
-  <div class="tblw"><table class="tbl"><thead><tr>${h.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${f.map(r=>`<tr>${r.map(c=>`<td>${esc(c??'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="mut">${plural(f.length,'row')}</p>`)}
+  <div class="tblw"><table class="tbl"><thead><tr>${h.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${f.slice(0,300).map(r=>`<tr>${r.map(c=>`<td>${esc(c??'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="mut">${plural(f.length,'row')}${f.length>300?' · showing the first 300. Search to narrow it down, or download the CSV for all of them.':''}</p>`)}
 function downloadCsv(){const k=S.dt||'designs',[h,rows]=dataRows(k),c=x=>'"'+String(x??'').replace(/"/g,'""')+'"',csv=[h,...rows].map(r=>r.map(c).join(',')).join('\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'}));a.download=`uvs-${k}-${todayStr()}.csv`;a.click()}
 
@@ -202,3 +202,8 @@ const SPEC_CHG={
   'up-ra':el=>{if(el.value==='__new'){el.value='';S.up.ra='';const d=D(S.openId);dlg('New vendor','<label for="nv2">Name *</label><input id="nv2"/><label for="nv2p">Phone</label><input id="nv2p" type="tel"/>','Add',async()=>{const n=$('nv2').value.trim();if(!n)throw new Error('Enter a name');let x=V(vidByName(n));if(!x){x=(await saving(ins('vendors',{name:n,phone:$('nv2p').value.trim()||null})))[0];S.vendors.push(x)}S.up.ra='v:'+x.id})}},
   'nd-v':()=>drawNd(),
 };
+
+// Long lists render in pages so big data stays fast on phones.
+const PAGE=60;let more={};
+function capped(list,key,rowFn,size){const n=more[key]||size||PAGE;return list.slice(0,n).map(rowFn).join('')+(list.length>n?`<button class="sec wide" data-act="more-rows" data-v="${key}">Show ${Math.min(PAGE*2,list.length-n)} more of ${list.length-n}</button>`:'')}
+SPEC_ACT['more-rows']=el=>{more[el.dataset.v]=(more[el.dataset.v]||PAGE)+PAGE*2;render()};

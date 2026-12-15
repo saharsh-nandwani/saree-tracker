@@ -156,3 +156,5 @@ body:has(#modal) #toast{bottom:auto;top:calc(12px + env(safe-area-inset-top))}
 .card.picked .tick{background:var(--g);border-color:var(--g)}
 .dg>.panel h2.ph2{margin-top:0}
 .flow span,.flow span.past,.flow span.now{background:none;padding:2px 0;border-radius:0}
+@media(max-width:799px){nav button{position:relative;white-space:nowrap;font-size:12.5px}nav .nb{position:absolute;top:3px;right:50%;margin-right:-34px;font-size:10px;padding:0 5px}}
+body{overflow-wrap:break-word}.tmain,.dhead,.ev,.ev>div,.card,.sl,.ls,.ln{min-width:0;overflow-wrap:anywhere}

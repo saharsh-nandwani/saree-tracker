@@ -163,6 +163,8 @@ body:has(#modal) #toast{bottom:auto;top:calc(12px + env(safe-area-inset-top))}
 .card.picked .tick{background:var(--g);border-color:var(--g)}
 .dg>.panel h2.ph2{margin-top:0}
 .flow span,.flow span.past,.flow span.now{background:none;padding:2px 0;border-radius:0}
+@media(max-width:799px){nav button{position:relative;white-space:nowrap;font-size:12.5px}nav .nb{position:absolute;top:3px;right:50%;margin-right:-34px;font-size:10px;padding:0 5px}}
+body{overflow-wrap:break-word}.tmain,.dhead,.ev,.ev>div,.card,.sl,.ls,.ln{min-width:0;overflow-wrap:anywhere}
 
 </style></head><body>
 <div id="auth" class="hidden"></div>
@@ -289,7 +291,8 @@ async function loadData(){
 }
 function prep(d){d.product=d.product||'Saree';d.stages=(d.stage||'').split(',').map(x=>x.trim()).filter(Boolean);d.stageKey=d.stage||'';d.ws=d.ws||{};d.rounds=d.rounds||[];return d}
 const live=()=>S.designs.filter(d=>!d.deleted_at);
-const D=id=>S.designs.find(d=>d.id===id);
+let _dm=null,_da=null,_dn=-1;
+const D=id=>{if(_da!==S.designs||_dn!==S.designs.length){_dm=new Map(S.designs.map(d=>[d.id,d]));_da=S.designs;_dn=S.designs.length}return _dm.get(id)};
 const pgroup=d=>PGROUP[d.product]||'all';
 const compsFor=d=>{const g=pgroup(d);return COMPS.filter(c=>!c.g||g==='all'||c.g.includes(g))};
 const mainK=d=>{const g=pgroup(d);return g==='suit'?'kurta':g==='blouse'?'blouse':'mainsaree'};
@@ -315,7 +318,7 @@ async function saving(p){pending++;document.body.classList.add('is-saving');
   finally{pending--;if(!pending)document.body.classList.remove('is-saving')}}
 function logEv(d,obj){obj={...obj,is_important:!!obj.star};delete obj.star;const row={saree_id:d.id,event_type:'update',...obj};
   const tmp={...row,id:'tmp'+Math.random(),created_at:new Date().toISOString(),created_by:S.me&&S.me.user_id,is_important:!!obj.is_important};S.events.unshift(tmp);
-  return ins('design_events',row).then(r=>{Object.assign(tmp,r[0]);return tmp}).catch(e=>{toast('History not saved: '+e.message)})}
+  return ins('design_events',row).then(r=>{Object.assign(tmp,r[0]);return tmp}).catch(e=>{S.events=S.events.filter(x=>x!==tmp);toast('History not saved: '+e.message);return null})}
 async function patchSaree(d,obj){Object.assign(d,obj);
   return saving(patch('sarees','id=eq.'+d.id,obj))}
 async function upsertWs(d,k,obj){
@@ -438,11 +441,13 @@ const SK=c=>c||'design';
 const lineLabel=(k,cs)=>k==='design'?(cs?(sch(cs)||{}).name||'Colour scheme':'Full sample'):CL[k];
 const smpName=(k,cs)=>k==='design'&&!cs?'Full sample':lineLabel(k,cs)+' sample';
 const lineCat=(k,d)=>k==='design'?(d?mainK(d):null):k;
-function roundsOf(d,k,cs){return d.rounds.filter(r=>SK(r.componenttype)===k&&(k!=='design'||(r.colour_scheme_id||'')===(cs||''))).sort((a,b)=>a.round_no-b.round_no)}
+function roundIdx(d){if(d._rc&&d._rn===d.rounds.length)return d._rc;const m={};d.rounds.forEach(r=>{const k=SK(r.componenttype),key=k+'|'+(k==='design'?(r.colour_scheme_id||''):'');(m[key]=m[key]||[]).push(r)});
+  Object.values(m).forEach(a=>a.sort((x,y)=>x.round_no-y.round_no));d._rc=m;d._rn=d.rounds.length;return m}
+function roundsOf(d,k,cs){return roundIdx(d)[k+'|'+(k==='design'?(cs||''):'')]||[]}
 function lastRound(d,k,cs){const r=roundsOf(d,k,cs);return r[r.length-1]||null}
 async function insRound(d,obj){const r=(await saving(ins('sample_rounds',{saree_id:d.id,...obj})))[0];d.rounds.push(r);return r}
 function updRound(d,r,obj){Object.assign(r,obj);return saving(patch('sample_rounds','id=eq.'+r.id,{...obj,updated_at:new Date().toISOString()}))}
-function allLines(d){const seen=new Set(),out=[];d.rounds.forEach(r=>{const k=SK(r.componenttype),cs=k==='design'?(r.colour_scheme_id||''):'',key=k+'|'+cs;if(!seen.has(key)){seen.add(key);out.push([k,cs])}});return out}
+function allLines(d){return Object.keys(roundIdx(d)).map(key=>key.split('|'))}
 function samplePool(){const t=todayStr(),out=[];
   live().forEach(d=>allLines(d).forEach(([k,cs])=>{const r=lastRound(d,k,cs);if(r)out.push({d,k,cs,r,diff:r.due_date?dayDiff(r.due_date,t):null})}));return out}
 const isLate=x=>x.r.status==='withvendor'&&x.diff!==null&&x.diff<0;
@@ -564,9 +569,9 @@ async function saveStep(){grabSt();const m=S.st,d=D(m.id),err=$('st-err'),btn=$(
   const note=m.note.trim();if(m.kind!=='back'&&!note&&!m.voice)return err.textContent=m.kind==='ok'?'Write what is approved.':'Write a note or record one.';
   btn.disabled=true;btn.textContent='Saving…';
   try{const photo=m.photo?await uploadImage(m.photo,d.name+'_'+m.kind):null,voice=m.voice?await uploadBlob(m.voice,'voice_'+slug(d.name)+'_'+Date.now()+'.'+voiceExt(m.voiceType),m.voiceType.split(';')[0]):null;
-    const ex={note,photo,voice,secs:m.secs,transcript:voice&&m.transcript||null,tlang:m.tlang};if(m.voiceUrl)URL.revokeObjectURL(m.voiceUrl);S.st=null;closeModal();
+    const ex={note,photo,voice,secs:m.secs,transcript:voice&&m.transcript||null,tlang:m.tlang};if(m.kind!=='note'){S.st=null;closeModal()}
     if(m.kind==='back')cameBack(d,m.k,m.cs,false,ex);else if(m.kind==='ok')approveSample(d,m.k,m.cs,ex);
-    else{await logEv(d,{event_type:'update',body:note||'Voice note',...evx(ex),is_important:true});toast('Note saved');render()}}
+    else{if(!await logEv(d,{event_type:'update',body:note||'Voice note',...evx(ex)}))throw new Error('the note did not reach the server');S.st=null;closeModal();toast('Note saved');render()}}
   catch(e){err.textContent='Could not save: '+e.message;btn.disabled=false;btn.textContent='Save'}}
 
 // ── AUTH SCREENS ─────────────────────────────────────────────────────────────
@@ -665,13 +670,13 @@ function trowBase(x){const [dc,dl]=dueLabel(x.diff),d=x.d,key=x.kind==='rem'?'r'
 function todayV(v){
   const q=S.q.toLowerCase(),items=todayItems().filter(x=>!q||[x.d.name,x.d.code,x.kind==='ws'?vendorOf(x.d,x.c.k)+' '+x.c.l:x.kind==='smp'?rv(x.r)+' '+lineLabel(x.k,x.cs):x.r.note].join(' ').toLowerCase().includes(q)),b=todayBuckets(items),tab=S.tt in b||S.tt==='all'?S.tt:'all';
   const tabs=[['all','All',items.length],['overdue','Overdue',b.overdue.length],['onme','Needs me',b.onme.length],['onvendor','With vendors',b.onvendor.length]];
-  const shown=tab==='all'?items:b[tab],byDate=(p,q)=>(p.date||'9999')<(q.date||'9999')?-1:1,sec=(t,a)=>a.length?`<h2>${t} <span class="mut">(${a.length})</span></h2>`+a.map(trow).join(''):'';
+  const shown=tab==='all'?items:b[tab],byDate=(p,q)=>(p.date||'9999')<(q.date||'9999')?-1:1,sec=(t,a)=>a.length?`<h2>${t} <span class="mut">(${a.length})</span></h2>`+capped(a,'t'+t,trow):'';
   let body;
   if(S.tg==='vendor'){const g={};shown.forEach(x=>{const k=(x.kind==='smp'?rvId(x.r):x.kind==='ws'?vendorIdOf(x.d,x.c.k):'')||'_';(g[k]=g[k]||[]).push(x)});
     const urg=a=>a.filter(x=>x.diff!==null&&x.diff<=0).length;
     body=Object.keys(g).sort((a,c)=>(a==='_')-(c==='_')||urg(g[c])-urg(g[a])||vname(a).localeCompare(vname(c))).map(k=>`<div class="vgrp"><h2>${k==='_'?'Follow-ups':esc(vname(k))} <span class="mut">(${g[k].length})</span></h2>
-      ${k==='_'?'':`<button class="sm sec" data-act="visit" data-v="${k}">Vendor visit</button><button class="sm sec" data-act="copy-msg" data-v="${k}">Copy message</button>`}</div>`+g[k].sort(byDate).map(trow).join('')).join('')}
-  else body=tab==='all'?sec('Overdue',b.overdue)+sec('Due today',b.today)+sec('Needs me',b.onme)+sec('With vendors',b.onvendor)+sec('Coming follow-ups',b.later):shown.sort(byDate).map(trow).join('');
+      ${k==='_'?'':`<button class="sm sec" data-act="visit" data-v="${k}">Vendor visit</button><button class="sm sec" data-act="copy-msg" data-v="${k}">Copy message</button>`}</div>`+capped(g[k].sort(byDate),'g'+k,trow,8)).join('')}
+  else body=tab==='all'?sec('Overdue',b.overdue)+sec('Due today',b.today)+sec('Needs me',b.onme)+sec('With vendors',b.onvendor)+sec('Coming follow-ups',b.later):capped(shown.sort(byDate),'tab'+tab,trow);
   const old=isOwner()?legacyParts().length:0;
   morph(v,`<div class="row sp"><h1>Follow ups</h1><div class="seg"><button class="${S.tg!=='vendor'?'on':''}" data-act="tg" data-v="date">By date</button><button class="${S.tg==='vendor'?'on':''}" data-act="tg" data-v="vendor">By vendor</button></div></div>
   ${old?`<div class="banner"><div><b>${plural(old,'old part')}</b> marked "With vendor" with no sample logged.</div><button class="sm" data-act="cleanup">Sort them out</button></div>`:''}
@@ -958,7 +963,7 @@ async function saveUpdate(){
     if(u.types.length||note||det||u.photo||u.voice){
       const photo=u.photo?await uploadImage(u.photo,d.name):null,voice=u.voice?await uploadBlob(u.voice,'voice_'+slug(d.name)+'_'+Date.now()+'.'+voiceExt(u.voiceType),u.voiceType.split(';')[0]):null;
       const tg=[d.id,...u.also],bt=tg.length>1?crypto.randomUUID():null,body=u.types.length?u.types.join(', ')+(note?' — '+note:''):(note||det||(voice?'Voice note':'Photo'));
-      for(const id of tg)await logEv(D(id),{event_type:'update',body,update_types:u.types.length?u.types:null,detail:det||null,photo_url:photo,voice_url:voice,voice_secs:voice?u.secs:null,transcript:voice&&u.transcript||null,transcript_lang:voice&&u.transcript?u.tlang:null,batch_id:bt});
+      for(const id of tg)if(!await logEv(D(id),{event_type:'update',body,update_types:u.types.length?u.types:null,detail:det||null,photo_url:photo,voice_url:voice,voice_secs:voice?u.secs:null,transcript:voice&&u.transcript||null,transcript_lang:voice&&u.transcript?u.tlang:null,batch_id:bt}))throw new Error('the update did not reach the server');
     }
     if(newSt){const old=d.stages[0];await patchSaree(d,{stage:newSt,current_status:overall([newSt]),...(newSt==='Production'&&pcs?{production_pcs:pcs}:{})});d.stages=[newSt].concat(d.on_hold?['Hold']:[]);
       logEv(d,{event_type:'status',body:`Stage: ${old} → ${newSt}${newSt==='Production'&&pcs?` · ${pcs} pcs`:''}`});
@@ -1047,7 +1052,7 @@ function render(){
   $('who').textContent=S.me.name+(isVendor()?' · vendor':'');
   $('hbtns').innerHTML=(isVendor()?'':'<button class="hb" data-act="gsearch">Search</button>')+`<button class="hb" data-act="refresh" aria-label="Reload">↻</button><button class="hb" data-act="menu">Menu</button>`;
   if(isVendor())return renderVendor();
-  const T=tabsFor(),tb=todayBuckets(),badge={today:tb.overdue.length+tb.today.length},xtra=T.slice(4).some(([k])=>k===S.tab);
+  const T=tabsFor(),badge={today:todayItems().filter(x=>x.diff!==null&&x.diff<=0).length},xtra=T.slice(4).some(([k])=>k===S.tab);
   $('nav').classList.remove('hidden');
   morph($('nav'),T.map(([k,l],i)=>`<button class="${i>3?'xtra ':''}${S.tab===k&&!S.openId?'on':''}" data-act="go" data-v="${k}">${l}${badge[k]?` <span class="nb">${badge[k]}</span>`:''}</button>`).join('')+`<button class="more-btn ${xtra&&!S.openId?'on':''}" data-act="more">More</button>`);
   if(S.openId)return designPage();
@@ -1101,9 +1106,9 @@ function listD(v){if(S.trash)return trashV(v);
   <div class="cards">${cards()}</div>`)}
 function cards(){const q=S.q.toLowerCase(),sel=S.sel,l=live().filter(d=>(S.fs==='All'||d.stages.includes(S.fs))&&(S.fp==='All'||d.product===S.fp)&&
     `${d.name} ${d.code} ${d.fabric||''} ${d.colours||''} ${(d.method||[]).join(' ')} ${compsFor(d).map(c=>vendorOf(d,c.k)).join(' ')}`.toLowerCase().includes(q));
-  return l.length?l.map(d=>{const n=S.rems.filter(r=>r.saree_id===d.id&&r.status!=='done').length,sl=sampleLine(d),on=sel&&sel.has(d.id);
+  return l.length?capped(l,'cards',d=>{const n=S.rems.filter(r=>r.saree_id===d.id&&r.status!=='done').length,sl=sampleLine(d),on=sel&&sel.has(d.id);
     return `<div class="card click ${on?'picked':''}" data-act="${sel?'sel-tog':'open'}" data-id="${d.id}" id="cd-${d.id}">${sel?`<span class="tick">${on?'✓':''}</span>`:''}${d.image_url?thumb(d,'cimg'):''}<h3>${esc(d.name)}</h3><div class="mut">${esc([d.code,d.product,d.fabric].filter(Boolean).join(' · '))}</div>
-    <p>${d.stages.map(stag).join(' ')}</p>${sl?`<div class="mut">${sl}</div>`:''}${n?`<div class="mut">${plural(n,'follow-up')} open</div>`:''}</div>`}).join(''):`<div class="empty">${live().length?'No designs match.':'No designs yet. Tap “+ New design” to add the first one.'}</div>`}
+    <p>${d.stages.map(stag).join(' ')}</p>${sl?`<div class="mut">${sl}</div>`:''}${n?`<div class="mut">${plural(n,'follow-up')} open</div>`:''}</div>`}):`<div class="empty">${live().length?'No designs match.':'No designs yet. Tap “+ New design” to add the first one.'}</div>`}
 
 // New design per spec.
 function newDesign(){S.nd={file:null,preview:'',method:[]};
@@ -1136,7 +1141,7 @@ function prodRow(l,act){const d=D(l.saree_id);return `<div class="item ${l.statu
 function prodV(v){
   const L=S.lines.filter(l=>{const d=D(l.saree_id);return d&&!d.deleted_at}),g=s=>L.filter(l=>s.includes(l.status)),A=(id,st,cls,t)=>`<button class="sm ${cls}" data-act="pl-st" data-id="${id}" data-v="${st}">${t}</button>`;
   const prop=g(['Proposed']),run=g(['Planned','In production']),vd=g(['Done']),rec=g(['Delivered','Received']);
-  const sec=(t,a,f)=>a.length?`<h2>${t} <span class="mut">(${a.length})</span></h2>`+a.map(l=>prodRow(l,f(l))).join(''):'';
+  const sec=(t,a,f)=>a.length?`<h2>${t} <span class="mut">(${a.length})</span></h2>`+capped(a,'p'+t,l=>prodRow(l,f(l))):'';
   morph(v,`<div class="row sp"><h1>Production</h1><button data-act="np-open">+ New production</button></div>
   ${sec('Vendor proposed, needs your OK',prop,l=>A(l.id,'In production','ok','Approve')+A(l.id,'Rejected','sec','Not now'))}
   ${sec('Vendor says done, confirm you received it',vd,l=>A(l.id,'Received','ok','✓ Received')+A(l.id,'In production','sec','Not yet'))}
@@ -1172,7 +1177,7 @@ function dataV(v){if(!isOwner())return morph(v,'<div class="empty">Only admins c
   morph(v,`<div class="row sp"><h1>UVS Data</h1><button class="sec sm" data-act="csv">Download CSV</button></div>
   <div class="chips">${Object.entries(DT).map(([x,l])=>`<button class="pick ${k===x?'on':''}" data-act="dt" data-v="${x}">${l}</button>`).join('')}</div>
   <div class="bar"><input id="dtq" placeholder="Search this table" value="${esc(S.q)}" data-in="q"/></div>
-  <div class="tblw"><table class="tbl"><thead><tr>${h.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${f.map(r=>`<tr>${r.map(c=>`<td>${esc(c??'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="mut">${plural(f.length,'row')}</p>`)}
+  <div class="tblw"><table class="tbl"><thead><tr>${h.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${f.slice(0,300).map(r=>`<tr>${r.map(c=>`<td>${esc(c??'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="mut">${plural(f.length,'row')}${f.length>300?' · showing the first 300. Search to narrow it down, or download the CSV for all of them.':''}</p>`)}
 function downloadCsv(){const k=S.dt||'designs',[h,rows]=dataRows(k),c=x=>'"'+String(x??'').replace(/"/g,'""')+'"',csv=[h,...rows].map(r=>r.map(c).join(',')).join('\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'}));a.download=`uvs-${k}-${todayStr()}.csv`;a.click()}
 
@@ -1234,6 +1239,11 @@ const SPEC_CHG={
   'up-ra':el=>{if(el.value==='__new'){el.value='';S.up.ra='';const d=D(S.openId);dlg('New vendor','<label for="nv2">Name *</label><input id="nv2"/><label for="nv2p">Phone</label><input id="nv2p" type="tel"/>','Add',async()=>{const n=$('nv2').value.trim();if(!n)throw new Error('Enter a name');let x=V(vidByName(n));if(!x){x=(await saving(ins('vendors',{name:n,phone:$('nv2p').value.trim()||null})))[0];S.vendors.push(x)}S.up.ra='v:'+x.id})}},
   'nd-v':()=>drawNd(),
 };
+
+// Long lists render in pages so big data stays fast on phones.
+const PAGE=60;let more={};
+function capped(list,key,rowFn,size){const n=more[key]||size||PAGE;return list.slice(0,n).map(rowFn).join('')+(list.length>n?`<button class="sec wide" data-act="more-rows" data-v="${key}">Show ${Math.min(PAGE*2,list.length-n)} more of ${list.length-n}</button>`:'')}
+SPEC_ACT['more-rows']=el=>{more[el.dataset.v]=(more[el.dataset.v]||PAGE)+PAGE*2;render()};
 
 // ── STAFF CHASE LIST ─────────────────────────────────────────────────────────
 function staffItems(){const t=todayStr(),out=[];

@@ -5,11 +5,13 @@ const SK=c=>c||'design';
 const lineLabel=(k,cs)=>k==='design'?(cs?(sch(cs)||{}).name||'Colour scheme':'Full sample'):CL[k];
 const smpName=(k,cs)=>k==='design'&&!cs?'Full sample':lineLabel(k,cs)+' sample';
 const lineCat=(k,d)=>k==='design'?(d?mainK(d):null):k;
-function roundsOf(d,k,cs){return d.rounds.filter(r=>SK(r.componenttype)===k&&(k!=='design'||(r.colour_scheme_id||'')===(cs||''))).sort((a,b)=>a.round_no-b.round_no)}
+function roundIdx(d){if(d._rc&&d._rn===d.rounds.length)return d._rc;const m={};d.rounds.forEach(r=>{const k=SK(r.componenttype),key=k+'|'+(k==='design'?(r.colour_scheme_id||''):'');(m[key]=m[key]||[]).push(r)});
+  Object.values(m).forEach(a=>a.sort((x,y)=>x.round_no-y.round_no));d._rc=m;d._rn=d.rounds.length;return m}
+function roundsOf(d,k,cs){return roundIdx(d)[k+'|'+(k==='design'?(cs||''):'')]||[]}
 function lastRound(d,k,cs){const r=roundsOf(d,k,cs);return r[r.length-1]||null}
 async function insRound(d,obj){const r=(await saving(ins('sample_rounds',{saree_id:d.id,...obj})))[0];d.rounds.push(r);return r}
 function updRound(d,r,obj){Object.assign(r,obj);return saving(patch('sample_rounds','id=eq.'+r.id,{...obj,updated_at:new Date().toISOString()}))}
-function allLines(d){const seen=new Set(),out=[];d.rounds.forEach(r=>{const k=SK(r.componenttype),cs=k==='design'?(r.colour_scheme_id||''):'',key=k+'|'+cs;if(!seen.has(key)){seen.add(key);out.push([k,cs])}});return out}
+function allLines(d){return Object.keys(roundIdx(d)).map(key=>key.split('|'))}
 function samplePool(){const t=todayStr(),out=[];
   live().forEach(d=>allLines(d).forEach(([k,cs])=>{const r=lastRound(d,k,cs);if(r)out.push({d,k,cs,r,diff:r.due_date?dayDiff(r.due_date,t):null})}));return out}
 const isLate=x=>x.r.status==='withvendor'&&x.diff!==null&&x.diff<0;
@@ -131,7 +133,7 @@ async function saveStep(){grabSt();const m=S.st,d=D(m.id),err=$('st-err'),btn=$(
   const note=m.note.trim();if(m.kind!=='back'&&!note&&!m.voice)return err.textContent=m.kind==='ok'?'Write what is approved.':'Write a note or record one.';
   btn.disabled=true;btn.textContent='Saving…';
   try{const photo=m.photo?await uploadImage(m.photo,d.name+'_'+m.kind):null,voice=m.voice?await uploadBlob(m.voice,'voice_'+slug(d.name)+'_'+Date.now()+'.'+voiceExt(m.voiceType),m.voiceType.split(';')[0]):null;
-    const ex={note,photo,voice,secs:m.secs,transcript:voice&&m.transcript||null,tlang:m.tlang};if(m.voiceUrl)URL.revokeObjectURL(m.voiceUrl);S.st=null;closeModal();
+    const ex={note,photo,voice,secs:m.secs,transcript:voice&&m.transcript||null,tlang:m.tlang};if(m.kind!=='note'){S.st=null;closeModal()}
     if(m.kind==='back')cameBack(d,m.k,m.cs,false,ex);else if(m.kind==='ok')approveSample(d,m.k,m.cs,ex);
-    else{await logEv(d,{event_type:'update',body:note||'Voice note',...evx(ex),is_important:true});toast('Note saved');render()}}
+    else{if(!await logEv(d,{event_type:'update',body:note||'Voice note',...evx(ex)}))throw new Error('the note did not reach the server');S.st=null;closeModal();toast('Note saved');render()}}
   catch(e){err.textContent='Could not save: '+e.message;btn.disabled=false;btn.textContent='Save'}}
