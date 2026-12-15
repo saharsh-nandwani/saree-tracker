@@ -174,6 +174,7 @@ const CHG2={
   's-date':el=>{const x=staffFind(el.dataset.v);if(!x)return;staffSetDate(x,el.value||null).then(()=>{toast('Saved');setTimeout(render,600)}).catch(()=>{})},
 };
 
+Object.assign(ACT,SPEC_ACT);Object.assign(CHG2,SPEC_CHG);
 // ── EVENTS ───────────────────────────────────────────────────────────────────
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;if(el.tagName==='A')e.preventDefault();const f=ACT[el.dataset.act];if(f)f(el,e)});
 document.addEventListener('change',e=>{const el=e.target.closest('[data-chg]');if(el&&CHG2[el.dataset.chg])CHG2[el.dataset.chg](el,e)});

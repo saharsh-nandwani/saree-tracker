@@ -4,17 +4,21 @@ const SB_URL='https://dwibbzunmhhnwxcwhexe.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR3aWJienVubWhobnd4Y3doZXhlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM3NDk1MTQsImV4cCI6MjA4OTMyNTUxNH0.ZJctkMluI4vTyvPzChGN0fl9HN_uxaN2Ezp69_QWVo8';
 
 // Parts by product. Sarees: saree, blouse, blouse embroidery. Suits: kurta / top, bottom, dupatta. Both: embroidery, printing, border / lace, jhalar / latkan.
-const COMPS=[{k:'mainsaree',l:'Saree',p:'Saree'},{k:'kurta',l:'Kurta / top',p:'Suit'},{k:'bottom',l:'Bottom',p:'Suit'},{k:'dupatta',l:'Dupatta',p:'Suit'},
-  {k:'blouse',l:'Blouse',p:'Saree'},{k:'embroidery',l:'Embroidery'},{k:'printing',l:'Printing'},{k:'border',l:'Border / lace'},{k:'jhalar',l:'Jhalar / latkan'},
-  {k:'blouseembroidery',l:'Blouse embroidery',p:'Saree'}];
-const SUIT_KINDS=['Unstitched','Semi-stitched'];
+// Products from the UVS spec. Parts follow the product group.
+const PRODUCTS=['Saree','Blouse','Top and Dupatta','Semi stitch','Wholesale','Retail'];
+const PGROUP={'Saree':'saree','Blouse':'blouse','Top and Dupatta':'suit','Semi stitch':'suit','Suit':'suit'};
+const METHODS=['Weaving','Printing','Embroidery'];
+const COMPS=[{k:'mainsaree',l:'Saree',g:['saree']},{k:'kurta',l:'Top',g:['suit']},{k:'bottom',l:'Bottom',g:['suit']},{k:'dupatta',l:'Dupatta',g:['suit']},
+  {k:'blouse',l:'Blouse',g:['saree','blouse']},{k:'embroidery',l:'Embroidery'},{k:'printing',l:'Printing'},{k:'border',l:'Border / lace'},{k:'jhalar',l:'Jhalar / latkan'},
+  {k:'blouseembroidery',l:'Blouse embroidery',g:['saree','blouse']}];
+const SUIT_KINDS=[];
 const CL=Object.fromEntries(COMPS.map(c=>[c.k,c.l]));
 const STATUS={onme:'With me',onvendor:'With vendor',done:'Done',hold:'Hold',notstarted:'Not started'};
-const STAGES=['Designing','CAD Stage','Sampling','Design Approved','Production','Done','Hold'];
+const STAGES=['Design created','Sampling','Design Approval','Colourways','Production'];
 const TYPES=['Top Dyed Weaving','Print','Weave','Embroidered','Other'];
 const SOURCES=['Pure Reference','Modified from Pure','In-house'];
 const LEGACY={blouse:'blouse_manufacturer',embroidery:'embroidery',jhalar:'jhalar',border:'lace_border',blouseembroidery:'blouse_embroidery',printing:'printing'};
-const CHG=['Design change','Pallu change','Blouse change','Border change','Fabric change','Butta size change','Butta cutting change','Border cutting change','Colour share change','New colour options','Embroidery change','Other'];
+const CHG=['Design change','Pallu change','Blouse change','Fabric change','Butta size change','Butta weaving change','Butta colour change','Border cutting','New colour options','Other'];
 const RST={withvendor:'With vendor',received:'Came back',approved:'Approved',rejected:'Needs changes'};
 const CS_ST=['In development','Awaiting approval','Approved','Rejected'];
 
@@ -35,6 +39,7 @@ const plural=(n,w)=>n+' '+w+(n===1?'':'s');
 const initials=n=>String(n||'?').trim().split(/\s+/).map(p=>p[0]).slice(0,2).join('').toUpperCase();
 const nm=id=>(id&&S.people[id]&&S.people[id].name)||'Someone';
 const isOwner=()=>S.me&&S.me.role==='owner';
+const isVendor=()=>S.me&&S.me.role==='vendor';
 const IMG_PH='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>';
 const thumb=(d,cls='th')=>d&&d.image_url?`<img class="${cls}" src="${esc(d.image_url)}" alt="" loading="lazy"/>`:`<span class="${cls} ph">${IMG_PH}</span>`;
 const PAL=[['#dbeafe','#1e40af'],['#dcfce7','#166534'],['#fef3c7','#854d0e'],['#f3e8ff','#6b21a8'],['#fee2e2','#991b1b'],['#ffedd5','#9a3412'],['#ccfbf1','#0f766e'],['#fce7f3','#9d174d'],['#e0e7ff','#3730a3'],['#e7e5e4','#44403c']];
@@ -113,8 +118,9 @@ async function loadData(){
 function prep(d){d.product=d.product||'Saree';d.stages=(d.stage||'').split(',').map(x=>x.trim()).filter(Boolean);d.stageKey=d.stage||'';d.ws=d.ws||{};d.rounds=d.rounds||[];return d}
 const live=()=>S.designs.filter(d=>!d.deleted_at);
 const D=id=>S.designs.find(d=>d.id===id);
-const compsFor=d=>COMPS.filter(c=>!c.p||c.p===d.product);
-const mainK=d=>d.product==='Suit'?'kurta':'mainsaree';
+const pgroup=d=>PGROUP[d.product]||'all';
+const compsFor=d=>{const g=pgroup(d);return COMPS.filter(c=>!c.g||g==='all'||c.g.includes(g))};
+const mainK=d=>{const g=pgroup(d);return g==='suit'?'kurta':g==='blouse'?'blouse':'mainsaree'};
 // Vendors are single records; parts, samples and production lines point to them by id (names kept only as a fallback).
 const V=id=>id&&S.vendors.find(v=>v.id===id);
 const vname=id=>{const v=V(id);return v?v.name:''};
@@ -135,7 +141,7 @@ let pending=0;
 async function saving(p){pending++;document.body.classList.add('is-saving');
   try{const r=await p;return r}catch(e){toast('Could not save: '+e.message);throw e}
   finally{pending--;if(!pending)document.body.classList.remove('is-saving')}}
-function logEv(d,obj){const row={saree_id:d.id,event_type:'update',...obj};
+function logEv(d,obj){obj={...obj,is_important:!!obj.star};delete obj.star;const row={saree_id:d.id,event_type:'update',...obj};
   const tmp={...row,id:'tmp'+Math.random(),created_at:new Date().toISOString(),created_by:S.me&&S.me.user_id,is_important:!!obj.is_important};S.events.unshift(tmp);
   return ins('design_events',row).then(r=>{Object.assign(tmp,r[0]);return tmp}).catch(e=>{toast('History not saved: '+e.message)})}
 async function patchSaree(d,obj){Object.assign(d,obj);
@@ -162,7 +168,7 @@ function setStatus(d,k,st,opts={}){
 // Production lines -> Production / Done; base full sample approved or every part done -> Design Approved;
 // any sample or part with a vendor -> Sampling. Only Designing / CAD Stage, Hold and Done are set by hand,
 // and a design never shows a stage lower than the one set by hand.
-const FLOW=['Designing','CAD Stage','Sampling','Design Approved','Production','Done'];
+const FLOW=STAGES;
 function autoStage(d){
   const ls=S.lines.filter(l=>l.saree_id===d.id);
   if(ls.length)return ls.every(l=>l.status==='Delivered')?['Done','All production delivered']:['Production','Production run with '+(vname(ls[0].vendor_id)||ls[0].vendor||'vendor')];

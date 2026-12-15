@@ -147,3 +147,12 @@ button.big{min-height:48px;font-size:16px}.ssec{display:flex;gap:10px;align-item
 .clrow{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:10px 0}
 body:has(#modal) #toast{bottom:auto;top:calc(12px + env(safe-area-inset-top))}
 @media(max-width:799px){.bar>input{flex-basis:100%}.card{padding:12px}.clrow .seg{width:100%}.vgrp h2{flex-basis:100%}}
+.tblw{overflow:auto;border:1px solid var(--line);border-radius:12px;background:#fff;max-height:70vh}
+.tbl{border-collapse:collapse;font-size:13px;min-width:100%}.tbl th,.tbl td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;max-width:280px;overflow:hidden;text-overflow:ellipsis}
+.tbl th{position:sticky;top:0;background:#f4f6f4;font-weight:700}
+.npgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}.npc{border:1px solid var(--line);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:4px}
+.npc img,.npc .th{width:100%;height:100px;object-fit:cover;border-radius:8px}.npc input{min-height:36px;padding:6px 8px}
+.card{position:relative}.card.picked{border-color:var(--g);background:#eef6f0}.card .tick{position:absolute;top:10px;right:10px;width:28px;height:28px;border-radius:50%;border:2px solid #b8c7bd;display:flex;align-items:center;justify-content:center;background:#fff;color:#fff;font-weight:800}
+.card.picked .tick{background:var(--g);border-color:var(--g)}
+.dg>.panel h2.ph2{margin-top:0}
+.flow span,.flow span.past,.flow span.now{background:none;padding:2px 0;border-radius:0}

@@ -26,15 +26,15 @@ async function pinKey(k){if(AUTH.busy)return;
   else if(AUTH.pin.length<8)AUTH.pin+=k;renderPin()}
 async function start(){
   const uid=S.session.user_id||jwtSub(S.session.access_token);
-  const rows=await rest('staff_members','select=user_id,name,role,is_active&user_id=eq.'+uid),me=rows&&rows[0];
+  const rows=await rest('staff_members','select=user_id,name,role,is_active,vendor_id&user_id=eq.'+uid),me=rows&&rows[0];
   if(!me||!me.is_active){signOut('This login is switched off. Ask the owner.');return}
-  S.me=me;S.mode=me.role==='owner'?'owner':'staff';S.staffGroup=lsGet('st_sgroup','urgency');S.tg=lsGet('uvs_tg','date');S.tab=lsGet('uvs_tab','today');
+  S.me=me;S.mode=me.role==='vendor'?'vendor':'owner';S.staffGroup=lsGet('st_sgroup','urgency');S.tg=lsGet('uvs_tg','date');S.tab=lsGet('uvs_tab2','dash');
   await loadData();$('auth').classList.add('hidden');$('app').classList.remove('hidden');S.openId=null;render();scrollTo(0,0)}
 
 // ── SHELL ────────────────────────────────────────────────────────────────────
 // First four are the phone bottom bar; the rest sit under More.
-const TABS=[['today','Today'],['designs','Designs'],['samples','Samples'],['vendors','Vendors'],['dash','Dashboard'],['colours','Colours'],['production','Production'],['updates','Updates']];
-function go(t){S.tab=t;S.trash=false;S.openId=null;lsSet('uvs_tab',t);$('view').innerHTML='';render();scrollTo(0,0)}
+const TABS=[['dash','Dashboard'],['designs','Designs'],['today','Follow ups'],['production','Production'],['vendors','Vendors'],['data','UVS Data'],['samples','Samples'],['colours','Colours'],['updates','Updates']];
+function go(t){S.tab=t;S.trash=false;S.openId=null;S.sel=null;lsSet('uvs_tab2',t);$('view').innerHTML='';render();scrollTo(0,0)}
 function openD(id){S.openId=id;$('view').innerHTML='';render();scrollTo(0,0)}
 function rerender(){if(S.me)render()}
 function render(){
@@ -80,7 +80,7 @@ function dueLabel(diff){if(diff===null)return['none','No date'];if(diff<0)return
 const qd=(act,id,k)=>`<div class="qd">${[[1,'Tomorrow'],[3,'+3 days'],[7,'+1 week']].map(([n,l])=>`<button data-act="${act}" data-id="${id}" data-k="${k}" data-n="${n}">${l}</button>`).join('')}</div>`;
 const sbtns=(d,k,st,act)=>`<div class="seg">${['onme','onvendor','done','hold'].map(s=>`<button class="${s===st?'on '+s:''}" data-act="${act}" data-id="${d.id}" data-k="${k}" data-v="${s}">${STATUS[s]}</button>`).join('')}</div>`;
 // One compact row per due item: what it is, when, and the one action that moves it on. Tap the date to change it.
-function trow(x){const [dc,dl]=dueLabel(x.diff),d=x.d,key=x.kind==='rem'?'r'+x.r.id:x.kind==='smp'?'s'+d.id+x.k+x.cs:'w'+d.id+x.c.k,open=S.topen.has(key);
+function trowBase(x){const [dc,dl]=dueLabel(x.diff),d=x.d,key=x.kind==='rem'?'r'+x.r.id:x.kind==='smp'?'s'+d.id+x.k+x.cs:'w'+d.id+x.c.k,open=S.topen.has(key);
   let tag,sub,act,edit='',cls=dc==='od'?'od':'';
   if(x.kind==='smp'){const st=lineState(d,x.k,x.cs),r=x.r;tag=`<span class="tag">${esc(smpName(x.k,x.cs))}</span> ${vtag(rv(r))}`;sub=st.line;act=st.btns;if(r.status==='received')cls=cls||'bk';
     if(r.status==='withvendor')edit=`<label>Expected back</label><input type="date" data-chg="sdate" data-id="${d.id}" data-k="${x.k}" data-cs="${x.cs}" value="${esc(r.due_date||'')}"/>${qd('sqdate',d.id,x.k+'" data-cs="'+x.cs)}`;
@@ -103,7 +103,7 @@ function todayV(v){
       ${k==='_'?'':`<button class="sm sec" data-act="visit" data-v="${k}">Vendor visit</button><button class="sm sec" data-act="copy-msg" data-v="${k}">Copy message</button>`}</div>`+g[k].sort(byDate).map(trow).join('')).join('')}
   else body=tab==='all'?sec('Overdue',b.overdue)+sec('Due today',b.today)+sec('Needs me',b.onme)+sec('With vendors',b.onvendor)+sec('Coming follow-ups',b.later):shown.sort(byDate).map(trow).join('');
   const old=isOwner()?legacyParts().length:0;
-  morph(v,`<div class="row sp"><h1>Today</h1><div class="seg"><button class="${S.tg!=='vendor'?'on':''}" data-act="tg" data-v="date">By date</button><button class="${S.tg==='vendor'?'on':''}" data-act="tg" data-v="vendor">By vendor</button></div></div>
+  morph(v,`<div class="row sp"><h1>Follow ups</h1><div class="seg"><button class="${S.tg!=='vendor'?'on':''}" data-act="tg" data-v="date">By date</button><button class="${S.tg==='vendor'?'on':''}" data-act="tg" data-v="vendor">By vendor</button></div></div>
   ${old?`<div class="banner"><div><b>${plural(old,'old part')}</b> marked "With vendor" with no sample logged.</div><button class="sm" data-act="cleanup">Sort them out</button></div>`:''}
   <div class="bar"><input id="tq" placeholder="Search design, vendor, part" value="${esc(S.q)}" data-in="q"/>
     <select data-chg="rf"><option value="all" ${S.rf==='all'?'selected':''}>Everyone's follow-ups</option><option value="mine" ${S.rf==='mine'?'selected':''}>My follow-ups</option></select></div>
@@ -236,7 +236,7 @@ function venV(v){const q=S.q.toLowerCase(),vs=S.vendors.filter(x=>!q||(x.name+' 
     <div>${catsOf(m.id).map(c=>`<span class="tag">${esc(CL[c]||c)}</span>`).join(' ')}</div><div class="mut">${esc(m.contact_person||'')}${m.phone?' · '+esc(m.phone):''}${m.active!==false?'':' · inactive'}${L.avg!=null?` · samples back in ${L.avg} days on average`:''}</div></div>
     <div style="text-align:right">${L.sp.length?`<span class="tag">${plural(L.sp.length,'sample')}</span>`:''}${L.late?` <span class="tag r">${L.late} late</span>`:''}${L.jobs.length?` <span class="tag b">${plural(L.jobs.length,'job')}</span>`:''}</div></div>`}).join(''):'<div class="empty">No vendors yet.</div>'))}
 const waNum=p=>{let x=String(p||'').replace(/\D/g,'');if(x.length===10)x='91'+x;return x};
-function venD(id){const m=V(id)||{},L=vendorLoad(id);
+function venDBase(id){const m=V(id)||{},L=vendorLoad(id);
   openModal(`<h2>${esc(m.name)}</h2><div class="mut">${esc([m.contact_person,m.city].filter(Boolean).join(' · '))}</div>
   <div>${catsOf(id).map(c=>`<span class="tag">${esc(CL[c]||c)}</span>`).join(' ')}</div>
   ${L.doneN?`<p class="mut">Samples back in <b>${L.avg} days</b> on average · ${L.lateRate}% came back late · ${plural(L.doneN,'round')} so far</p>`:''}
