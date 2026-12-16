@@ -161,3 +161,8 @@ body{overflow-wrap:break-word}.tmain,.dhead,.ev,.ev>div,.card,.sl,.ls,.ln{min-wi
 button.danger,.pick.danger{background:#fff;color:var(--redt);border:1px solid #e6aea3}
 .xdel{background:none;color:#a99;padding:0 6px;min-height:30px;min-width:30px;font-size:13px;order:9}
 .xdel{color:#8f4a3f}
+/* visual fixes */
+.row.sp{align-items:center}.row.sp>h1{flex:1;min-width:0;margin-bottom:0}.row.sp>button,.row.sp>.seg{flex:none}
+.tmain a,.card a{text-decoration:none}.tmain a b{color:var(--ink)}
+.th.ph{display:none}.trow .tmain{flex-basis:auto}
+@media(max-width:799px){.row.sp.th-row{flex-wrap:wrap}.row.sp.th-row>h1{flex-basis:100%}.th-row>.seg.tg{width:100%}.dg>.panel:nth-child(2){order:-1}.bar>select{min-width:0}}

@@ -82,7 +82,7 @@ const sbtns=(d,k,st,act)=>`<div class="seg">${['onme','onvendor','done','hold'].
 // One compact row per due item: what it is, when, and the one action that moves it on. Tap the date to change it.
 function trowBase(x){const [dc,dl]=dueLabel(x.diff),d=x.d,key=x.kind==='rem'?'r'+x.r.id:x.kind==='smp'?'s'+d.id+x.k+x.cs:'w'+d.id+x.c.k,open=S.topen.has(key);
   let tag,sub,act,edit='',cls=dc==='od'?'od':'';
-  if(x.kind==='smp'){const st=lineState(d,x.k,x.cs),r=x.r;tag=`<span class="tag">${esc(smpName(x.k,x.cs))}</span> ${vtag(rv(r))}`;sub=st.line;act=st.btns;if(r.status==='received')cls=cls||'bk';
+  if(x.kind==='smp'){const st=lineState(d,x.k,x.cs),r=x.r;tag=`<span class="tag">${esc(smpName(x.k,x.cs))}</span>`;sub=st.line;act=st.btns;if(r.status==='received')cls=cls||'bk';
     if(r.status==='withvendor')edit=`<label>Expected back</label><input type="date" data-chg="sdate" data-id="${d.id}" data-k="${x.k}" data-cs="${x.cs}" value="${esc(r.due_date||'')}"/>${qd('sqdate',d.id,x.k+'" data-cs="'+x.cs)}`;
     if(r.status==='rejected')edit=`<label>Decide by</label><input type="date" data-chg="ddate" data-id="${d.id}" data-k="${x.k}" data-cs="${x.cs}" value="${esc(r.decide_by||'')}"/>`}
   else if(x.kind==='ws'){const {c,w}=x;tag=`<span class="tag">${esc(c.l)}</span> ${vtag(vendorOf(d,c.k))}`;sub=esc(w.next_action_note||(w.status==='onme'?'With you':'With the vendor, no sample logged'));
@@ -103,7 +103,7 @@ function todayV(v){
       ${k==='_'?'':`<button class="sm sec" data-act="visit" data-v="${k}">Samples in / out</button><button class="sm sec" data-act="copy-msg" data-v="${k}">Copy message</button>`}</div>`+capped(g[k].sort(byDate),'g'+k,trow,8)).join('')}
   else body=tab==='all'?sec('Overdue',b.overdue)+sec('Due today',b.today)+sec('Needs me',b.onme)+sec('With vendors',b.onvendor)+sec('Coming follow-ups',b.later):capped(shown.sort(byDate),'tab'+tab,trow);
   const old=isOwner()?legacyParts().length:0;
-  morph(v,`<div class="row sp"><h1>Follow ups</h1><div class="seg"><button class="${S.tg!=='vendor'?'on':''}" data-act="tg" data-v="date">By date</button><button class="${S.tg==='vendor'?'on':''}" data-act="tg" data-v="vendor">By vendor</button></div></div>
+  morph(v,`<div class="row sp th-row"><h1>Follow ups</h1><div class="seg tg"><button class="${S.tg!=='vendor'?'on':''}" data-act="tg" data-v="date">By date</button><button class="${S.tg==='vendor'?'on':''}" data-act="tg" data-v="vendor">By vendor</button></div></div>
   ${old?`<div class="banner"><div><b>${plural(old,'old part')}</b> marked "With vendor" with no sample logged.</div><button class="sm" data-act="cleanup">Sort them out</button></div>`:''}
   <div class="bar"><input id="tq" placeholder="Search design, vendor, part" value="${esc(S.q)}" data-in="q"/>
     <select data-chg="rf"><option value="all" ${S.rf==='all'?'selected':''}>Everyone's follow-ups</option><option value="mine" ${S.rf==='mine'?'selected':''}>My follow-ups</option></select></div>
