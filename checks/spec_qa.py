@@ -2,7 +2,7 @@ import sys
 exec(open('/home/claude/scripts/spec_e2e.py').read().split('errs=[]')[0].replace("ROLE_ARG=sys.argv[1] if len(sys.argv)>1 else 'owner'","ROLE_ARG='owner'"))
 qa=open('/home/claude/scripts/qa.py').read()
 exec('AUDIT_JS'+qa.split('AUDIT_JS',1)[1].split('with sync_playwright')[0].replace("/home/claude/shots/qa-","/home/claude/shots/sq-"))
-AUDIT_JS=AUDIT_JS.replace("'.sbtns,.keypad,.qd,.sqd,.acts,.mode-toggle,.seg'","'.keypad,.qd,.seg,.sb,.tact,.hbtns,.chips,.chk,.row'").replace("!e.closest('.grid-scroll,.kanban,.tabs,.toolbar,.mlist')","!e.closest('nav,.tblw')")
+AUDIT_JS=AUDIT_JS.replace("'.sbtns,.keypad,.qd,.sqd,.acts,.mode-toggle,.seg'","'.keypad,.qd,.seg,.sb,.tact,.hbtns,.chips,.chk,.row'").replace("!e.closest('.grid-scroll,.kanban,.tabs,.toolbar,.mlist')","!e.closest('nav,.tblw,.vchips')")
 errs=[]
 from playwright.sync_api import sync_playwright
 with sync_playwright() as p:

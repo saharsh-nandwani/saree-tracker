@@ -205,3 +205,6 @@ header .brand{color:#7a5a22}.brand.big{color:var(--gold)!important}
 .vc span{display:inline-block;margin-left:4px;padding:0 7px;border-radius:10px;background:var(--mint);color:var(--gd);font-size:12px}
 .vc.on{background:var(--g);color:#fff;border-color:var(--g)}.vc.on span{background:#ffffff33;color:#fff}
 @media(min-width:800px){.vchips{flex-wrap:wrap;overflow:visible}}
+.tag.sale{background:#fff;border:1px solid var(--gold);color:var(--gd)}
+.sale-seg{flex:none}.sale-seg button{padding:6px 10px}
+@media(max-width:799px){.sale-seg{width:100%}}

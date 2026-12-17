@@ -51,9 +51,9 @@ with sync_playwright() as p:
             pg.wait_for_timeout(250)
         if ROLE=='owner':
             for t in ['designs','today','production','vendors','data']: nav(t);shot(pg,f'{tag}-2{t}')
-            nav('designs');pg.click('[data-act=new-design]:visible');pg.fill('#nd-name','Spec test');pg.select_option('#nd-p','Semi stitch');pg.click('[data-act=nd-method][data-v=Weaving]');pg.click('[data-act=nd-method][data-v=Embroidery]')
+            nav('designs');pg.click('[data-act=new-design]:visible');pg.fill('#nd-name','Spec test');pg.select_option('#nd-p','Semi stitch');pg.click('[data-act=nd-method][data-v=Weaving]');pg.click('[data-act=nd-sale][data-v=Wholesale]');pg.click('[data-act=nd-method][data-v=Embroidery]')
             pg.select_option('#nd-v','__other');pg.wait_for_timeout(100);pg.fill('#nd-name','Spec test');pg.fill('#nd-vo','Zanda');shot(pg,f'{tag}-3new',False);pg.click('#nd-save');pg.wait_for_timeout(700)
-            x=[s for s in DB['sarees'] if s['name']=='Spec test'][0];assert x['method']==['Weaving','Embroidery'] and x['product']=='Semi stitch',x
+            x=[s for s in DB['sarees'] if s['name']=='Spec test'][0];assert x.get('sale_type')==['Wholesale'],x;assert x['method']==['Weaving','Embroidery'] and x['product']=='Semi stitch',x
             assert [v for v in DB['vendors'] if v['name']=='Zanda'],'other vendor not added'
             pg.click('[data-act=up-open]');pg.click('[data-act=up-type][data-v="Pallu change"]');pg.fill('#ut','Lighter pallu')
             pg.select_option('#ust','Production');pg.wait_for_timeout(200);pg.fill('#upc','150');pg.fill('#rd',d(3));pg.wait_for_timeout(150)

@@ -5,7 +5,8 @@ const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZ
 
 // Parts by product. Sarees: saree, blouse, blouse embroidery. Suits: kurta / top, bottom, dupatta. Both: embroidery, printing, border / lace, jhalar / latkan.
 // Products from the UVS spec. Parts follow the product group.
-const PRODUCTS=['Saree','Blouse','Top and Dupatta','Semi stitch','Wholesale','Retail'];
+const PRODUCTS=['Saree','Blouse','Top and Dupatta','Semi stitch'],SALE=['Wholesale','Retail'];
+const saleTags=d=>(d.sale_type||[]).map(x=>`<span class="tag sale">${esc(x)}</span>`).join(' ');
 const PGROUP={'Saree':'saree','Blouse':'blouse','Top and Dupatta':'suit','Semi stitch':'suit','Suit':'suit'};
 const METHODS=['Weaving','Printing','Embroidery'];
 const COMPS=[{k:'mainsaree',l:'Saree',g:['saree']},{k:'kurta',l:'Top',g:['suit']},{k:'bottom',l:'Bottom',g:['suit']},{k:'dupatta',l:'Dupatta',g:['suit']},

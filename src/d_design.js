@@ -72,7 +72,7 @@ async function saveUpdate(){
       const tg=[d.id,...u.also],bt=tg.length>1?crypto.randomUUID():null,body=u.types.length?u.types.join(', ')+(note?' — '+note:''):(note||det||(voice?'Voice note':'Photo'));
       for(const id of tg)if(!await logEv(D(id),{event_type:'update',body,update_types:u.types.length?u.types:null,detail:det||null,photo_url:photo,voice_url:voice,voice_secs:voice?u.secs:null,transcript:voice&&u.transcript||null,transcript_lang:voice&&u.transcript?u.tlang:null,batch_id:bt}))throw new Error('the update did not reach the server');
     }
-    if(newSt){const old=d.stages[0];await patchSaree(d,{stage:newSt,current_status:overall([newSt]),...(newSt==='Production'&&pcs?{production_pcs:pcs}:{})});d.stages=[newSt].concat(d.on_hold?['Hold']:[]);
+    if(newSt){const old=d.stages[0];await patchSaree(d,{stage:newSt,current_status:overall([newSt]),...(newSt==='Production'&&pcs?{production_pcs:pcs}:{})});d.stages=[newSt];
       logEv(d,{event_type:'status',body:`Stage: ${old} → ${newSt}${newSt==='Production'&&pcs?` · ${pcs} pcs`:''}`});
       if(newSt==='Production'&&pcs){const l=(await saving(ins('production_lines',{saree_id:d.id,vendor_id:vid||vendorIdOf(d,mainK(d))||null,vendor:vname(vid||vendorIdOf(d,mainK(d)))||null,quantity_pcs:pcs,status:'In production',due_date:u.rd||null})))[0];S.lines.push(l)}}
     else if(u.stage==='Production'&&pcs&&pcs!==d.production_pcs)await patchSaree(d,{production_pcs:pcs});
@@ -82,6 +82,7 @@ async function saveUpdate(){
 function editDetails(){const d=D(S.openId),sel=(id,opts,cur)=>`<select id="${id}"><option value="">—</option>${opts.map(o=>`<option ${cur===o?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
   dlg('Edit details',`<label for="ed-n">Design name *</label><input id="ed-n" value="${esc(d.name)}"/>
   <div class="two"><div><label for="ed-p">Product</label><select id="ed-p">${PRODUCTS.map(p=>`<option ${d.product===p?'selected':''}>${p}</option>`).join('')}</select></div><div><label for="ed-k">Suit kind (suits only)</label>${sel('ed-k',SUIT_KINDS,d.suit_type)}</div></div>
+  <label>Sold as</label><div class="chips">${SALE.map(x=>`<label class="pick chk"><input type="checkbox" class="ed-sale" value="${x}" ${(d.sale_type||[]).includes(x)?'checked':''}/> ${x}</label>`).join('')}</div>
   <label for="ed-t">Type</label>${sel('ed-t',TYPES,d.saree_type)}
   <div class="two"><div><label for="ed-f">Fabric</label><input id="ed-f" value="${esc(d.fabric||'')}"/></div><div><label for="ed-c">Colours</label><input id="ed-c" value="${esc(d.colours||'')}"/></div></div>
   <div class="two"><div><label for="ed-s">Design source</label>${sel('ed-s',SOURCES,d.design_source)}</div><div><label for="ed-dn">Designer</label><input id="ed-dn" value="${esc(d.designer_name||'')}"/></div></div>
@@ -89,7 +90,8 @@ function editDetails(){const d=D(S.openId),sel=(id,opts,cur)=>`<select id="${id}
     const name=$('ed-n').value.trim();if(!name)throw new Error('A design needs a name');
     const prod=$('ed-p').value,oldMain=mainK(d);
     if(prod!==d.product){const w=d.ws[oldMain],nk=mainK({product:prod});if(w&&!d.ws[nk])await upsertWs(d,nk,{status:w.status,vendor_id:w.vendor_id||null,manufacturer:w.manufacturer||null,next_action_date:w.next_action_date||null,next_action_note:w.next_action_note||null})}
-    await patchSaree(d,{name,product:prod,saree_type:$('ed-t').value||null,fabric:$('ed-f').value.trim()||null,colours:$('ed-c').value.trim()||null,design_source:$('ed-s').value||null,designer_name:$('ed-dn').value.trim()||null,design_begin_date:$('ed-b').value||null,notes:$('ed-nt').value.trim()||null})})}
+    const sale=[...document.querySelectorAll('.ed-sale:checked')].map(x=>x.value);
+    await patchSaree(d,{name,product:prod,sale_type:sale.length?sale:null,saree_type:$('ed-t').value||null,fabric:$('ed-f').value.trim()||null,colours:$('ed-c').value.trim()||null,design_source:$('ed-s').value||null,designer_name:$('ed-dn').value.trim()||null,design_begin_date:$('ed-b').value||null,notes:$('ed-nt').value.trim()||null})})}
 function addVendorInline(d,k){
   dlg('New '+esc(CL[k])+' vendor',`<label for="nv-n">Name *</label><input id="nv-n"/><label for="nv-p">Phone / WhatsApp</label><input id="nv-p" type="tel"/>`,'Add and use',async()=>{
     const n=$('nv-n').value.trim();if(!n)throw new Error('Enter a name');let v=V(vidByName(n));
