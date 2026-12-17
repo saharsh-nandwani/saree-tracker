@@ -67,9 +67,8 @@ function listD(v){if(S.trash)return trashV(v);
   <select data-chg="fp">${['All',...PRODUCTS].map(s=>`<option value="${esc(s)}" ${s===S.fp?'selected':''}>${s==='All'?'All products':esc(s)}</option>`).join('')}</select>
   <div class="seg sale-seg">${['All',...SALE].map(x=>`<button class="${(S.fw||'All')===x?'on':''}" data-act="fw" data-v="${x}">${x==='All'?'Both':x}</button>`).join('')}</div>
   
+  <select data-chg="dv"><option value="">All vendors</option>${S.vendors.filter(x=>x.active!==false).slice().sort((x,y)=>x.name.localeCompare(y.name)).map(x=>`<option value="${x.id}" ${x.id===S.dv?'selected':''}>${esc(x.name)}</option>`).join('')}</select>
   <button class="dt-only" data-act="new-design">+ New design</button></div>
-  ${(()=>{const L=live(),c=S.vendors.map(x=>[x,L.filter(d=>vparts(d,x.id)).length]).filter(([,n])=>n).sort((a,b)=>b[1]-a[1]);
-    return c.length?`<div class="vchips"><button class="vc ${S.dv?'':'on'}" data-act="dv-clear">All vendors</button>${c.map(([x,n])=>`<button class="vc ${S.dv===x.id?'on':''}" data-act="dv-pick" data-v="${x.id}">${esc(x.name)} <span>${n}</span></button>`).join('')}</div>`:''})()}
   ${S.dv&&V(S.dv)?(()=>{const vv=V(S.dv),n=live().filter(d=>vparts(d,S.dv)).length;return `<div class="vstrip"><div><b>${esc(vv.name)}</b> <span class="mut">${esc([vv.phone,vv.city].filter(Boolean).join(' · '))}</span><div class="mut">${plural(n,'design')} with this vendor</div></div><div class="row"><button class="sm" data-act="ven" data-v="${vv.id}">Vendor page</button><button class="sm sec" data-act="dv-clear">Show all</button></div></div>`})():''}
   ${isOwner()?`<div class="row" style="margin-bottom:10px">${sel?`<b>${sel.size} selected</b><button class="sm" data-act="sel-trash" ${sel.size?'':'disabled'}>Move to Trash</button><button class="sm sec" data-act="sel-off">Cancel</button>`:`<button class="sm sec" data-act="sel-on">Select designs</button>`}${tr?`<button class="sm sec" data-act="trash">Trash (${tr}) · restore</button>`:''}</div>`:''}
   <div class="cards">${cards()}</div>`)}
