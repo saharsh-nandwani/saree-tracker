@@ -214,3 +214,4 @@ header .brand{color:#7a5a22}.brand.big{color:var(--gold)!important}
 .bigph .rep{position:absolute;right:10px;bottom:10px;background:#fffe}
 .phfull img{display:block;width:100%;max-height:78vh;object-fit:contain;background:#f4efe5;border-radius:10px}
 @media(max-width:799px){.dtop .bigph .cover{height:320px}}
+.vchg{font-size:13.5px;font-weight:650;color:#8a4b12;margin-top:2px}

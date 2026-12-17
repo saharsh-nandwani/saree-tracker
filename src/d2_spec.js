@@ -13,7 +13,7 @@ const SPEC_ORDER=['dash','designs','data','vendors','today','updates','productio
 function tabsFor(){const o=innerWidth<800?PHONE_ORDER:SPEC_ORDER;return TABS.filter(([k])=>k!=='data'||isOwner()).sort((a,b)=>o.indexOf(a[0])-o.indexOf(b[0]))}
 function render(){
   syncStages();
-  $('who').textContent=S.me.name+(isVendor()?' · vendor':'');
+  $('who').textContent=S.me.name;{const b=document.querySelector('header .brand');if(b)b.textContent=isVendor()?'UVS DESIGN':'UVS DESIGN DESK'}
   $('hbtns').innerHTML=(isVendor()?'':'<button class="hb" data-act="gsearch">Search</button>')+`<button class="hb" data-act="menu">Menu</button>`;
   if(isVendor())return renderVendor();
   const T=tabsFor(),badge={today:todayItems().filter(x=>x.diff!==null&&x.diff<=0).length},xtra=T.slice(4).some(([k])=>k===S.tab);
@@ -170,16 +170,19 @@ async function drawLogins(){let list=[];try{list=await rpc('list_all_staff')||[]
   <div class="row" style="margin-top:10px"><select id="sl-role"><option value="staff">Staff</option><option value="owner">Admin</option></select><button data-act="staff-add">Add login</button></div>`}
 
 // ── VENDOR VIEW: only their designs, history, follow ups and production ──
-function renderVendor(){$('nav').classList.remove('hidden');const T=[['vwork','My work'],['vdesigns','My designs'],['vprod','Production']];if(!T.some(([k])=>k===S.tab))S.tab='vwork';
+function renderVendor(){$('nav').classList.remove('hidden');const T=[['vwork','To do'],['vdesigns','My designs'],['vprod','Production']];if(!T.some(([k])=>k===S.tab))S.tab='vwork';
   morph($('nav'),T.map(([k,l])=>`<button class="${S.tab===k&&!S.openId?'on':''}" data-act="go" data-v="${k}">${l}</button>`).join(''));
   const v=$('view');if(S.openId)return vDesign(v);({vwork:vWork,vdesigns:vDesigns,vprod:vProd}[S.tab])(v)}
-function vWork(v){const t=todayStr(),rems=S.rems.filter(r=>r.status!=='done').sort((a,b)=>a.due_date<b.due_date?-1:1),smp=samplePool().filter(x=>x.r.status==='withvendor');
-  morph(v,`<h1>My work</h1><h2>Follow ups</h2>${rems.map(r=>{const d=D(r.saree_id),diff=dayDiff(r.due_date,t);return `<div class="item ${diff<0&&r.status==='open'?'od':''}">${thumb(d)}<div class="tmain"><a href="#" data-act="open" data-id="${r.saree_id}"><b>${esc(d?d.name:'Design')}</b></a><div>${esc(r.note||'Follow up')}</div><div class="mut">Due ${fmtD(r.due_date)}${diff<0?' · '+plural(-diff,'day')+' overdue':''}</div></div>
-    <div class="tact">${r.status==='vendor_done'?'<span class="tag g">Marked done, waiting for UVS</span>':`<button class="sm ok" data-act="vf-done" data-id="${r.id}">✓ Mark done</button>`}</div></div>`}).join('')||'<div class="empty">No follow ups for you.</div>'}
-  <h2>Samples with you</h2>${smp.map(x=>`<div class="item ${isLate(x)?'od':''}">${thumb(x.d)}<div class="tmain"><a href="#" data-act="open" data-id="${x.d.id}"><b>${esc(x.d.name)}</b></a><div>${esc(lineLabel(x.k,x.cs))} · round ${x.r.round_no}</div><div class="mut">Due back ${fmtD(x.r.due_date)||'—'}${(x.r.changes||[]).length?' · changes: '+esc(x.r.changes.join(', ')):''}</div></div></div>`).join('')||'<div class="empty">No samples with you right now.</div>'}`)}
+function vWork(v){const t=todayStr(),rems=S.rems.filter(r=>r.status!=='done').sort((a,b)=>a.due_date<b.due_date?-1:1),smp=samplePool().filter(x=>x.r.status==='withvendor').sort((a,b)=>(a.r.due_date||'9')<(b.r.due_date||'9')?-1:1);
+  const late=(d)=>{const x=d?dayDiff(d,t):0;return x<0?` · <b class="redt">${plural(-x,'day')} late</b>`:x===0?' · <b>today</b>':''};
+  const todo=rems.map(r=>{const d=D(r.saree_id),diff=dayDiff(r.due_date,t);return `<div class="item ${diff<0&&r.status==='open'?'od':''}">${thumb(d)}<div class="tmain"><a href="#" data-act="open" data-id="${r.saree_id}"><b>${esc(d?d.name:'Design')}</b></a><div>${esc(r.note||'Follow up')}</div><div class="mut">By ${fmtD(r.due_date)}${late(r.due_date)}</div></div>
+    <div class="tact">${r.status==='vendor_done'?'<span class="tag g">Done ✓ UVS will confirm</span>':`<button class="sm ok" data-act="vf-done" data-id="${r.id}">✓ Done</button>`}</div></div>`}).join('');
+  const sm=smp.map(x=>`<div class="item ${isLate(x)?'od':''}">${thumb(x.d)}<div class="tmain"><a href="#" data-act="open" data-id="${x.d.id}"><b>${esc(x.d.name)}</b></a><div>${esc(lineLabel(x.k,x.cs))} sample${x.r.round_no>1?` · try ${x.r.round_no}`:''}</div>${(x.r.changes||[]).length||x.r.note?`<div class="vchg">Change: ${esc([...(x.r.changes||[]),x.r.note].filter(Boolean).join(', '))}</div>`:''}<div class="mut">Send back by ${fmtD(x.r.due_date)||'—'}${late(x.r.due_date)}</div></div></div>`).join('');
+  morph(v,`<h1>Hello ${esc(S.me.name)}</h1><p class="mut">${rems.length||smp.length?'This is what UVS needs from you. Tap a design to see its photo and notes.':'Nothing pending right now. New work from UVS will show up here.'}</p>
+  ${smp.length?`<h2>Samples to make (${smp.length})</h2>${sm}`:''}${rems.length?`<h2>Tasks (${rems.length})</h2>${todo}`:''}`)}
 function vDesigns(v){morph(v,`<h1>My designs</h1><div class="cards">${live().map(d=>`<div class="card click dcard" data-act="open" data-id="${d.id}">${thumb(d,'dth')}<div class="dci"><h3>${esc(d.name)}</h3><div class="mut">${esc([d.code,d.product,d.fabric].filter(Boolean).join(' · '))}</div><p>${stag(d.stages[0])}</p></div></div>`).join('')||'<div class="empty">No designs yet.</div>'}</div>`)}
 function vDesign(v){const d=D(S.openId);if(!d){S.openId=null;return render()}const ev=S.events.filter(e=>e.saree_id===d.id);
-  morph(v,`<p><button class="sec sm" data-act="back">← Back</button></p><div class="panel"><div class="dtop">${d.image_url?`<a class="cover" href="${esc(d.image_url)}" target="_blank" rel="noopener"><img src="${esc(d.image_url)}" alt=""/></a>`:''}<div class="dhead"><h1>${esc(d.name)}</h1><div class="mut">${esc([d.code,d.product,d.fabric].filter(Boolean).join(' · '))}</div>${stageBox(d)}</div></div></div>
+  morph(v,`<p><button class="sec sm" data-act="back">← Back</button></p><div class="panel"><div class="dtop">${d.image_url?`<a class="cover" href="${esc(d.image_url)}" target="_blank" rel="noopener"><img src="${esc(d.image_url)}" alt=""/></a>`:''}<div class="dhead"><h1>${esc(d.name)}</h1><div class="mut">${esc([d.code,d.product,d.fabric].filter(Boolean).join(' · '))}</div><p style="margin:8px 0">${stag(d.stages[0])}</p></div></div></div>
   <div class="panel" style="margin-top:16px"><h2 class="ph2">Your samples</h2>${allLines(d).map(([k,cs])=>`<div class="line"><b>${esc(lineLabel(k,cs))}</b><div class="tl">${roundsOf(d,k,cs).slice().reverse().map(histRow).join('')}</div></div>`).join('')||'<p class="mut">No samples.</p>'}</div>
   <h2>Update history</h2><div class="tl">${ev.map(e=>evHTML(e,false).replace(/<button class="star"[^>]*>.*?<\/button>/,'')).join('')||'<div class="empty">No updates yet.</div>'}</div>`)}
 function vProd(v){const mine=live();
