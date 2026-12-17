@@ -187,3 +187,8 @@ a.btn{display:inline-flex;align-items:center;padding:7px 12px;border-radius:10px
 .ar.od{border-left:3px solid #e2a297;padding-left:8px}
 @media(min-width:800px){.dg2{grid-template-columns:2fr 1fr;align-items:start}}
 .dg>*{min-width:0}.ar{min-width:0;max-width:100%}
+/* dashboard per spec: pipeline + vendors left, needs attention right */
+.dg3{display:grid;gap:14px}.dcol{display:flex;flex-direction:column;gap:14px;min-width:0}
+@media(min-width:800px){.dg3{grid-template-columns:1fr 1fr;align-items:start}}
+.dcol .pr{padding:5px 6px;grid-template-columns:120px 1fr 28px}.dcol .pb{height:10px}
+.pr.s1 .pb i{background:#b9b29c}.pr.s2 .pb i{background:#e0a52a}.pr.s3 .pb i{background:#5b82d1}.pr.s4 .pb i{background:#a964bb}.pr.s5 .pb i{background:#3d9a5d}.pr.r .pb i{background:#c0574a}

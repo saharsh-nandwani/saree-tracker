@@ -189,6 +189,7 @@ document.addEventListener('keydown',e=>{const t=e.target;
   if(e.key==='/'&&!t.matches('input,textarea,select')&&S.me&&S.mode==='owner'&&!$('modal')){e.preventDefault();openSearch()}
   if(e.key==='Escape'){if($('modal'))return closeModal();if(S.openId)return ACT.back()}});
 window.addEventListener('focus',()=>{if(S.me&&!$('modal')&&!REC&&document.activeElement===document.body)loadData().then(()=>{if(S.up&&!D(S.up.id))S.up=null;render()}).catch(()=>{})});
+let wasPh=innerWidth<800;addEventListener('resize',()=>{const p=innerWidth<800;if(p!==wasPh){wasPh=p;if(S.me&&!isVendor())render()}});
 let hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){hidAt=Date.now();return}
   if(S.me&&Date.now()-hidAt>30000&&!$('modal')&&!REC&&!(document.activeElement&&document.activeElement.matches('input,textarea,select')))loadData().then(()=>{if(S.up&&!D(S.up.id))S.up=null;render()}).catch(()=>{})});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
