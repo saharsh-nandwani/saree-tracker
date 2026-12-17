@@ -468,8 +468,8 @@ async function recToggle(target,redraw,grab){
         const said=(R.finals.join(' ')+' '+R.interim).replace(/\s+/g,' ').trim();tg.transcript=said;
         if(!said){tg.tstate=R.srOk?(R.srErr?'err':'none'):'nosupport';redraw();return}
         tg.tstate='translating';redraw();
-        try{const en=await toEnglish(said,R.lang);if(tg.dead)return;grab();tg.english=en;tg.tstate='done';tg.note=(tg.note&&tg.note.trim()?tg.note.trim()+'\n':'')+en}
-        catch(e){if(tg.dead)return;grab();tg.tstate='trfail';tg.note=(tg.note&&tg.note.trim()?tg.note.trim()+'\n':'')+said}
+        try{const en=await toEnglish(said,R.lang);if(tg.dead)return;grab();tg.english=en;tg.tstate='done';tg.note=(tg.note&&tg.note.trim()?tg.note.trim()+'\n':'')+said;tg.transcript=en&&en.toLowerCase()!==said.toLowerCase()?en:'';tg.tlang='translated'}
+        catch(e){if(tg.dead)return;grab();tg.tstate='trfail';tg.transcript='';tg.note=(tg.note&&tg.note.trim()?tg.note.trim()+'\n':'')+said}
         redraw()},450)};
     mr.start();
     if(SR){const startSR=()=>{const r=new SR();r.lang=R.lang;r.continuous=true;r.interimResults=true;R.rec=r;
@@ -486,7 +486,7 @@ const TMSG={translating:'Translating to English…',done:'Added to the note in E
   none:'No words were picked up. The audio is saved.',err:'This phone stopped writing down the words. The audio is saved.',nosupport:'This browser cannot write down speech. The audio is saved.'};
 const voiceBtns=(t,clearAct,recAct)=>{const live=REC&&REC.target===t;
   if(t.voiceUrl)return `<div class="vbox"><div class="row"><audio controls src="${t.voiceUrl}"></audio><button class="sec sm" data-act="${clearAct}">Remove voice</button></div>
-    ${t.transcript&&t.transcript!==t.english?`<div class="said"><b>Said:</b> ${esc(t.transcript)}</div>`:''}${t.tstate?`<div class="mut tstate ${t.tstate}">${TMSG[t.tstate]||''}</div>`:''}</div>`;
+    ${t.transcript?`<div class="said"><b>In English:</b> ${esc(t.transcript)}</div>`:''}${t.tstate?`<div class="mut tstate ${t.tstate}">${TMSG[t.tstate]||''}</div>`:''}</div>`;
   return `<div class="vbox"><div class="row"><button class="sec ${live?'rec-on':''}" data-act="${recAct}">${live?'■ Stop <span class="rec-t">0:00</span>':'● Record voice note'}</button></div>
     ${live?`<div class="rec-live">${SR?'Listening…':'Recording (this browser cannot write down speech)'}</div>`:''}</div>`};
 
@@ -910,7 +910,7 @@ function venForm(id){const m=V(id)||{},cats=id?catsOf(id):[],others=S.vendors.fi
 function vendorMessage(id){const L=vendorLoad(id),items=[...L.sp.filter(x=>x.r.status==='withvendor').map(x=>`${x.d.name} – ${lineLabel(x.k,x.cs)} sample (round ${x.r.round_no})`),...L.jobs.map(x=>`${x.d.name} – ${x.c.l}`)];
   return `Hi ${vname(id)}, checking on these:\n`+[...new Set(items)].map((t,i)=>`${i+1}. ${t}`).join('\n')+`\nWhen can we expect them? Thanks.`}
 
-const saidLine=x=>x.transcript&&x.transcript_lang&&!/^en/.test(x.transcript_lang)?`<div class="said"><b>Said:</b> ${esc(x.transcript)}</div>`:'';
+const saidLine=x=>x.transcript&&x.transcript_lang==='translated'?`<div class="said"><b>In English:</b> ${esc(x.transcript)}</div>`:'';
 // ── UPDATES FEED ─────────────────────────────────────────────────────────────
 function evHTML(e,showD){const d=D(e.saree_id),t=e.event_type,lk=e.batch_id?S.events.filter(x=>x.batch_id===e.batch_id&&x.id!==e.id).map(x=>(D(x.saree_id)||{}).code).filter(Boolean):[];
   return `<div class="ev ${t==='status'||t==='sample'?'st':''} ${e.is_important?'imp':''}"><time>${when(e.created_at)} · <b>${esc(nm(e.created_by))}</b>${e.voice_url?' · voice note':''}${isOwner()&&!String(e.id).startsWith('tmp')?`<button class="xdel" data-act="ev-del" data-id="${e.id}" aria-label="Delete update">✕</button>`:''}<button class="star" data-act="star" data-id="${e.id}" aria-label="Mark important">${e.is_important?'★':'☆'}</button></time>

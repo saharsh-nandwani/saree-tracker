@@ -280,7 +280,7 @@ function venForm(id){const m=V(id)||{},cats=id?catsOf(id):[],others=S.vendors.fi
 function vendorMessage(id){const L=vendorLoad(id),items=[...L.sp.filter(x=>x.r.status==='withvendor').map(x=>`${x.d.name} – ${lineLabel(x.k,x.cs)} sample (round ${x.r.round_no})`),...L.jobs.map(x=>`${x.d.name} – ${x.c.l}`)];
   return `Hi ${vname(id)}, checking on these:\n`+[...new Set(items)].map((t,i)=>`${i+1}. ${t}`).join('\n')+`\nWhen can we expect them? Thanks.`}
 
-const saidLine=x=>x.transcript&&x.transcript_lang&&!/^en/.test(x.transcript_lang)?`<div class="said"><b>Said:</b> ${esc(x.transcript)}</div>`:'';
+const saidLine=x=>x.transcript&&x.transcript_lang==='translated'?`<div class="said"><b>In English:</b> ${esc(x.transcript)}</div>`:'';
 // ── UPDATES FEED ─────────────────────────────────────────────────────────────
 function evHTML(e,showD){const d=D(e.saree_id),t=e.event_type,lk=e.batch_id?S.events.filter(x=>x.batch_id===e.batch_id&&x.id!==e.id).map(x=>(D(x.saree_id)||{}).code).filter(Boolean):[];
   return `<div class="ev ${t==='status'||t==='sample'?'st':''} ${e.is_important?'imp':''}"><time>${when(e.created_at)} · <b>${esc(nm(e.created_by))}</b>${e.voice_url?' · voice note':''}${isOwner()&&!String(e.id).startsWith('tmp')?`<button class="xdel" data-act="ev-del" data-id="${e.id}" aria-label="Delete update">✕</button>`:''}<button class="star" data-act="star" data-id="${e.id}" aria-label="Mark important">${e.is_important?'★':'☆'}</button></time>

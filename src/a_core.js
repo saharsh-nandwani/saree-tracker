@@ -244,8 +244,8 @@ async function recToggle(target,redraw,grab){
         const said=(R.finals.join(' ')+' '+R.interim).replace(/\s+/g,' ').trim();tg.transcript=said;
         if(!said){tg.tstate=R.srOk?(R.srErr?'err':'none'):'nosupport';redraw();return}
         tg.tstate='translating';redraw();
-        try{const en=await toEnglish(said,R.lang);if(tg.dead)return;grab();tg.english=en;tg.tstate='done';tg.note=(tg.note&&tg.note.trim()?tg.note.trim()+'\n':'')+en}
-        catch(e){if(tg.dead)return;grab();tg.tstate='trfail';tg.note=(tg.note&&tg.note.trim()?tg.note.trim()+'\n':'')+said}
+        try{const en=await toEnglish(said,R.lang);if(tg.dead)return;grab();tg.english=en;tg.tstate='done';tg.note=(tg.note&&tg.note.trim()?tg.note.trim()+'\n':'')+said;tg.transcript=en&&en.toLowerCase()!==said.toLowerCase()?en:'';tg.tlang='translated'}
+        catch(e){if(tg.dead)return;grab();tg.tstate='trfail';tg.transcript='';tg.note=(tg.note&&tg.note.trim()?tg.note.trim()+'\n':'')+said}
         redraw()},450)};
     mr.start();
     if(SR){const startSR=()=>{const r=new SR();r.lang=R.lang;r.continuous=true;r.interimResults=true;R.rec=r;
@@ -262,6 +262,6 @@ const TMSG={translating:'Translating to English…',done:'Added to the note in E
   none:'No words were picked up. The audio is saved.',err:'This phone stopped writing down the words. The audio is saved.',nosupport:'This browser cannot write down speech. The audio is saved.'};
 const voiceBtns=(t,clearAct,recAct)=>{const live=REC&&REC.target===t;
   if(t.voiceUrl)return `<div class="vbox"><div class="row"><audio controls src="${t.voiceUrl}"></audio><button class="sec sm" data-act="${clearAct}">Remove voice</button></div>
-    ${t.transcript&&t.transcript!==t.english?`<div class="said"><b>Said:</b> ${esc(t.transcript)}</div>`:''}${t.tstate?`<div class="mut tstate ${t.tstate}">${TMSG[t.tstate]||''}</div>`:''}</div>`;
+    ${t.transcript?`<div class="said"><b>In English:</b> ${esc(t.transcript)}</div>`:''}${t.tstate?`<div class="mut tstate ${t.tstate}">${TMSG[t.tstate]||''}</div>`:''}</div>`;
   return `<div class="vbox"><div class="row"><button class="sec ${live?'rec-on':''}" data-act="${recAct}">${live?'■ Stop <span class="rec-t">0:00</span>':'● Record voice note'}</button></div>
     ${live?`<div class="rec-live">${SR?'Listening…':'Recording (this browser cannot write down speech)'}</div>`:''}</div>`};
