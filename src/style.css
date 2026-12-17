@@ -196,3 +196,7 @@ a.btn{display:inline-flex;align-items:center;padding:7px 12px;border-radius:10px
 
 /* UVS logo palette */
 header .brand{color:#7a5a22}.brand.big{color:var(--gold)!important}
+.vstrip{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-left:5px solid var(--gold);border-radius:12px;padding:10px 14px;margin-bottom:12px}
+.vpl{margin-top:4px;font-size:13px;font-weight:700;color:var(--g)}
+@media(min-width:800px){.bar{flex-wrap:nowrap}.bar>input{flex:2}.bar>select{flex:1;min-width:0}}
+@media(max-width:799px){.bar>select[data-chg=dv]{flex-basis:100%}}

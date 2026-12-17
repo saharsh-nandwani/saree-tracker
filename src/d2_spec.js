@@ -65,14 +65,18 @@ function listD(v){if(S.trash)return trashV(v);
   morph(v,`<div class="row sp"><h1>Designs</h1><button class="ph-only" data-act="new-design">+ New design</button></div><div class="bar"><input id="dq" placeholder="Search name, code, fabric, vendor" value="${esc(S.q)}" data-in="q"/>
   <select data-chg="fs">${['All',...FLOW,'Hold'].map(s=>`<option value="${esc(s)}" ${s===S.fs?'selected':''}>${s==='All'?'All stages':esc(s)}</option>`).join('')}</select>
   <select data-chg="fp">${['All',...PRODUCTS].map(s=>`<option value="${esc(s)}" ${s===S.fp?'selected':''}>${s==='All'?'All products':esc(s)}</option>`).join('')}</select>
+  <select data-chg="dv"><option value="">All vendors</option>${S.vendors.filter(x=>x.active!==false).slice().sort((x,y)=>x.name.localeCompare(y.name)).map(x=>`<option value="${x.id}" ${x.id===S.dv?'selected':''}>${esc(x.name)}</option>`).join('')}</select>
   <button class="dt-only" data-act="new-design">+ New design</button></div>
+  ${S.dv&&V(S.dv)?(()=>{const vv=V(S.dv),n=live().filter(d=>vparts(d,S.dv)).length;return `<div class="vstrip"><div><b>${esc(vv.name)}</b> <span class="mut">${esc([vv.phone,vv.city].filter(Boolean).join(' · '))}</span><div class="mut">${plural(n,'design')} with this vendor</div></div><div class="row"><button class="sm" data-act="ven" data-v="${vv.id}">Vendor page</button><button class="sm sec" data-act="dv-clear">Show all</button></div></div>`})():''}
   ${isOwner()?`<div class="row" style="margin-bottom:10px">${sel?`<b>${sel.size} selected</b><button class="sm" data-act="sel-trash" ${sel.size?'':'disabled'}>Move to Trash</button><button class="sm sec" data-act="sel-off">Cancel</button>`:`<button class="sm sec" data-act="sel-on">Select designs</button>`}${tr?`<button class="sm sec" data-act="trash">Trash (${tr}) · restore</button>`:''}</div>`:''}
   <div class="cards">${cards()}</div>`)}
-function cards(){const q=S.q.toLowerCase(),sel=S.sel,l=live().filter(d=>(S.fs==='All'||d.stages.includes(S.fs))&&(S.fp==='All'||d.product===S.fp)&&
+function vparts(d,id){const ps=compsFor(d).filter(c=>vendorIdOf(d,c.k)===id).map(c=>c.l);if(d.rounds.some(r=>rvId(r)===id&&!r.componenttype))ps.push('Full sample');
+  if(S.rems.some(r=>r.saree_id===d.id&&r.assigned_vendor===id&&r.status!=='done'))ps.push('Follow-up');return ps.length?[...new Set(ps)]:null}
+function cards(){const q=S.q.toLowerCase(),sel=S.sel,l=live().filter(d=>(S.fs==='All'||d.stages.includes(S.fs))&&(S.fp==='All'||d.product===S.fp)&&(!S.dv||vparts(d,S.dv))&&
     `${d.name} ${d.code} ${d.fabric||''} ${d.colours||''} ${(d.method||[]).join(' ')} ${compsFor(d).map(c=>vendorOf(d,c.k)).join(' ')}`.toLowerCase().includes(q));
   return l.length?capped(l,'cards',d=>{const n=S.rems.filter(r=>r.saree_id===d.id&&r.status!=='done').length,sl=sampleLine(d),on=sel&&sel.has(d.id);
     return `<div class="card click dcard ${on?'picked':''}" data-act="${sel?'sel-tog':'open'}" data-id="${d.id}" id="cd-${d.id}">${sel?`<span class="tick">${on?'✓':''}</span>`:''}${thumb(d,'dth')}<div class="dci"><h3>${esc(d.name)}</h3><div class="mut">${esc([d.code,d.product,d.fabric].filter(Boolean).join(' · '))}</div>
-    <p>${d.stages.map(stag).join(' ')}</p>${sl?`<div class="mut">${sl}</div>`:''}${n?`<div class="mut">${plural(n,'follow-up')} open</div>`:''}</div></div>`}):`<div class="empty">${live().length?'No designs match.':'No designs yet. Tap “+ New design” to add the first one.'}</div>`}
+    <p>${d.stages.map(stag).join(' ')}</p>${S.dv&&vparts(d,S.dv)?`<div class="vpl">${esc(vparts(d,S.dv).join(' · '))}</div>`:''}${sl?`<div class="mut">${sl}</div>`:''}${n?`<div class="mut">${plural(n,'follow-up')} open</div>`:''}</div></div>`}):`<div class="empty">${live().length?'No designs match.':'No designs yet. Tap “+ New design” to add the first one.'}</div>`}
 
 // New design per spec.
 function newDesign(){S.nd={file:null,preview:'',method:[]};
@@ -195,6 +199,7 @@ const SPEC_ACT={
   'pl-st':el=>{const l=S.lines.find(x=>x.id===el.dataset.id);if(!l)return;l.status=el.dataset.v;saving(patch('production_lines','id=eq.'+l.id,{status:l.status})).catch(()=>{});const d=D(l.saree_id);if(d)logEv(d,{event_type:'status',body:`Production ${l.quantity_pcs} pcs: ${PST[l.status]||l.status}`});render()},
   'np-open':()=>newProd(),'np-save':()=>saveProd(),
   dt:el=>{S.dt=el.dataset.v;S.q='';render()},csv:()=>downloadCsv(),
+  'dv-clear':()=>{S.dv='';lsSet('uvs_dv','');render()},
   'vl-copy':el=>{navigator.clipboard&&navigator.clipboard.writeText(el.dataset.v).then(()=>toast('Link copied'),()=>toast('Copy failed, select the link and copy it'))},
   'vl-add':async el=>{const p=$('vl-pin').value.trim();if(!/^\d{4,8}$/.test(p))return toast('PIN must be 4 to 8 digits');try{await rpc('add_vendor_login',{p_vendor_id:el.dataset.v,p_pin:p});toast(vname(el.dataset.v)+' can now sign in with that PIN');vlLink(el.dataset.v)}catch(e){toast(e.message)}},
   'vf-done':async el=>{try{await rpc('vendor_followup_done',{p_id:el.dataset.id});const r=S.rems.find(x=>x.id===el.dataset.id);if(r)r.status='vendor_done';toast('Marked done. UVS will confirm.');render()}catch(e){toast(e.message)}},
@@ -202,6 +207,7 @@ const SPEC_ACT={
   'vp-open':()=>vProdForm(),
 };
 const SPEC_CHG={
+  dv:el=>{S.dv=el.value;lsSet('uvs_dv',S.dv);render()},
   'up-stage':el=>{S.up.stage=el.value;render()},
   'up-ra':el=>{if(el.value==='__new'){el.value='';S.up.ra='';const d=D(S.openId);dlg('New vendor','<label for="nv2">Name *</label><input id="nv2"/><label for="nv2p">Phone</label><input id="nv2p" type="tel"/>','Add',async()=>{const n=$('nv2').value.trim();if(!n)throw new Error('Enter a name');let x=V(vidByName(n));if(!x){x=(await saving(ins('vendors',{name:n,phone:$('nv2p').value.trim()||null})))[0];S.vendors.push(x)}S.up.ra='v:'+x.id})}},
   'nd-v':()=>drawNd(),
