@@ -178,3 +178,12 @@ button.danger,.pick.danger{background:#fff;color:var(--redt);border:1px solid #e
 .dcard.picked .dth,.dcard .tick~.dth{margin-left:0}.dcard .tick{left:auto}
 .tth{width:44px;height:44px;border-radius:6px;object-fit:cover;display:block}
 a.btn{display:inline-flex;align-items:center;padding:7px 12px;border-radius:10px;background:var(--g);color:#fff;font-weight:700;text-decoration:none;font-size:13.5px}
+/* compact dashboard */
+.ar{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:8px 2px;color:var(--ink);text-align:left;font-weight:500;min-height:0}
+.ar:first-of-type{border-top:0}.ar:hover{background:#f4f7f5}
+.ath{flex:none;width:36px;height:36px;border-radius:8px;object-fit:cover;background:var(--mint);display:flex;align-items:center;justify-content:center;color:#8aa596}.ath svg{width:16px;height:16px}
+.an{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3}.an b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.an .mut{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+.ad{flex:none;font-size:12.5px;font-weight:700;color:var(--mut)}.ad.late{color:#b23b2b}
+.ar.od{border-left:3px solid #e2a297;padding-left:8px}
+@media(min-width:800px){.dg2{grid-template-columns:2fr 1fr;align-items:start}}
+.dg>*{min-width:0}.ar{min-width:0;max-width:100%}
