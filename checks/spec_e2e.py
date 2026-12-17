@@ -55,7 +55,7 @@ with sync_playwright() as p:
             pg.select_option('#nd-v','__other');pg.wait_for_timeout(100);pg.fill('#nd-name','Spec test');pg.fill('#nd-vo','Zanda');shot(pg,f'{tag}-3new',False);pg.click('#nd-save');pg.wait_for_timeout(700)
             x=[s for s in DB['sarees'] if s['name']=='Spec test'][0];assert x.get('sale_type')==['Wholesale'],x;assert x['method']==['Weaving','Embroidery'] and x['product']=='Semi stitch',x
             assert [v for v in DB['vendors'] if v['name']=='Zanda'],'other vendor not added'
-            pg.click('[data-act=up-open]');pg.click('[data-act=up-type][data-v="Pallu change"]');pg.fill('#ut','Lighter pallu')
+            pg.click('[data-act=up-type][data-v="Pallu change"]');pg.fill('#ut','Lighter pallu')
             pg.select_option('#ust','Production');pg.wait_for_timeout(200);pg.fill('#upc','150');pg.fill('#rd',d(3));pg.wait_for_timeout(150)
             vz=[v for v in DB['vendors'] if v['name']=='Zanda'][0]['id'];pg.select_option('#ra','v:'+vz);shot(pg,f'{tag}-4update')
             pg.click('#sv');pg.wait_for_timeout(800)
@@ -73,12 +73,12 @@ with sync_playwright() as p:
             assert pg.locator('nav [data-v=data]').count()==0,'staff sees UVS Data'
             nav('today');shot(pg,f'{tag}-2followups');nav('designs');pg.click('#cd-s1');pg.wait_for_timeout(300)
             assert pg.locator('[data-act=edit-d]').count()==0 and pg.locator('[data-act=del-d]').count()==0,'staff can edit/delete'
-            pg.click('[data-act=up-open]');pg.fill('#ut','Staff note');pg.click('#sv');pg.wait_for_timeout(500);shot(pg,f'{tag}-3design')
+            pg.fill('#ut','Staff note');pg.click('#sv');pg.wait_for_timeout(500);shot(pg,f'{tag}-3design')
         else:
             shot(pg,f'{tag}-2work');pg.click('[data-act=vf-done] >> nth=0');pg.wait_for_timeout(400)
             assert [r for r in DB['reminders'] if r['status']=='vendor_done']
             pg.click('nav [data-v=vdesigns]');pg.wait_for_timeout(200);pg.click('#view .card >> nth=0');pg.wait_for_timeout(300);shot(pg,f'{tag}-3design')
-            assert pg.locator('[data-act=up-open]').count()==0,'vendor can add updates'
+            assert pg.locator('#sv').count()==0,'vendor can add updates'
             pg.click('[data-act=back]');pg.click('nav [data-v=vprod]');pg.click('[data-act=vp-done] >> nth=0');pg.wait_for_timeout(300)
             pg.click('[data-act=vp-open]');pg.fill('#vp-c','Blue');pg.fill('#vp-n','60');pg.click('#dlg-ok');pg.wait_for_timeout(400);shot(pg,f'{tag}-4prod')
             assert [l for l in DB['production_lines'] if l.get('status')=='Proposed' and l.get('added_by_vendor')],'vendor production not added'

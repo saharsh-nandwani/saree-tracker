@@ -54,7 +54,7 @@ with sync_playwright() as p:
         return handle(r,q)
     pg.route('**/*',lambda r,q: h500(r,q) if 'supabase.co' in q.url else r.continue_())
     login(pg);fail['on']=True
-    pg.click('nav [data-v=designs]');pg.click('#cd-s1');pg.click('[data-act=up-open]');pg.fill('#ut','will fail');pg.click('#sv');pg.wait_for_timeout(500)
+    pg.click('nav [data-v=designs]');pg.click('#cd-s1');pg.fill('#ut','will fail');pg.click('#sv');pg.wait_for_timeout(500)
     msg=pg.inner_text('#toast');btn=pg.locator('#sv').count() and pg.is_enabled('#sv');kept=pg.locator('#ut').count() and pg.input_value('#ut')
     res.append(('save update with server error -> message / button usable / text kept',f'{msg!r} / {btn} / {kept==("will fail")}'))
     pg.click('#ln-blouse- [data-act=sm-send]');pg.click('#sm-save');pg.wait_for_timeout(400);res.append(('send sample with server error -> form message',pg.inner_text('#sm-err')))
@@ -69,7 +69,7 @@ with sync_playwright() as p:
         return handle(r,q)
     pg.route('**/*',lambda r,q: hslow(r,q) if 'supabase.co' in q.url else r.continue_())
     login(pg);n0=len(DB['design_events']);r0=len(DB['sample_rounds']);s0=len(DB['sarees'])
-    pg.click('nav [data-v=designs]');pg.click('#cd-s1');pg.click('[data-act=up-open]');pg.fill('#ut','double tap')
+    pg.click('nav [data-v=designs]');pg.click('#cd-s1');pg.fill('#ut','double tap')
     pg.evaluate("(()=>{const b=document.querySelector('#sv');b.click();b.click()})()");pg.wait_for_timeout(4000)
     res.append(('double-tap Save update (slow net) -> updates saved',len([e for e in DB['design_events'] if e.get('body')=='double tap'])))
     pg.click('#ln-blouse- [data-act=sm-send]');pg.evaluate("(()=>{const b=document.querySelector('#sm-save');b.click();b.click()})()");pg.wait_for_timeout(5000)

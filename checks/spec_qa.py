@@ -36,7 +36,7 @@ with sync_playwright() as p:
                 nav('today');pg.click('[data-act=tg][data-v=vendor]');A('today-vendor');pg.click('[data-act=tg][data-v=date]')
                 nav('designs');pg.click('[data-act=new-design]:visible');pg.select_option('#nd-v','__other');pg.wait_for_timeout(100);A('newdesign');pg.keyboard.press('Escape')
                 if role=='owner':pg.click('[data-act=sel-on]');pg.click('#cd-s1');A('select');pg.click('[data-act=sel-off]')
-                pg.click('#cd-s1');pg.wait_for_timeout(200);A('design');pg.click('[data-act=up-open]');pg.select_option('#ust','Production');pg.wait_for_timeout(150);A('update')
+                pg.click('#cd-s1');pg.wait_for_timeout(200);A('design');pg.select_option('#ust','Production');pg.wait_for_timeout(150);A('update')
                 pg.click('[data-act=p-open] >> nth=0');A('part')
                 pg.click('#ln-mainsaree- [data-act=sm-back]');A('cameback');pg.keyboard.press('Escape')
                 pg.click('[data-act=back]');nav('production');pg.click('[data-act=np-open]');A('newprod');pg.keyboard.press('Escape')

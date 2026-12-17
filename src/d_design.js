@@ -26,15 +26,16 @@ function designPage(){
   const ev=S.events.filter(e=>e.saree_id===d.id),shown=S.showAll?ev:ev.filter(e=>e.is_important),days={};
   shown.forEach(e=>{const k=ymd(new Date(e.created_at));(days[k]=days[k]||[]).push(e)});const keys=Object.keys(days).sort().reverse(),t=todayStr();
   const up=S.rems.filter(r=>r.saree_id===d.id&&r.status!=='done').sort((a,b)=>a.due_date<b.due_date?-1:1);
-  const upHas=u.types.length||u.note||u.detail||u.photo||u.voice||u.rd||(u.stage&&u.stage!==d.stages[0])||(REC&&REC.target===u),upOpen=S.upOpen||upHas;
+  const upHas=u.types.length||u.note||u.detail||u.photo||u.voice||u.rd||(u.stage&&u.stage!==d.stages[0])||(REC&&REC.target===u),upOpen=true;
   morph($('view'),`<p><button class="sec sm" data-act="back">← Back</button></p><div class="detail"><div class="dl">
-  <div class="panel" id="dp-left"><div class="dtop">${d.image_url?`<div class="bigph"><button class="cover" data-act="ph-view" data-v="${esc(d.image_url)}" aria-label="View photo full size"><img src="${esc(d.image_url)}" alt=""/></button>${isVendor()?'':'<button class="sm sec rep" data-act="pick-file" data-for="cover-file">Replace photo</button>'}</div>`:''}
+  <div class="panel" id="dp-left"><div class="dtop">
     <div class="dhead"><div class="row sp"><h1>${esc(d.name)}</h1>${isOwner()?'<button class="sec sm" data-act="edit-d">Edit</button>':''}</div>
     <div class="mut">${esc([d.code,d.product,d.fabric,(d.method||[]).join(' + ')].filter(Boolean).join(' · '))}</div>
-    ${d.image_url?'':'<button class="sec sm addph" data-act="pick-file" data-for="cover-file">+ Add photo</button>'}</div></div><input type="file" id="cover-file" accept="image/*" data-chg="cover-file" hidden/>
-    ${stageBox(d)}
+    <p style="margin:8px 0">${stag(d.stages[0])} ${saleTags(d)}</p></div>
+    ${d.image_url?`<div class="bigph"><button class="cover" data-act="ph-view" data-v="${esc(d.image_url)}" aria-label="View photo full size"><img src="${esc(d.image_url)}" alt=""/></button>${isVendor()?'':'<button class="sm sec rep" data-act="pick-file" data-for="cover-file">Replace photo</button>'}</div>`:(isVendor()?'':'<button class="sec addph" data-act="pick-file" data-for="cover-file">+ Add photo</button>')}
+    </div><input type="file" id="cover-file" accept="image/*" data-chg="cover-file" hidden/>
     <div class="mut" style="margin-top:6px">Linked: ${lk.map(x=>`<a href="#" data-act="open" data-id="${x.id}">${esc(x.code||'')} ${esc(x.name)}</a>`).join(', ')||'none'} ${isVendor()?'':`<button class="sm sec" data-act="link">Link design</button>${d.link_group_id?' <button class="sm sec" data-act="unlink">Unlink</button>':''}`}</div></div>
-    <div class="panel" id="dp-upd">${upOpen?`<div class="row sp"><h2 class="ph2" style="margin:0">Add update</h2><button class="sm sec" data-act="up-close">Close</button></div><div class="chk" style="margin-top:10px">${CHG.map(c=>`<button class="pick ${u.types.includes(c)?'on':''}" data-act="up-type" data-v="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+    <div class="panel" id="dp-upd">${upOpen?`<h2 class="ph2" style="margin:0">Add update</h2><div class="chk" style="margin-top:10px">${CHG.map(c=>`<button class="pick ${u.types.includes(c)?'on':''}" data-act="up-type" data-v="${esc(c)}">${esc(c)}</button>`).join('')}</div>
     <label for="ud">Detail (optional)</label><input id="ud" data-up="detail" value="${esc(u.detail)}" placeholder="${u.types.includes('Other')?'Describe the other change':'e.g. new size'}"/>
     <label for="ut">Note (optional)</label><textarea id="ut" data-up="note" placeholder="Type, or record a voice note in Hindi, Hinglish or English">${esc(u.note)}</textarea>
     <div class="media" style="margin-top:10px">${voiceBtns(u,'up-voice-x','up-rec')}
@@ -45,7 +46,7 @@ function designPage(){
     <div class="two"><div><label for="rd">Follow-up date</label><input id="rd" type="date" data-up="rd" value="${esc(u.rd)}"/></div>
     <div><label for="ra">Assign to</label><select id="ra" data-up="ra" data-chg="up-ra"><option value="">Nobody</option><optgroup label="Vendors">${S.vendors.filter(v=>v.active!==false).map(v=>`<option value="v:${v.id}" ${u.ra==='v:'+v.id?'selected':''}>${esc(v.name)}</option>`).join('')}</optgroup><optgroup label="Team">${people.filter(p=>p.role!=='vendor').map(p=>`<option value="${p.user_id}" ${u.ra===p.user_id?'selected':''}>${esc(p.name)}</option>`).join('')}</optgroup>${isOwner()?'<option value="__new">+ Other: add a vendor…</option>':''}</select></div></div>
     ${u.rd?`<label for="rn">Follow-up note</label><input id="rn" data-up="rn" value="${esc(u.rn)}" placeholder="e.g. call Guddu about pallu"/>`:''}
-    <p class="row"><button id="sv" data-act="save-up">Save update</button></p>`:`<button class="wide sec" data-act="up-open">+ Add update, photo or voice note</button>`}</div></div>
+    <p class="row"><button id="sv" data-act="save-up">Save update</button>${isOwner()?'<button class="sec" data-act="del-d">Move to Trash</button>':''}</p>`:`<button class="wide sec" data-act="up-open">+ Add update, photo or voice note</button>`}</div></div>
   <div class="dr">
     <div class="panel" id="dp-comps"><h2 class="ph2">Parts</h2>${used.map(c=>lineBlock(d,c.k,'',c.l,pextra(c))).join('')||'<p class="mut">No parts yet. Add the ones this design needs.</p>'}
       ${unused.length?`<div class="chips" style="margin-top:10px"><span class="mut">Add:</span>${unused.map(c=>`<button class="pick" data-act="add-comp" data-k="${c.k}">+ ${esc(c.l)}</button>`).join('')}</div>`:''}</div>
@@ -57,7 +58,7 @@ function designPage(){
     <div id="dp-hist">${up.length?`<div class="tl">`+up.map(r=>`<div class="ev up"><time>Coming up · ${fmtD(r.due_date)}${r.due_date<t?' · <b class="redt">overdue</b>':''} · for ${esc(remWho(r))}</time><div>${esc(r.note||'Follow up')} <button class="sm sec" data-act="rem-done" data-id="${r.id}">Done</button>${isOwner()?` <button class="sm danger" data-act="rem-del" data-id="${r.id}">Delete</button>`:''}</div></div>`).join('')+'</div>':''}
     ${keys.map((k,i)=>{const l=days[k];return `<details class="dy" ${i<2?'open':''}><summary><b>${new Date(k+'T00:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})}${k===t?' (today)':''}</b> · ${plural(l.length,'update')}</summary><div class="tl">${l.map(e=>evHTML(e,false)).join('')}</div></details>`}).join('')}
     ${ev.length?'':'<div class="empty">No history yet. Updates, sample rounds and status changes show up here.</div>'}</div>
-    ${isOwner()?'<p><button class="sec sm" data-act="del-d">Move design to Trash</button></p>':''}</div>
+    </div>
   </div></div>`)}
 async function saveUpdate(){
   const u=S.up,d=D(u.id),btn=$('sv');if(REC&&REC.target===u)return toast('Stop the recording first');
