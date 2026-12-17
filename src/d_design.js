@@ -28,7 +28,7 @@ function designPage(){
   const up=S.rems.filter(r=>r.saree_id===d.id&&r.status!=='done').sort((a,b)=>a.due_date<b.due_date?-1:1);
   const upHas=u.types.length||u.note||u.detail||u.photo||u.voice||u.rd||(u.stage&&u.stage!==d.stages[0])||(REC&&REC.target===u),upOpen=S.upOpen||upHas;
   morph($('view'),`<p><button class="sec sm" data-act="back">← Back</button></p><div class="detail"><div class="dl">
-  <div class="panel" id="dp-left"><div class="dtop">${d.image_url?`<button class="cover" data-act="pick-file" data-for="cover-file" aria-label="Replace photo"><img src="${esc(d.image_url)}" alt=""/><span>Replace</span></button>`:''}
+  <div class="panel" id="dp-left"><div class="dtop">${d.image_url?`<div class="bigph"><button class="cover" data-act="ph-view" data-v="${esc(d.image_url)}" aria-label="View photo full size"><img src="${esc(d.image_url)}" alt=""/></button>${isVendor()?'':'<button class="sm sec rep" data-act="pick-file" data-for="cover-file">Replace photo</button>'}</div>`:''}
     <div class="dhead"><div class="row sp"><h1>${esc(d.name)}</h1>${isOwner()?'<button class="sec sm" data-act="edit-d">Edit</button>':''}</div>
     <div class="mut">${esc([d.code,d.product,d.fabric,(d.method||[]).join(' + ')].filter(Boolean).join(' · '))}</div>
     ${d.image_url?'':'<button class="sec sm addph" data-act="pick-file" data-for="cover-file">+ Add photo</button>'}</div></div><input type="file" id="cover-file" accept="image/*" data-chg="cover-file" hidden/>

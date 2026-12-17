@@ -205,6 +205,7 @@ const SPEC_ACT={
   dt:el=>{S.dt=el.dataset.v;S.q='';render()},csv:()=>downloadCsv(),
   'dv-pick':el=>{S.dv=S.dv===el.dataset.v?'':el.dataset.v;lsSet('uvs_dv',S.dv);render()},
   fw:el=>{S.fw=el.dataset.v;render()},
+  'ph-view':el=>{openModal(`<div class="phfull"><img src="${esc(el.dataset.v)}" alt=""/></div><div class="mfoot"><a class="btn sm" href="${esc(el.dataset.v)}" target="_blank" rel="noopener">Open original</a><button class="sec" data-act="close-modal">Close</button></div>`)},
   'dv-clear':()=>{S.dv='';lsSet('uvs_dv','');render()},
   'vl-copy':el=>{navigator.clipboard&&navigator.clipboard.writeText(el.dataset.v).then(()=>toast('Link copied'),()=>toast('Copy failed, select the link and copy it'))},
   'vl-add':async el=>{const p=$('vl-pin').value.trim();if(!/^\d{4,8}$/.test(p))return toast('PIN must be 4 to 8 digits');try{await rpc('add_vendor_login',{p_vendor_id:el.dataset.v,p_pin:p});toast(vname(el.dataset.v)+' can now sign in with that PIN');vlLink(el.dataset.v)}catch(e){toast(e.message)}},

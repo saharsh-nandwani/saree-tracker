@@ -215,6 +215,12 @@ header .brand{color:#7a5a22}.brand.big{color:var(--gold)!important}
 .tag.sale{background:#fff;border:1px solid var(--gold);color:var(--gd)}
 .sale-seg{flex:none}.sale-seg button{padding:6px 10px}
 @media(max-width:799px){.sale-seg{width:100%}}
+/* big photo on design page */
+.dtop{flex-direction:column;align-items:stretch}.bigph{position:relative}
+.dtop .bigph .cover{width:100%;height:420px;cursor:zoom-in}.dtop .bigph .cover img{object-fit:contain;background:#f4efe5}
+.bigph .rep{position:absolute;right:10px;bottom:10px;background:#fffe}
+.phfull img{display:block;width:100%;max-height:78vh;object-fit:contain;background:#f4efe5;border-radius:10px}
+@media(max-width:799px){.dtop .bigph .cover{height:320px}}
 
 </style></head><body>
 <div id="auth" class="hidden"></div>
@@ -989,7 +995,7 @@ function designPage(){
   const up=S.rems.filter(r=>r.saree_id===d.id&&r.status!=='done').sort((a,b)=>a.due_date<b.due_date?-1:1);
   const upHas=u.types.length||u.note||u.detail||u.photo||u.voice||u.rd||(u.stage&&u.stage!==d.stages[0])||(REC&&REC.target===u),upOpen=S.upOpen||upHas;
   morph($('view'),`<p><button class="sec sm" data-act="back">← Back</button></p><div class="detail"><div class="dl">
-  <div class="panel" id="dp-left"><div class="dtop">${d.image_url?`<button class="cover" data-act="pick-file" data-for="cover-file" aria-label="Replace photo"><img src="${esc(d.image_url)}" alt=""/><span>Replace</span></button>`:''}
+  <div class="panel" id="dp-left"><div class="dtop">${d.image_url?`<div class="bigph"><button class="cover" data-act="ph-view" data-v="${esc(d.image_url)}" aria-label="View photo full size"><img src="${esc(d.image_url)}" alt=""/></button>${isVendor()?'':'<button class="sm sec rep" data-act="pick-file" data-for="cover-file">Replace photo</button>'}</div>`:''}
     <div class="dhead"><div class="row sp"><h1>${esc(d.name)}</h1>${isOwner()?'<button class="sec sm" data-act="edit-d">Edit</button>':''}</div>
     <div class="mut">${esc([d.code,d.product,d.fabric,(d.method||[]).join(' + ')].filter(Boolean).join(' · '))}</div>
     ${d.image_url?'':'<button class="sec sm addph" data-act="pick-file" data-for="cover-file">+ Add photo</button>'}</div></div><input type="file" id="cover-file" accept="image/*" data-chg="cover-file" hidden/>
@@ -1312,6 +1318,7 @@ const SPEC_ACT={
   dt:el=>{S.dt=el.dataset.v;S.q='';render()},csv:()=>downloadCsv(),
   'dv-pick':el=>{S.dv=S.dv===el.dataset.v?'':el.dataset.v;lsSet('uvs_dv',S.dv);render()},
   fw:el=>{S.fw=el.dataset.v;render()},
+  'ph-view':el=>{openModal(`<div class="phfull"><img src="${esc(el.dataset.v)}" alt=""/></div><div class="mfoot"><a class="btn sm" href="${esc(el.dataset.v)}" target="_blank" rel="noopener">Open original</a><button class="sec" data-act="close-modal">Close</button></div>`)},
   'dv-clear':()=>{S.dv='';lsSet('uvs_dv','');render()},
   'vl-copy':el=>{navigator.clipboard&&navigator.clipboard.writeText(el.dataset.v).then(()=>toast('Link copied'),()=>toast('Copy failed, select the link and copy it'))},
   'vl-add':async el=>{const p=$('vl-pin').value.trim();if(!/^\d{4,8}$/.test(p))return toast('PIN must be 4 to 8 digits');try{await rpc('add_vendor_login',{p_vendor_id:el.dataset.v,p_pin:p});toast(vname(el.dataset.v)+' can now sign in with that PIN');vlLink(el.dataset.v)}catch(e){toast(e.message)}},
