@@ -9,7 +9,7 @@ with sync_playwright() as p:
         pg.goto(APP);pg.wait_for_timeout(300);pg.click('text=Saharsh N')
         for k in '1234':pg.keyboard.press(k)
         pg.keyboard.press('Enter');pg.wait_for_timeout(600)
-        nav=lambda t:(pg.click('nav [data-act=more]'),pg.click(f'#modal [data-act=go][data-v={t}]')) if vp['width']<800 and t in('vendors','colours') else pg.click(f'nav [data-v={t}]')
+        nav=lambda t:(pg.click('nav [data-act=more]'),pg.click(f'#modal [data-act=go][data-v={t}]')) if vp['width']<800 and t in('production',) else pg.click(f'nav [data-v={t}]')
         nav('vendors');pg.click('[data-act=ven-new]');pg.fill('#vf-n','Dye House');pg.fill('#vf-new','Dyeing');pg.click('[data-act=vf-add]');pg.screenshot(path='/home/claude/shots/del-makes.png');pg.click('#dlg-ok');pg.wait_for_timeout(400)
         assert [m for m in DB['manufacturers'] if m['category']=='Dyeing'],'custom make not saved'
         pg.click('#view [data-act=ven][data-v=v6]');pg.click('[data-act=ven-edit]');pg.click('[data-act=ven-del]');pg.click('#cf-ok');pg.wait_for_timeout(500)
@@ -21,7 +21,7 @@ with sync_playwright() as p:
         assert len([r for r in DB['sample_rounds'] if r['saree_id']=='s1'])==1,'round not deleted'
         pg.click('[data-act=ev-del] >> nth=0');pg.click('#cf-ok');pg.wait_for_timeout(300)
         pg.click('[data-act=back]');pg.click('nav [data-v=today]');pg.click('#view [data-act=rem-del] >> nth=0');pg.click('#cf-ok');pg.wait_for_timeout(300)
-        pg.click('nav [data-v=production]');pg.click('[data-act=pl-del] >> nth=0');pg.click('#cf-ok');pg.wait_for_timeout(300);assert not DB['production_lines'],'production not deleted'
+        (pg.click('nav [data-act=more]'),pg.click('#modal [data-act=go][data-v=production]')) if vp['width']<800 else pg.click('nav [data-v=production]');pg.click('[data-act=pl-del] >> nth=0');pg.click('#cf-ok');pg.wait_for_timeout(300);assert not DB['production_lines'],'production not deleted'
         pg.click('nav [data-v=designs]');pg.click('#cd-s2');pg.wait_for_timeout(200);pg.click('[data-act=p-open][data-v="s2:design:c1"]');pg.click('[data-act=cs-edit] >> nth=0');pg.click('[data-act=cs-del]');pg.click('#cf-ok');pg.wait_for_timeout(500);assert not DB['colour_schemes'],'scheme not deleted'
         pg.click('nav [data-v=designs]');pg.click('[data-act=trash]');pg.click('[data-act=d-forever] >> nth=0');pg.click('#cf-ok');pg.wait_for_timeout(400)
         assert not [x for x in DB['sarees'] if x['id']=='s5'],'design not deleted forever'

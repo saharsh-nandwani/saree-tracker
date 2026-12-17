@@ -45,13 +45,13 @@ with sync_playwright() as p:
         for k in '1234':pg.keyboard.press(k)
         pg.keyboard.press('Enter');pg.wait_for_timeout(700);shot(pg,f'{tag}-1home')
         def nav(t):
-            if tag=='m' and t in ('vendors','data','samples','colours','updates'):
+            if tag=='m' and t in ('production','data','updates'):
                 pg.click('nav [data-act=more]');pg.wait_for_timeout(150);pg.click(f'#modal [data-act=go][data-v={t}]')
             else: pg.click(f'nav [data-v={t}]')
             pg.wait_for_timeout(250)
         if ROLE=='owner':
             for t in ['designs','today','production','vendors','data']: nav(t);shot(pg,f'{tag}-2{t}')
-            nav('designs');pg.click('[data-act=new-design]');pg.fill('#nd-name','Spec test');pg.select_option('#nd-p','Semi stitch');pg.click('[data-act=nd-method][data-v=Weaving]');pg.click('[data-act=nd-method][data-v=Embroidery]')
+            nav('designs');pg.click('[data-act=new-design]:visible');pg.fill('#nd-name','Spec test');pg.select_option('#nd-p','Semi stitch');pg.click('[data-act=nd-method][data-v=Weaving]');pg.click('[data-act=nd-method][data-v=Embroidery]')
             pg.select_option('#nd-v','__other');pg.wait_for_timeout(100);pg.fill('#nd-name','Spec test');pg.fill('#nd-vo','Zanda');shot(pg,f'{tag}-3new',False);pg.click('#nd-save');pg.wait_for_timeout(700)
             x=[s for s in DB['sarees'] if s['name']=='Spec test'][0];assert x['method']==['Weaving','Embroidery'] and x['product']=='Semi stitch',x
             assert [v for v in DB['vendors'] if v['name']=='Zanda'],'other vendor not added'

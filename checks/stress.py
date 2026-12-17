@@ -74,7 +74,7 @@ with sync_playwright() as p:
     res.append(('double-tap Save update (slow net) -> updates saved',len([e for e in DB['design_events'] if e.get('body')=='double tap'])))
     pg.click('#ln-blouse- [data-act=sm-send]');pg.evaluate("(()=>{const b=document.querySelector('#sm-save');b.click();b.click()})()");pg.wait_for_timeout(5000)
     res.append(('double-tap Send sample -> rounds created',len(DB['sample_rounds'])-r0))
-    pg.click('[data-act=back]');pg.click('[data-act=new-design]');pg.fill('#nd-name','Dup test');pg.evaluate("(()=>{const b=document.querySelector('#nd-save');b.click();b.click()})()");pg.wait_for_timeout(5000)
+    pg.click('[data-act=back]');pg.click('[data-act=new-design]:visible');pg.fill('#nd-name','Dup test');pg.evaluate("(()=>{const b=document.querySelector('#nd-save');b.click();b.click()})()");pg.wait_for_timeout(5000)
     res.append(('double-tap Create design -> designs created',len([x for x in DB['sarees'] if x['name']=='Dup test'])))
     pg.close()
     # 5. hostile text (script in names/notes) + very long text

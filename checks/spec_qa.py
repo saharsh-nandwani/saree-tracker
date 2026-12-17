@@ -19,7 +19,7 @@ with sync_playwright() as p:
             if role=='owner':audit(pg,f'{tag}-pin',phone)
             pg.click('[data-k=ok]');pg.wait_for_timeout(500)
             def nav(t):
-                if phone and t in ('vendors','data','samples','colours','updates'):
+                if phone and t in ('production','data','updates'):
                     pg.click('nav [data-act=more]');pg.wait_for_timeout(100);pg.click(f'#modal [data-act=go][data-v={t}]')
                 else: pg.click(f'nav [data-v={t}]')
                 pg.wait_for_timeout(150)
@@ -34,7 +34,7 @@ with sync_playwright() as p:
                 pg.click('[data-act=menu]');A('menu');pg.keyboard.press('Escape')
                 pg.click('[data-act=gsearch]');pg.fill('#gs','ikkat');A('search');pg.keyboard.press('Escape')
                 nav('today');pg.click('[data-act=tg][data-v=vendor]');A('today-vendor');pg.click('[data-act=tg][data-v=date]')
-                nav('designs');pg.click('[data-act=new-design]');pg.select_option('#nd-v','__other');pg.wait_for_timeout(100);A('newdesign');pg.keyboard.press('Escape')
+                nav('designs');pg.click('[data-act=new-design]:visible');pg.select_option('#nd-v','__other');pg.wait_for_timeout(100);A('newdesign');pg.keyboard.press('Escape')
                 if role=='owner':pg.click('[data-act=sel-on]');pg.click('#cd-s1');A('select');pg.click('[data-act=sel-off]')
                 pg.click('#cd-s1');pg.wait_for_timeout(200);A('design');pg.click('[data-act=up-open]');pg.select_option('#ust','Production');pg.wait_for_timeout(150);A('update')
                 pg.click('[data-act=p-open] >> nth=0');A('part')

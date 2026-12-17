@@ -9,7 +9,7 @@ function stageBox(d){const stage=d.stages[0],i=FLOW.indexOf(stage);
   <div class="row" style="margin:6px 0">${d.on_hold?'<b class="redt">On hold.</b> ':''}<span class="mut">Change the stage in Add update.</span>${isVendor()?'':`<button class="sm sec" data-act="hold">${d.on_hold?'Resume':'Put on hold'}</button>`}</div>`}
 
 // Nav by role: owner sees everything, staff no UVS Data, vendor has own screen.
-const SPEC_ORDER=['dash','designs','production','data','vendors','today','updates'],PHONE_ORDER=['dash','designs','today','production','vendors','data','updates'];
+const SPEC_ORDER=['dash','designs','data','vendors','today','updates','production'],PHONE_ORDER=['dash','designs','today','vendors','data','updates','production'];
 function tabsFor(){const o=innerWidth<800?PHONE_ORDER:SPEC_ORDER;return TABS.filter(([k])=>k!=='data'||isOwner()).sort((a,b)=>o.indexOf(a[0])-o.indexOf(b[0]))}
 function render(){
   syncStages();
@@ -62,10 +62,10 @@ function dashV(v){
 // Designs: filters by stage and product, select several to move to Trash.
 function listD(v){if(S.trash)return trashV(v);
   const tr=S.designs.filter(d=>d.deleted_at).length,sel=S.sel;
-  morph(v,`<div class="row sp"><h1>Designs</h1><button data-act="new-design">+ New design</button></div><div class="bar"><input id="dq" placeholder="Search name, code, fabric, vendor" value="${esc(S.q)}" data-in="q"/>
+  morph(v,`<div class="row sp"><h1>Designs</h1><button class="ph-only" data-act="new-design">+ New design</button></div><div class="bar"><input id="dq" placeholder="Search name, code, fabric, vendor" value="${esc(S.q)}" data-in="q"/>
   <select data-chg="fs">${['All',...FLOW,'Hold'].map(s=>`<option value="${esc(s)}" ${s===S.fs?'selected':''}>${s==='All'?'All stages':esc(s)}</option>`).join('')}</select>
   <select data-chg="fp">${['All',...PRODUCTS].map(s=>`<option value="${esc(s)}" ${s===S.fp?'selected':''}>${s==='All'?'All products':esc(s)}</option>`).join('')}</select>
-  </div>
+  <button class="dt-only" data-act="new-design">+ New design</button></div>
   ${isOwner()?`<div class="row" style="margin-bottom:10px">${sel?`<b>${sel.size} selected</b><button class="sm" data-act="sel-trash" ${sel.size?'':'disabled'}>Move to Trash</button><button class="sm sec" data-act="sel-off">Cancel</button>`:`<button class="sm sec" data-act="sel-on">Select designs</button>`}${tr?`<button class="sm sec" data-act="trash">Trash (${tr}) · restore</button>`:''}</div>`:''}
   <div class="cards">${cards()}</div>`)}
 function cards(){const q=S.q.toLowerCase(),sel=S.sel,l=live().filter(d=>(S.fs==='All'||d.stages.includes(S.fs))&&(S.fp==='All'||d.product===S.fp)&&
