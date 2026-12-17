@@ -200,3 +200,8 @@ header .brand{color:#7a5a22}.brand.big{color:var(--gold)!important}
 .vpl{margin-top:4px;font-size:13px;font-weight:700;color:var(--g)}
 @media(min-width:800px){.bar{flex-wrap:nowrap}.bar>input{flex:2}.bar>select{flex:1;min-width:0}}
 @media(max-width:799px){.bar>select[data-chg=dv]{flex-basis:100%}}
+.vchips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;margin-bottom:6px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.vc{flex:none;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:6px 12px;min-height:34px;font-size:13.5px;font-weight:650;white-space:nowrap}
+.vc span{display:inline-block;margin-left:4px;padding:0 7px;border-radius:10px;background:var(--mint);color:var(--gd);font-size:12px}
+.vc.on{background:var(--g);color:#fff;border-color:var(--g)}.vc.on span{background:#ffffff33;color:#fff}
+@media(min-width:800px){.vchips{flex-wrap:wrap;overflow:visible}}

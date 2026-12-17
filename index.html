@@ -207,6 +207,11 @@ header .brand{color:#7a5a22}.brand.big{color:var(--gold)!important}
 .vpl{margin-top:4px;font-size:13px;font-weight:700;color:var(--g)}
 @media(min-width:800px){.bar{flex-wrap:nowrap}.bar>input{flex:2}.bar>select{flex:1;min-width:0}}
 @media(max-width:799px){.bar>select[data-chg=dv]{flex-basis:100%}}
+.vchips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;margin-bottom:6px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.vc{flex:none;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:6px 12px;min-height:34px;font-size:13.5px;font-weight:650;white-space:nowrap}
+.vc span{display:inline-block;margin-left:4px;padding:0 7px;border-radius:10px;background:var(--mint);color:var(--gd);font-size:12px}
+.vc.on{background:var(--g);color:#fff;border-color:var(--g)}.vc.on span{background:#ffffff33;color:#fff}
+@media(min-width:800px){.vchips{flex-wrap:wrap;overflow:visible}}
 
 </style></head><body>
 <div id="auth" class="hidden"></div>
@@ -1149,8 +1154,10 @@ function listD(v){if(S.trash)return trashV(v);
   morph(v,`<div class="row sp"><h1>Designs</h1><button class="ph-only" data-act="new-design">+ New design</button></div><div class="bar"><input id="dq" placeholder="Search name, code, fabric, vendor" value="${esc(S.q)}" data-in="q"/>
   <select data-chg="fs">${['All',...FLOW,'Hold'].map(s=>`<option value="${esc(s)}" ${s===S.fs?'selected':''}>${s==='All'?'All stages':esc(s)}</option>`).join('')}</select>
   <select data-chg="fp">${['All',...PRODUCTS].map(s=>`<option value="${esc(s)}" ${s===S.fp?'selected':''}>${s==='All'?'All products':esc(s)}</option>`).join('')}</select>
-  <select data-chg="dv"><option value="">All vendors</option>${S.vendors.filter(x=>x.active!==false).slice().sort((x,y)=>x.name.localeCompare(y.name)).map(x=>`<option value="${x.id}" ${x.id===S.dv?'selected':''}>${esc(x.name)}</option>`).join('')}</select>
+  
   <button class="dt-only" data-act="new-design">+ New design</button></div>
+  ${(()=>{const L=live(),c=S.vendors.map(x=>[x,L.filter(d=>vparts(d,x.id)).length]).filter(([,n])=>n).sort((a,b)=>b[1]-a[1]);
+    return c.length?`<div class="vchips"><button class="vc ${S.dv?'':'on'}" data-act="dv-clear">All vendors</button>${c.map(([x,n])=>`<button class="vc ${S.dv===x.id?'on':''}" data-act="dv-pick" data-v="${x.id}">${esc(x.name)} <span>${n}</span></button>`).join('')}</div>`:''})()}
   ${S.dv&&V(S.dv)?(()=>{const vv=V(S.dv),n=live().filter(d=>vparts(d,S.dv)).length;return `<div class="vstrip"><div><b>${esc(vv.name)}</b> <span class="mut">${esc([vv.phone,vv.city].filter(Boolean).join(' · '))}</span><div class="mut">${plural(n,'design')} with this vendor</div></div><div class="row"><button class="sm" data-act="ven" data-v="${vv.id}">Vendor page</button><button class="sm sec" data-act="dv-clear">Show all</button></div></div>`})():''}
   ${isOwner()?`<div class="row" style="margin-bottom:10px">${sel?`<b>${sel.size} selected</b><button class="sm" data-act="sel-trash" ${sel.size?'':'disabled'}>Move to Trash</button><button class="sm sec" data-act="sel-off">Cancel</button>`:`<button class="sm sec" data-act="sel-on">Select designs</button>`}${tr?`<button class="sm sec" data-act="trash">Trash (${tr}) · restore</button>`:''}</div>`:''}
   <div class="cards">${cards()}</div>`)}
@@ -1283,6 +1290,7 @@ const SPEC_ACT={
   'pl-st':el=>{const l=S.lines.find(x=>x.id===el.dataset.id);if(!l)return;l.status=el.dataset.v;saving(patch('production_lines','id=eq.'+l.id,{status:l.status})).catch(()=>{});const d=D(l.saree_id);if(d)logEv(d,{event_type:'status',body:`Production ${l.quantity_pcs} pcs: ${PST[l.status]||l.status}`});render()},
   'np-open':()=>newProd(),'np-save':()=>saveProd(),
   dt:el=>{S.dt=el.dataset.v;S.q='';render()},csv:()=>downloadCsv(),
+  'dv-pick':el=>{S.dv=S.dv===el.dataset.v?'':el.dataset.v;lsSet('uvs_dv',S.dv);render()},
   'dv-clear':()=>{S.dv='';lsSet('uvs_dv','');render()},
   'vl-copy':el=>{navigator.clipboard&&navigator.clipboard.writeText(el.dataset.v).then(()=>toast('Link copied'),()=>toast('Copy failed, select the link and copy it'))},
   'vl-add':async el=>{const p=$('vl-pin').value.trim();if(!/^\d{4,8}$/.test(p))return toast('PIN must be 4 to 8 digits');try{await rpc('add_vendor_login',{p_vendor_id:el.dataset.v,p_pin:p});toast(vname(el.dataset.v)+' can now sign in with that PIN');vlLink(el.dataset.v)}catch(e){toast(e.message)}},
