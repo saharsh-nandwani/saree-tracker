@@ -135,6 +135,7 @@ const vendorIdOf=(d,k)=>{const w=d.ws[k];return (w&&w.vendor_id)||vidByName((w&&
 const vendorOf=(d,k)=>{const w=d.ws[k];return vname(w&&w.vendor_id)||(w&&w.manufacturer)||(LEGACY[k]&&d[LEGACY[k]])||''};
 const rvId=r=>r.vendor_id||vidByName(r.vendor);
 const rv=r=>vname(r.vendor_id)||r.vendor||'';
+const MAKES=[['Weaving','Weaving'],['embroidery','Embroidery'],['printing','Printing'],['border','Border / lace'],['jhalar','Jhalar / latkan'],['blouseembroidery','Blouse embroidery']];
 const catsOf=id=>S.mfrs.filter(m=>m.vendor_id===id).map(m=>m.category);
 const statusOf=(d,k)=>{const w=d.ws[k];return w?w.status:''};
 const isDone=d=>d.stages.includes('Done');

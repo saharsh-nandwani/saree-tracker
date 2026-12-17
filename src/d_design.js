@@ -23,7 +23,7 @@ function designPage(){
     <div class="chips" style="margin:8px 0">${st==='hold'?`<button class="pick" data-act="p-st" data-k="${c.k}" data-v="onme">Resume</button>`:`<button class="pick" data-act="p-st" data-k="${c.k}" data-v="hold">Put on hold</button>`}
       ${st==='done'?`<button class="pick" data-act="p-st" data-k="${c.k}" data-v="onme">Reopen</button>`:out?'':`<button class="pick" data-act="p-st" data-k="${c.k}" data-v="done">Done without a sample</button>`}${isOwner()?`<button class="pick danger" data-act="part-del" data-k="${c.k}">Remove part</button>`:''}</div>`};
   const cw=S.cways.filter(w=>w.saree_id===d.id),freeCs=S.schemes.filter(s=>!cw.some(w=>w.colour_scheme_id===s.id));
-  const ev=S.events.filter(e=>e.saree_id===d.id),shown=S.showAll?ev:ev.filter(e=>e.is_important),days={};
+  const ev=S.events.filter(e=>e.saree_id===d.id),shown=S.showAll!==false?ev:ev.filter(e=>e.is_important),days={};
   shown.forEach(e=>{const k=ymd(new Date(e.created_at));(days[k]=days[k]||[]).push(e)});const keys=Object.keys(days).sort().reverse(),t=todayStr();
   const up=S.rems.filter(r=>r.saree_id===d.id&&r.status!=='done').sort((a,b)=>a.due_date<b.due_date?-1:1);
   const upHas=u.types.length||u.note||u.detail||u.photo||u.voice||u.rd||(u.stage&&u.stage!==d.stages[0])||(REC&&REC.target===u),upOpen=true;
@@ -48,13 +48,7 @@ function designPage(){
     ${u.rd?`<label for="rn">Follow-up note</label><input id="rn" data-up="rn" value="${esc(u.rn)}" placeholder="e.g. call Guddu about pallu"/>`:''}
     <p class="row"><button id="sv" data-act="save-up">Save update</button>${isOwner()?'<button class="sec" data-act="del-d">Move to Trash</button>':''}</p>`:`<button class="wide sec" data-act="up-open">+ Add update, photo or voice note</button>`}</div></div>
   <div class="dr">
-    <div class="panel" id="dp-comps"><h2 class="ph2">Parts</h2>${used.map(c=>lineBlock(d,c.k,'',c.l,pextra(c))).join('')||'<p class="mut">No parts yet. Add the ones this design needs.</p>'}
-      ${unused.length?`<div class="chips" style="margin-top:10px"><span class="mut">Add:</span>${unused.map(c=>`<button class="pick" data-act="add-comp" data-k="${c.k}">+ ${esc(c.l)}</button>`).join('')}</div>`:''}</div>
-    <div class="panel" id="dp-full"><h2 class="ph2">Full sample</h2>${lineBlock(d,'design','','Base colours')}
-      ${cw.map(w=>{const s=sch(w.colour_scheme_id)||{};return lineBlock(d,'design',w.colour_scheme_id,s.name||'Colour scheme',`<div class="swatches">${(s.colours||[]).map(c=>`<span>${esc(c)}</span>`).join('')}${isOwner()?`<button class="sm sec" data-act="cs-edit" data-id="${w.colour_scheme_id}">Edit</button>`:''}</div>`)}).join('')}
-      <div class="row" style="margin-top:10px"><select id="cw-pick"><option value="new">+ New colour scheme…</option>${freeCs.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select><button class="sm sec" data-act="cw-add">Add colour scheme</button></div>
-</div>
-    <div id="dp-h"><div class="row sp"><h2>History</h2><button class="sm sec" data-act="show-all">${S.showAll?'Important only':'Show everything'}</button></div>
+    <div id="dp-h"><div class="row sp"><h2>History</h2><button class="sm sec" data-act="show-all">${S.showAll!==false?'Important only':'Show everything'}</button></div>
     <div id="dp-hist">${up.length?`<div class="tl">`+up.map(r=>`<div class="ev up"><time>Coming up · ${fmtD(r.due_date)}${r.due_date<t?' · <b class="redt">overdue</b>':''} · for ${esc(remWho(r))}</time><div>${esc(r.note||'Follow up')} <button class="sm sec" data-act="rem-done" data-id="${r.id}">Done</button>${isOwner()?` <button class="sm danger" data-act="rem-del" data-id="${r.id}">Delete</button>`:''}</div></div>`).join('')+'</div>':''}
     ${keys.map((k,i)=>{const l=days[k];return `<details class="dy" ${i<2?'open':''}><summary><b>${new Date(k+'T00:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})}${k===t?' (today)':''}</b> · ${plural(l.length,'update')}</summary><div class="tl">${l.map(e=>evHTML(e,false)).join('')}</div></details>`}).join('')}
     ${ev.length?'':'<div class="empty">No history yet. Updates, sample rounds and status changes show up here.</div>'}</div>

@@ -49,7 +49,7 @@ function vendorActivity(days){const since=addDays(-days),c={};const add=(id)=>{i
   return Object.entries(c).filter(([id])=>V(id)).sort((a,b)=>b[1]-a[1])}
 function dashV(v){
   const ds=live(),tb=todayBuckets(),cnt=s=>ds.filter(d=>s==='Hold'?d.on_hold:d.stages[0]===s).length,tot=ds.length||1,att=[...tb.overdue,...tb.today].slice(0,12);
-  const va=vendorActivity(S.rg),mx=va[0]?va[0][1]:1,star=S.events.filter(e=>e.is_important).slice(0,8);
+  const va=vendorActivity(S.rg),mx=va[0]?va[0][1]:1,star=S.events.filter(e=>{const d=D(e.saree_id);return d&&!d.deleted_at}).sort((a,b)=>a.created_at<b.created_at?1:-1).slice(0,12);
   const attRow=x=>{const d=x.d,lbl=x.kind==='rem'?esc(x.r.note||'Follow up')+(x.r.assigned_vendor?' · '+esc(vname(x.r.assigned_vendor)):''):x.kind==='smp'?`${esc(smpName(x.k,x.cs))} round ${x.r.round_no} · ${x.r.status==='received'?'came back':'with '+esc(rv(x.r)||'vendor')}`:esc([x.c.l,vendorOf(d,x.c.k)].filter(Boolean).join(' · '));
     return `<button class="ar ${x.diff<0?'od':''}" data-act="open" data-id="${d.id}">${thumb(d,'ath')}<span class="an"><b>${esc(d.name)}</b><span class="mut">${lbl}</span></span><span class="ad ${x.diff<0?'late':''}">${x.diff<0?fmtD(x.date):'Today'}</span></button>`};
   const pipe=`<div class="panel"><h2 class="ph2">Design pipeline <span class="mut">tap a stage</span></h2>${FLOW.map(x=>`<button class="pr ${STC[x]||''}" data-act="jump" data-v="${esc(x)}"><span>${esc(x)}</span><span class="pb"><i style="width:${cnt(x)/tot*100}%"></i></span><b>${cnt(x)}</b></button>`).join('')}</div>`;
@@ -57,7 +57,7 @@ function dashV(v){
     ${va.length?va.map(([id,n])=>`<button class="pr" data-act="ven" data-v="${id}"><span>${esc(vname(id))}</span><span class="pb"><i style="width:${n/mx*100}%"></i></span><b>${n}</b></button>`).join(''):'<div class="empty">Nothing given to vendors in this period.</div>'}</div>`;
   const need=`<div class="panel"><h2 class="ph2">Needs attention <span class="mut">overdue and due today</span></h2>${att.length?att.map(attRow).join('')+(tb.overdue.length+tb.today.length>12?'<button class="sec sm" data-act="go" data-v="today">See all</button>':''):'<div class="empty">Nothing overdue or due today.</div>'}</div>`;
   morph(v,`<h1>Dashboard</h1><div class="dg3"><div class="dcol">${pipe}${ven}</div><div class="dcol">${need}</div></div>
-  ${star.length?`<div class="panel" style="margin-top:14px"><h2 class="ph2">Starred updates <span class="mut">only the ones you star ★</span></h2><div class="tl">${star.map(e=>evHTML(e,true)).join('')}</div></div>`:''}`)}
+  <div class="panel" style="margin-top:14px"><h2 class="ph2">Latest updates <span class="mut">newest first</span></h2>${star.length?`<div class="tl">${star.map(e=>evHTML(e,true)).join('')}</div><button class="sec sm" data-act="go" data-v="updates">See all updates</button>`:'<div class="empty">No updates yet. Add one from any design.</div>'}</div>`)}
 
 // Designs: filters by stage and product, select several to move to Trash.
 function listD(v){if(S.trash)return trashV(v);
@@ -101,7 +101,7 @@ async function saveNd(){const name=$('nd-name').value.trim();if(!name){$('nd-err
     const row=(await ins('sarees',{name,product:$('nd-p').value,sale_type:S.nd.sale.length?S.nd.sale:null,method:S.nd.method,fabric:$('nd-f').value.trim()||null,design_source:$('nd-src').value.trim()||null,design_begin_date:todayStr(),stage:st,current_status:overall([st]),created_by:S.me.user_id}))[0];
     const d=prep({...row,ws:{},rounds:[]});S.designs.unshift(d);
     if(S.nd.file){try{await patchSaree(d,{image_url:await uploadImage(S.nd.file,name)})}catch(e){toast('Design saved, but the photo failed to upload')}}
-    if(vend){await upsertWs(d,mainK(d),{vendor_id:vend,manufacturer:vname(vend)});if(!catsOf(vend).includes(mainK(d))&&isOwner()){try{const r=await ins('manufacturers',{name:vname(vend),category:mainK(d),vendor_id:vend});S.mfrs.push(r[0])}catch(e){}}}
+    if(vend){await upsertWs(d,mainK(d),{vendor_id:vend,manufacturer:vname(vend)});if(false){try{const r=await ins('manufacturers',{name:vname(vend),category:mainK(d),vendor_id:vend});S.mfrs.push(r[0])}catch(e){}}}
     logEv(d,{event_type:'status',body:'Design created'});S.nd=null;closeModal();openD(d.id);toast('Design created');
   }catch(e){$('nd-err').textContent='Could not create: '+e.message;btn.disabled=false;btn.textContent='Create design'}}
 
