@@ -99,7 +99,7 @@ async function doLogin(uid,pin){
   const j=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(r.status===400?'Wrong PIN. Try again.':(j.error_description||j.msg||'Sign-in failed ('+r.status+')'));
   setSession(j)}
-async function signOut(msg){
+async function signOut(msg){lsSet('uvs_cache',null);lsSet('uvs_me',null);
   const s=S.session;S.session=null;S.me=null;lsSet('st_session',null);
   if(s)fetch(SB_URL+'/auth/v1/logout',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+s.access_token}}).catch(()=>{});
   closeModal();showAuth(msg)}
@@ -111,6 +111,10 @@ async function loadData(){
     opt(rest('sample_rounds','select=*&order=round_no.asc')),opt(rest('design_events','select=*&order=created_at.desc&limit=2000')),opt(rest('reminders','select=*&order=due_date.asc')),
     opt(rest('colour_schemes','select=*&order=created_at.desc')),opt(rest('colourways','select=*')),opt(rest('production_runs','select=*&order=created_at.desc')),opt(rest('production_lines','select=*')),
     opt(rest('staff_members','select=user_id,name,role,is_active')),opt(rest('vendors','select=*&order=name.asc'))]);
+  applyData([sar,ws,mf,sr,ev,rm,cs,cw,pr,pl,pp,vd]);
+  try{const j=JSON.stringify({uid:S.me&&S.me.user_id,raw:[sar,ws,mf,sr,ev,rm,cs,cw,pr,pl,pp,vd]});if(j.length<3e6)localStorage.setItem('uvs_cache',j)}catch(e){}
+}
+function applyData([sar,ws,mf,sr,ev,rm,cs,cw,pr,pl,pp,vd]){
   const by={},rb={};(ws||[]).forEach(w=>{(by[w.saree_id]=by[w.saree_id]||{})[w.componenttype]=w});(sr||[]).forEach(r=>(rb[r.saree_id]=rb[r.saree_id]||[]).push(r));
   S.designs=(sar||[]).map(s=>prep({...s,ws:by[s.id]||{},rounds:rb[s.id]||[]}));
   S.vendors=vd||[];S.mfrs=mf||[];S.events=ev||[];S.rems=rm||[];S.schemes=cs||[];S.cways=cw||[];S.runs=pr||[];S.lines=pl||[];

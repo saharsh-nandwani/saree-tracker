@@ -29,10 +29,18 @@ async function pinKey(k){if(AUTH.busy)return;
   else if(AUTH.pin.length<8)AUTH.pin+=k;renderPin()}
 async function start(){
   const uid=S.session.user_id||jwtSub(S.session.access_token);
-  const rows=await rest('staff_members','select=user_id,name,role,is_active,vendor_id&user_id=eq.'+uid),me=rows&&rows[0];
-  if(!me||!me.is_active){signOut('This login is switched off. Ask the owner.');return}
+  const prefs=()=>{S.staffGroup=lsGet('st_sgroup','urgency');S.tg=lsGet('uvs_tg','date');S.tab=lsGet('uvs_tab2','dash');S.dv=lsGet('uvs_dv','')||'';if(!TABS.some(([k])=>k===S.tab))S.tab='dash'};
+  const cm=lsGet('uvs_me',null),cc=lsGet('uvs_cache',null);let shown=false;
+  if(cm&&cm.user_id===uid&&cc&&cc.uid===uid){S.me=cm;S.mode=cm.role==='vendor'?'vendor':'owner';prefs();applyData(cc.raw);$('auth').classList.add('hidden');$('app').classList.remove('hidden');S.openId=null;render();shown=true}
+  const pRows=rest('staff_members','select=user_id,name,role,is_active,vendor_id&user_id=eq.'+uid);
+  if(!S.me)S.me={user_id:uid};
+  const pData=loadData().then(()=>true,e=>e);
+  const rows=await pRows,me=rows&&rows[0];
+  if(!me||!me.is_active){S.me=null;signOut('This login is switched off. Ask the owner.');return}
+  S.me=me;lsSet('uvs_me',me);const ok=await pData;if(ok!==true){if(shown){toast('Showing saved copy. Can\'t reach the database');return}throw ok}
+  if(shown){render();return}
   S.me=me;S.mode=me.role==='vendor'?'vendor':'owner';S.staffGroup=lsGet('st_sgroup','urgency');S.tg=lsGet('uvs_tg','date');S.tab=lsGet('uvs_tab2','dash');S.dv=lsGet('uvs_dv','')||'';if(!TABS.some(([k])=>k===S.tab))S.tab='dash';
-  await loadData();$('auth').classList.add('hidden');$('app').classList.remove('hidden');S.openId=null;render();scrollTo(0,0)}
+  $('auth').classList.add('hidden');$('app').classList.remove('hidden');S.openId=null;render();scrollTo(0,0)}
 
 // ── SHELL ────────────────────────────────────────────────────────────────────
 // First four are the phone bottom bar; the rest sit under More.

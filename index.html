@@ -323,7 +323,7 @@ async function doLogin(uid,pin){
   const j=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(r.status===400?'Wrong PIN. Try again.':(j.error_description||j.msg||'Sign-in failed ('+r.status+')'));
   setSession(j)}
-async function signOut(msg){
+async function signOut(msg){lsSet('uvs_cache',null);lsSet('uvs_me',null);
   const s=S.session;S.session=null;S.me=null;lsSet('st_session',null);
   if(s)fetch(SB_URL+'/auth/v1/logout',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+s.access_token}}).catch(()=>{});
   closeModal();showAuth(msg)}
@@ -335,6 +335,10 @@ async function loadData(){
     opt(rest('sample_rounds','select=*&order=round_no.asc')),opt(rest('design_events','select=*&order=created_at.desc&limit=2000')),opt(rest('reminders','select=*&order=due_date.asc')),
     opt(rest('colour_schemes','select=*&order=created_at.desc')),opt(rest('colourways','select=*')),opt(rest('production_runs','select=*&order=created_at.desc')),opt(rest('production_lines','select=*')),
     opt(rest('staff_members','select=user_id,name,role,is_active')),opt(rest('vendors','select=*&order=name.asc'))]);
+  applyData([sar,ws,mf,sr,ev,rm,cs,cw,pr,pl,pp,vd]);
+  try{const j=JSON.stringify({uid:S.me&&S.me.user_id,raw:[sar,ws,mf,sr,ev,rm,cs,cw,pr,pl,pp,vd]});if(j.length<3e6)localStorage.setItem('uvs_cache',j)}catch(e){}
+}
+function applyData([sar,ws,mf,sr,ev,rm,cs,cw,pr,pl,pp,vd]){
   const by={},rb={};(ws||[]).forEach(w=>{(by[w.saree_id]=by[w.saree_id]||{})[w.componenttype]=w});(sr||[]).forEach(r=>(rb[r.saree_id]=rb[r.saree_id]||[]).push(r));
   S.designs=(sar||[]).map(s=>prep({...s,ws:by[s.id]||{},rounds:rb[s.id]||[]}));
   S.vendors=vd||[];S.mfrs=mf||[];S.events=ev||[];S.rems=rm||[];S.schemes=cs||[];S.cways=cw||[];S.runs=pr||[];S.lines=pl||[];
@@ -655,10 +659,18 @@ async function pinKey(k){if(AUTH.busy)return;
   else if(AUTH.pin.length<8)AUTH.pin+=k;renderPin()}
 async function start(){
   const uid=S.session.user_id||jwtSub(S.session.access_token);
-  const rows=await rest('staff_members','select=user_id,name,role,is_active,vendor_id&user_id=eq.'+uid),me=rows&&rows[0];
-  if(!me||!me.is_active){signOut('This login is switched off. Ask the owner.');return}
+  const prefs=()=>{S.staffGroup=lsGet('st_sgroup','urgency');S.tg=lsGet('uvs_tg','date');S.tab=lsGet('uvs_tab2','dash');S.dv=lsGet('uvs_dv','')||'';if(!TABS.some(([k])=>k===S.tab))S.tab='dash'};
+  const cm=lsGet('uvs_me',null),cc=lsGet('uvs_cache',null);let shown=false;
+  if(cm&&cm.user_id===uid&&cc&&cc.uid===uid){S.me=cm;S.mode=cm.role==='vendor'?'vendor':'owner';prefs();applyData(cc.raw);$('auth').classList.add('hidden');$('app').classList.remove('hidden');S.openId=null;render();shown=true}
+  const pRows=rest('staff_members','select=user_id,name,role,is_active,vendor_id&user_id=eq.'+uid);
+  if(!S.me)S.me={user_id:uid};
+  const pData=loadData().then(()=>true,e=>e);
+  const rows=await pRows,me=rows&&rows[0];
+  if(!me||!me.is_active){S.me=null;signOut('This login is switched off. Ask the owner.');return}
+  S.me=me;lsSet('uvs_me',me);const ok=await pData;if(ok!==true){if(shown){toast('Showing saved copy. Can\'t reach the database');return}throw ok}
+  if(shown){render();return}
   S.me=me;S.mode=me.role==='vendor'?'vendor':'owner';S.staffGroup=lsGet('st_sgroup','urgency');S.tg=lsGet('uvs_tg','date');S.tab=lsGet('uvs_tab2','dash');S.dv=lsGet('uvs_dv','')||'';if(!TABS.some(([k])=>k===S.tab))S.tab='dash';
-  await loadData();$('auth').classList.add('hidden');$('app').classList.remove('hidden');S.openId=null;render();scrollTo(0,0)}
+  $('auth').classList.add('hidden');$('app').classList.remove('hidden');S.openId=null;render();scrollTo(0,0)}
 
 // ── SHELL ────────────────────────────────────────────────────────────────────
 // First four are the phone bottom bar; the rest sit under More.
