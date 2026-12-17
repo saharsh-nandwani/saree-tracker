@@ -45,7 +45,7 @@ const thumb=(d,cls='th')=>d&&d.image_url?`<img class="${cls}" src="${esc(d.image
 const PAL=[['#dbeafe','#1e40af'],['#dcfce7','#166534'],['#fef3c7','#854d0e'],['#f3e8ff','#6b21a8'],['#fee2e2','#991b1b'],['#ffedd5','#9a3412'],['#ccfbf1','#0f766e'],['#fce7f3','#9d174d'],['#e0e7ff','#3730a3'],['#e7e5e4','#44403c']];
 function vcol(n){let h=0;for(const ch of String(n))h=(h*31+ch.charCodeAt(0))|0;return PAL[Math.abs(h)%PAL.length]}
 const vtag=n=>n?`<span class="vn">${esc(n)}</span>`:'<span class="mut">No vendor</span>';
-const STC={'Design Approved':'g','Done':'g','Hold':'r'};
+const STC={'Design created':'s1','Sampling':'s2','Design Approval':'s3','Colourways':'s4','Production':'s5','Design Approved':'s3','Done':'s5','Hold':'r'};
 const stag=s=>`<span class="tag ${STC[s]||''}">${esc(s)}</span>`;
 let toastT,toastUndo=null;
 function toast(m,undo){const t=$('toast');toastUndo=undo||null;t.innerHTML=esc(m)+(undo?' <button class="toast-undo" data-act="undo">Undo</button>':'');

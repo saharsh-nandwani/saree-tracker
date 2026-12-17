@@ -165,4 +165,16 @@ button.danger,.pick.danger{background:#fff;color:var(--redt);border:1px solid #e
 .row.sp{align-items:center}.row.sp>h1{flex:1;min-width:0;margin-bottom:0}.row.sp>button,.row.sp>.seg{flex:none}
 .tmain a,.card a{text-decoration:none}.tmain a b{color:var(--ink)}
 .th.ph{display:none}.trow .tmain{flex-basis:auto}
-@media(max-width:799px){.row.sp.th-row{flex-wrap:wrap}.row.sp.th-row>h1{flex-basis:100%}.th-row>.seg.tg{width:100%}.dg>.panel:nth-child(2){order:-1}.bar>select{min-width:0}}
+@media(max-width:799px){.row.sp.th-row{flex-wrap:wrap}.row.sp.th-row>h1{flex-basis:100%}.th-row>.seg.tg{width:100%}.bar>select{min-width:0}}
+/* stage colours */
+.tag.s1{background:#eceae4;color:#55503f}.tag.s2{background:#fdecc8;color:#7a5200}.tag.s3{background:#dfe8fb;color:#244a8f}.tag.s4{background:#f1e1f5;color:#6e2f7e}.tag.s5{background:#d6efdc;color:#1d5a33}.tag.r{background:var(--red);color:var(--redt)}
+.stg{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:14px}
+.sc{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px;border-radius:12px;background:#fff;border:1px solid var(--line);color:var(--ink);text-align:left;font-weight:600;font-size:12.5px;line-height:1.2;min-height:0}
+.sc b{font-size:22px}.sc.s1{border-left:5px solid #b9b29c}.sc.s2{border-left:5px solid #e0a52a}.sc.s3{border-left:5px solid #5b82d1}.sc.s4{border-left:5px solid #a964bb}.sc.s5{border-left:5px solid #3d9a5d}.sc.r{border-left:5px solid #c0574a}
+@media(max-width:799px){.stg{grid-template-columns:repeat(3,1fr)}}
+/* design cards with photo */
+.dcard{display:flex;gap:12px;align-items:flex-start}.dci{flex:1;min-width:0}.dcard h3{margin-top:0}
+.dth{flex:none;width:76px;height:76px;border-radius:10px;object-fit:cover;background:var(--mint);display:flex;align-items:center;justify-content:center;color:#8aa596}
+.dcard.picked .dth,.dcard .tick~.dth{margin-left:0}.dcard .tick{left:auto}
+.tth{width:44px;height:44px;border-radius:6px;object-fit:cover;display:block}
+a.btn{display:inline-flex;align-items:center;padding:7px 12px;border-radius:10px;background:var(--g);color:#fff;font-weight:700;text-decoration:none;font-size:13.5px}

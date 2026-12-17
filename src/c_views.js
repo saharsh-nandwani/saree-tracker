@@ -4,7 +4,10 @@ const AUTH={staff:[],pick:null,pin:'',busy:false};
 const BRAND='<div class="brand big">UVS DESIGN DESK</div>';
 async function showAuth(msg){
   $('app').classList.add('hidden');$('auth').classList.remove('hidden');const c=$('auth');c.innerHTML=BRAND+'<p class="mut">Loading…</p>';
-  try{if(!(await rpc('owner_exists')))return renderSetup();AUTH.staff=(await rpc('list_staff_names'))||[];renderNames(msg)}
+  try{if(!(await rpc('owner_exists')))return renderSetup();AUTH.staff=((await rpc('list_staff_names'))||[]).filter(s=>s.role!=='vendor');
+    const vl=new URLSearchParams(location.search).get('v')||lsGet('uvs_vlink',null);
+    if(vl){const n=await rpc('vendor_login_name',{p_uid:vl}).catch(()=>null);if(n){lsSet('uvs_vlink',vl);AUTH.pick={id:vl,name:n};AUTH.pin='';return renderPin(msg)}lsSet('uvs_vlink',null)}
+    renderNames(msg)}
   catch(e){c.innerHTML=BRAND+`<h1>Can't reach the database</h1><p class="mut">${esc(e.message)}</p><button data-act="auth-retry">Try again</button>`}}
 function renderSetup(err){$('auth').innerHTML=BRAND+`<h1>Set up your owner login</h1><p class="mut">First time only. Afterwards everyone signs in by tapping their name and typing a PIN.</p>
   <label for="su-name">Your name</label><input id="su-name" autocomplete="name"/>
@@ -28,12 +31,12 @@ async function start(){
   const uid=S.session.user_id||jwtSub(S.session.access_token);
   const rows=await rest('staff_members','select=user_id,name,role,is_active,vendor_id&user_id=eq.'+uid),me=rows&&rows[0];
   if(!me||!me.is_active){signOut('This login is switched off. Ask the owner.');return}
-  S.me=me;S.mode=me.role==='vendor'?'vendor':'owner';S.staffGroup=lsGet('st_sgroup','urgency');S.tg=lsGet('uvs_tg','date');S.tab=lsGet('uvs_tab2','dash');
+  S.me=me;S.mode=me.role==='vendor'?'vendor':'owner';S.staffGroup=lsGet('st_sgroup','urgency');S.tg=lsGet('uvs_tg','date');S.tab=lsGet('uvs_tab2','dash');if(!TABS.some(([k])=>k===S.tab))S.tab='dash';
   await loadData();$('auth').classList.add('hidden');$('app').classList.remove('hidden');S.openId=null;render();scrollTo(0,0)}
 
 // ── SHELL ────────────────────────────────────────────────────────────────────
 // First four are the phone bottom bar; the rest sit under More.
-const TABS=[['dash','Dashboard'],['designs','Designs'],['today','Follow ups'],['production','Production'],['vendors','Vendors'],['data','UVS Data'],['samples','Samples'],['colours','Colours'],['updates','Updates']];
+const TABS=[['dash','Dashboard'],['designs','Designs'],['today','Follow ups'],['production','Production'],['vendors','Vendors'],['data','UVS Data'],['updates','Updates']];
 function go(t){S.tab=t;S.trash=false;S.openId=null;S.sel=null;lsSet('uvs_tab2',t);$('view').innerHTML='';render();scrollTo(0,0)}
 function openD(id){S.openId=id;$('view').innerHTML='';render();scrollTo(0,0)}
 function rerender(){if(S.me)render()}

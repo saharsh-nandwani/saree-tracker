@@ -13,7 +13,7 @@ function tabsFor(){return TABS.filter(([k])=>k!=='data'||isOwner())}
 function render(){
   syncStages();
   $('who').textContent=S.me.name+(isVendor()?' · vendor':'');
-  $('hbtns').innerHTML=(isVendor()?'':'<button class="hb" data-act="gsearch">Search</button>')+`<button class="hb" data-act="refresh" aria-label="Reload">↻</button><button class="hb" data-act="menu">Menu</button>`;
+  $('hbtns').innerHTML=(isVendor()?'':'<button class="hb" data-act="gsearch">Search</button>')+`<button class="hb" data-act="menu">Menu</button>`;
   if(isVendor())return renderVendor();
   const T=tabsFor(),badge={today:todayItems().filter(x=>x.diff!==null&&x.diff<=0).length},xtra=T.slice(4).some(([k])=>k===S.tab);
   $('nav').classList.remove('hidden');
@@ -51,12 +51,11 @@ function dashV(v){
   const va=vendorActivity(S.rg),mx=va[0]?va[0][1]:1,star=S.events.filter(e=>e.is_important).slice(0,8);
   const attRow=x=>{const d=x.d,lbl=x.kind==='rem'?esc(x.r.note||'Follow up')+(x.r.assigned_vendor?' · '+esc(vname(x.r.assigned_vendor)):''):x.kind==='smp'?`${esc(smpName(x.k,x.cs))} round ${x.r.round_no} · ${x.r.status==='received'?'came back':'with '+esc(rv(x.r)||'vendor')}`:`${esc(x.c.l)} · ${esc(vendorOf(d,x.c.k)||'')}`;
     return `<div class="item click ${x.diff<0?'od':''}" data-act="open" data-id="${d.id}"><div><b>${esc(d.name)}</b><div>${lbl}</div><div class="mut">${x.diff<0?'Overdue · ':'Today · '}${fmtD(x.date)}</div></div></div>`};
-  morph(v,`<h1>Dashboard</h1><div class="dg">
-  <div class="panel"><h2 class="ph2">Design pipeline <span class="mut">tap a stage</span></h2>${[...FLOW,'Hold'].map(x=>`<button class="pr" data-act="jump" data-v="${esc(x)}"><span>${esc(x)}</span><span class="pb"><i style="width:${cnt(x)/tot*100}%"></i></span><b>${cnt(x)}</b></button>`).join('')}</div>
-  <div class="panel"><h2 class="ph2">Needs attention <span class="mut">overdue and due today</span></h2>${att.length?att.map(attRow).join('')+(tb.overdue.length+tb.today.length>6?'<button class="sec sm" data-act="go" data-v="today">See all</button>':''):'<div class="empty">Nothing overdue or due today.</div>'}</div>
+  morph(v,`<h1>Dashboard</h1><div class="stg">${[...FLOW,'Hold'].map(x=>`<button class="sc ${STC[x]||''}" data-act="jump" data-v="${esc(x)}"><b>${cnt(x)}</b><span>${esc(x)}</span></button>`).join('')}</div>
+  <div class="dg"><div class="panel"><h2 class="ph2">Needs attention <span class="mut">overdue and due today</span></h2>${att.length?att.map(attRow).join('')+(tb.overdue.length+tb.today.length>6?'<button class="sec sm" data-act="go" data-v="today">See all</button>':''):'<div class="empty">Nothing overdue or due today.</div>'}</div>
   <div class="panel"><h2 class="ph2">Vendor activity <span class="mut">work given, tap a vendor</span></h2><div class="rg">${[7,30].map(n=>`<button class="sm ${S.rg===n?'':'sec'}" data-act="rg" data-v="${n}">Last ${n} days</button>`).join('')}</div>
     ${va.length?va.map(([id,n])=>`<button class="pr" data-act="ven" data-v="${id}"><span>${esc(vname(id))}</span><span class="pb"><i style="width:${n/mx*100}%"></i></span><b>${n}</b></button>`).join(''):'<div class="empty">Nothing given to vendors in this period.</div>'}</div>
-  <div class="panel"><h2 class="ph2">Important updates <span class="mut">the ones you star ★</span></h2><div class="tl">${star.map(e=>evHTML(e,true)).join('')||'<div class="empty">Star an update in a design\'s history to see it here.</div>'}</div></div></div>`)}
+  ${star.length?`<div class="panel"><h2 class="ph2">Starred updates</h2><div class="tl">${star.map(e=>evHTML(e,true)).join('')}</div></div>`:''}</div>`)}
 
 // Designs: filters by stage and product, select several to move to Trash.
 function listD(v){if(S.trash)return trashV(v);
@@ -70,8 +69,8 @@ function listD(v){if(S.trash)return trashV(v);
 function cards(){const q=S.q.toLowerCase(),sel=S.sel,l=live().filter(d=>(S.fs==='All'||d.stages.includes(S.fs))&&(S.fp==='All'||d.product===S.fp)&&
     `${d.name} ${d.code} ${d.fabric||''} ${d.colours||''} ${(d.method||[]).join(' ')} ${compsFor(d).map(c=>vendorOf(d,c.k)).join(' ')}`.toLowerCase().includes(q));
   return l.length?capped(l,'cards',d=>{const n=S.rems.filter(r=>r.saree_id===d.id&&r.status!=='done').length,sl=sampleLine(d),on=sel&&sel.has(d.id);
-    return `<div class="card click ${on?'picked':''}" data-act="${sel?'sel-tog':'open'}" data-id="${d.id}" id="cd-${d.id}">${sel?`<span class="tick">${on?'✓':''}</span>`:''}${d.image_url?thumb(d,'cimg'):''}<h3>${esc(d.name)}</h3><div class="mut">${esc([d.code,d.product,d.fabric].filter(Boolean).join(' · '))}</div>
-    <p>${d.stages.map(stag).join(' ')}</p>${sl?`<div class="mut">${sl}</div>`:''}${n?`<div class="mut">${plural(n,'follow-up')} open</div>`:''}</div>`}):`<div class="empty">${live().length?'No designs match.':'No designs yet. Tap “+ New design” to add the first one.'}</div>`}
+    return `<div class="card click dcard ${on?'picked':''}" data-act="${sel?'sel-tog':'open'}" data-id="${d.id}" id="cd-${d.id}">${sel?`<span class="tick">${on?'✓':''}</span>`:''}${thumb(d,'dth')}<div class="dci"><h3>${esc(d.name)}</h3><div class="mut">${esc([d.code,d.product,d.fabric].filter(Boolean).join(' · '))}</div>
+    <p>${d.stages.map(stag).join(' ')}</p>${sl?`<div class="mut">${sl}</div>`:''}${n?`<div class="mut">${plural(n,'follow-up')} open</div>`:''}</div></div>`}):`<div class="empty">${live().length?'No designs match.':'No designs yet. Tap “+ New design” to add the first one.'}</div>`}
 
 // New design per spec.
 function newDesign(){S.nd={file:null,preview:'',method:[]};
@@ -129,7 +128,7 @@ async function saveProd(){const vid=$('np-v').value,due=$('np-d').value,rows=[..
 // UVS Data: everything in tables, admin only, with CSV download.
 const DT={designs:'Designs',vendors:'Vendors',samples:'Samples',followups:'Follow ups',production:'Production',updates:'Updates'};
 function dataRows(k){
-  if(k==='designs')return[['Code','Name','Product','Method','Fabric','Stage','On hold','Vendors','Sample rounds','Open follow-ups','Pieces','Created'],live().map(d=>[d.code,d.name,d.product,(d.method||[]).join(' + '),d.fabric,d.stages[0],d.on_hold?'Yes':'',[...new Set(compsFor(d).map(c=>vendorOf(d,c.k)).filter(Boolean))].join(', '),d.rounds.length,S.rems.filter(r=>r.saree_id===d.id&&r.status!=='done').length,d.production_pcs||'',(d.created_at||'').slice(0,10)])];
+  if(k==='designs')return[['Photo','Code','Name','Product','Method','Fabric','Stage','On hold','Vendors','Sample rounds','Open follow-ups','Pieces','Created'],live().map(d=>[d.image_url||'',d.code,d.name,d.product,(d.method||[]).join(' + '),d.fabric,d.stages[0],d.on_hold?'Yes':'',[...new Set(compsFor(d).map(c=>vendorOf(d,c.k)).filter(Boolean))].join(', '),d.rounds.length,S.rems.filter(r=>r.saree_id===d.id&&r.status!=='done').length,d.production_pcs||'',(d.created_at||'').slice(0,10)])];
   if(k==='vendors')return[['Name','Phone','Place','About','Makes','Samples out','Avg days back','% late','Production pcs'],S.vendors.map(v=>{const L=vendorLoad(v.id);return[v.name,v.phone,v.city,v.notes,catsOf(v.id).map(c=>CL[c]||c).join(', '),L.sp.length,L.avg??'',L.lateRate??'',S.lines.filter(l=>l.vendor_id===v.id).reduce((a,l)=>a+(l.quantity_pcs||0),0)]})];
   if(k==='samples')return[['Design','Part','Round','Vendor','Status','Sent','Due','Back','Changes','Note'],live().flatMap(d=>d.rounds.map(r=>[d.name,lineLabel(SK(r.componenttype),r.colour_scheme_id||''),r.round_no,rv(r),RST[r.status],r.sent_date,r.due_date,r.received_date,(r.changes||[]).join(', '),r.outcome_note||r.note||r.back_note]))];
   if(k==='followups')return[['Design','Due','Note','For','Status'],S.rems.map(r=>[(D(r.saree_id)||{}).name,r.due_date,r.note,remWho(r),r.status])];
@@ -140,7 +139,7 @@ function dataV(v){if(!isOwner())return morph(v,'<div class="empty">Only admins c
   morph(v,`<div class="row sp"><h1>UVS Data</h1><button class="sec sm" data-act="csv">Download CSV</button></div>
   <div class="chips">${Object.entries(DT).map(([x,l])=>`<button class="pick ${k===x?'on':''}" data-act="dt" data-v="${x}">${l}</button>`).join('')}</div>
   <div class="bar"><input id="dtq" placeholder="Search this table" value="${esc(S.q)}" data-in="q"/></div>
-  <div class="tblw"><table class="tbl"><thead><tr>${h.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${f.slice(0,300).map(r=>`<tr>${r.map(c=>`<td>${esc(c??'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="mut">${plural(f.length,'row')}${f.length>300?' · showing the first 300. Search to narrow it down, or download the CSV for all of them.':''}</p>`)}
+  <div class="tblw"><table class="tbl"><thead><tr>${h.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${f.slice(0,300).map(r=>`<tr>${r.map((c,i)=>h[i]==='Photo'?`<td>${c?`<img class="tth" src="${esc(c)}" alt="" loading="lazy"/>`:''}</td>`:`<td>${esc(c??'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="mut">${plural(f.length,'row')}${f.length>300?' · showing the first 300. Search to narrow it down, or download the CSV for all of them.':''}</p>`)}
 function downloadCsv(){const k=S.dt||'designs',[h,rows]=dataRows(k),c=x=>'"'+String(x??'').replace(/"/g,'""')+'"',csv=[h,...rows].map(r=>r.map(c).join(',')).join('\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'}));a.download=`uvs-${k}-${todayStr()}.csv`;a.click()}
 
@@ -148,8 +147,10 @@ function downloadCsv(){const k=S.dt||'designs',[h,rows]=dataRows(k),c=x=>'"'+Str
 function venD(id){venDBase(id);const m=$('modal');if(!m)return;const rems=S.rems.filter(r=>r.assigned_vendor===id&&r.status!=='done'),pl=S.lines.filter(l=>l.vendor_id===id&&!['Received','Delivered','Rejected'].includes(l.status));
   const extra=`<h2>Follow ups (${rems.length})</h2>${rems.map(r=>`<div class="item"><div><a href="#" data-act="open" data-id="${r.saree_id}"><b>${esc((D(r.saree_id)||{}).name||'Design')}</b></a><div class="mut">${esc(r.note||'')} · ${fmtD(r.due_date)}${r.status==='vendor_done'?' · vendor says done':''}</div></div></div>`).join('')||'<p class="mut">None.</p>'}
   <h2>Production (${pl.length})</h2>${pl.map(l=>`<div class="item"><div><b>${esc((D(l.saree_id)||{}).name||'Design')}</b><div class="mut">${l.quantity_pcs} pcs · ${PST[l.status]||l.status}</div></div></div>`).join('')||'<p class="mut">None.</p>'}
-  ${isOwner()?`<h2>Login</h2><p class="mut">Give ${esc(vname(id))} a name + PIN login. They only see their own designs, follow-ups and production.</p><div class="row"><input id="vl-pin" type="password" inputmode="numeric" maxlength="8" placeholder="PIN, 4–8 digits" style="max-width:200px"/><button class="sm" data-act="vl-add" data-v="${id}">Create login</button></div>`:''}`;
-  const f=m.querySelector('.mfoot');f.insertAdjacentHTML('beforebegin',extra)}
+  ${isOwner()?`<h2>Login</h2><p class="mut">Give ${esc(vname(id))} a name + PIN login. They only see their own designs, follow-ups and production.</p><div class="row"><input id="vl-pin" type="password" inputmode="numeric" maxlength="8" placeholder="PIN, 4–8 digits" style="max-width:200px"/><button class="sm" data-act="vl-add" data-v="${id}">Create login</button></div><div id="vl-link"></div>`:''}`;
+  const f=m.querySelector('.mfoot');f.insertAdjacentHTML('beforebegin',extra);if(isOwner())vlLink(id)}
+async function vlLink(id){let r=[];try{r=await rest('staff_members','select=user_id,is_active&role=eq.vendor&vendor_id=eq.'+id)||[]}catch(e){}const u=r.find(x=>x.is_active),el=$('vl-link');if(!u||!el)return;
+  const link=location.origin+location.pathname+'?v='+u.user_id;el.innerHTML=`<p class="mut">${esc(vname(id))} has a login. Send them this link. It opens straight to their PIN, and their name isn't on the main sign-in screen.</p><div class="row"><input readonly value="${esc(link)}" style="flex:1"/><button class="sm sec" data-act="vl-copy" data-v="${esc(link)}">Copy</button><a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('UVS Design Desk login: '+link)}">WhatsApp</a></div>`}
 async function drawLogins(){let list=[];try{list=await rpc('list_all_staff')||[]}catch(e){$('sl-body').innerHTML=`<p>${esc(e.message)}</p>`;return}
   const R={owner:'Admin',staff:'Staff',vendor:'Vendor'};
   $('sl-body').innerHTML=`<p class="mut">Admin: everything. Staff: add updates, assign vendors and follow-ups, but can't edit or delete. Vendor: only their own work. Vendor logins are made from the vendor's page.</p>
@@ -167,7 +168,7 @@ function vWork(v){const t=todayStr(),rems=S.rems.filter(r=>r.status!=='done').so
   morph(v,`<h1>My work</h1><h2>Follow ups</h2>${rems.map(r=>{const d=D(r.saree_id),diff=dayDiff(r.due_date,t);return `<div class="item ${diff<0&&r.status==='open'?'od':''}">${thumb(d)}<div class="tmain"><a href="#" data-act="open" data-id="${r.saree_id}"><b>${esc(d?d.name:'Design')}</b></a><div>${esc(r.note||'Follow up')}</div><div class="mut">Due ${fmtD(r.due_date)}${diff<0?' · '+plural(-diff,'day')+' overdue':''}</div></div>
     <div class="tact">${r.status==='vendor_done'?'<span class="tag g">Marked done, waiting for UVS</span>':`<button class="sm ok" data-act="vf-done" data-id="${r.id}">✓ Mark done</button>`}</div></div>`}).join('')||'<div class="empty">No follow ups for you.</div>'}
   <h2>Samples with you</h2>${smp.map(x=>`<div class="item ${isLate(x)?'od':''}">${thumb(x.d)}<div class="tmain"><a href="#" data-act="open" data-id="${x.d.id}"><b>${esc(x.d.name)}</b></a><div>${esc(lineLabel(x.k,x.cs))} · round ${x.r.round_no}</div><div class="mut">Due back ${fmtD(x.r.due_date)||'—'}${(x.r.changes||[]).length?' · changes: '+esc(x.r.changes.join(', ')):''}</div></div></div>`).join('')||'<div class="empty">No samples with you right now.</div>'}`)}
-function vDesigns(v){morph(v,`<h1>My designs</h1><div class="cards">${live().map(d=>`<div class="card click" data-act="open" data-id="${d.id}">${d.image_url?thumb(d,'cimg'):''}<h3>${esc(d.name)}</h3><div class="mut">${esc([d.code,d.product,d.fabric].filter(Boolean).join(' · '))}</div><p>${stag(d.stages[0])}</p></div>`).join('')||'<div class="empty">No designs yet.</div>'}</div>`)}
+function vDesigns(v){morph(v,`<h1>My designs</h1><div class="cards">${live().map(d=>`<div class="card click dcard" data-act="open" data-id="${d.id}">${thumb(d,'dth')}<div class="dci"><h3>${esc(d.name)}</h3><div class="mut">${esc([d.code,d.product,d.fabric].filter(Boolean).join(' · '))}</div><p>${stag(d.stages[0])}</p></div></div>`).join('')||'<div class="empty">No designs yet.</div>'}</div>`)}
 function vDesign(v){const d=D(S.openId);if(!d){S.openId=null;return render()}const ev=S.events.filter(e=>e.saree_id===d.id);
   morph(v,`<p><button class="sec sm" data-act="back">← Back</button></p><div class="panel"><div class="dtop">${d.image_url?`<a class="cover" href="${esc(d.image_url)}" target="_blank" rel="noopener"><img src="${esc(d.image_url)}" alt=""/></a>`:''}<div class="dhead"><h1>${esc(d.name)}</h1><div class="mut">${esc([d.code,d.product,d.fabric].filter(Boolean).join(' · '))}</div>${stageBox(d)}</div></div></div>
   <div class="panel" style="margin-top:16px"><h2 class="ph2">Your samples</h2>${allLines(d).map(([k,cs])=>`<div class="line"><b>${esc(lineLabel(k,cs))}</b><div class="tl">${roundsOf(d,k,cs).slice().reverse().map(histRow).join('')}</div></div>`).join('')||'<p class="mut">No samples.</p>'}</div>
@@ -192,7 +193,8 @@ const SPEC_ACT={
   'pl-st':el=>{const l=S.lines.find(x=>x.id===el.dataset.id);if(!l)return;l.status=el.dataset.v;saving(patch('production_lines','id=eq.'+l.id,{status:l.status})).catch(()=>{});const d=D(l.saree_id);if(d)logEv(d,{event_type:'status',body:`Production ${l.quantity_pcs} pcs: ${PST[l.status]||l.status}`});render()},
   'np-open':()=>newProd(),'np-save':()=>saveProd(),
   dt:el=>{S.dt=el.dataset.v;S.q='';render()},csv:()=>downloadCsv(),
-  'vl-add':async el=>{const p=$('vl-pin').value.trim();if(!/^\d{4,8}$/.test(p))return toast('PIN must be 4 to 8 digits');try{await rpc('add_vendor_login',{p_vendor_id:el.dataset.v,p_pin:p});toast(vname(el.dataset.v)+' can now sign in with that PIN');closeModal()}catch(e){toast(e.message)}},
+  'vl-copy':el=>{navigator.clipboard&&navigator.clipboard.writeText(el.dataset.v).then(()=>toast('Link copied'),()=>toast('Copy failed, select the link and copy it'))},
+  'vl-add':async el=>{const p=$('vl-pin').value.trim();if(!/^\d{4,8}$/.test(p))return toast('PIN must be 4 to 8 digits');try{await rpc('add_vendor_login',{p_vendor_id:el.dataset.v,p_pin:p});toast(vname(el.dataset.v)+' can now sign in with that PIN');vlLink(el.dataset.v)}catch(e){toast(e.message)}},
   'vf-done':async el=>{try{await rpc('vendor_followup_done',{p_id:el.dataset.id});const r=S.rems.find(x=>x.id===el.dataset.id);if(r)r.status='vendor_done';toast('Marked done. UVS will confirm.');render()}catch(e){toast(e.message)}},
   'vp-done':async el=>{try{await rpc('vendor_production_done',{p_id:el.dataset.id});const l=S.lines.find(x=>x.id===el.dataset.id);if(l)l.status='Done';toast('Marked done. UVS will confirm received.');render()}catch(e){toast(e.message)}},
   'vp-open':()=>vProdForm(),

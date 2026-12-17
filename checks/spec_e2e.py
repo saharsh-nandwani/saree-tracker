@@ -19,7 +19,8 @@ def handle(route,req):
     u=req.url
     if '/auth/v1/token' in u and (json.loads(req.post_data).get('password')=='1234' or 'refresh_token' in u):
         return route.fulfill(status=200,content_type='application/json',body=json.dumps({'access_token':'x.y.z','refresh_token':'r','expires_in':3600,'user':{'id':USERS[ROLE][1]}}))
-    if '/rpc/list_staff_names' in u: return route.fulfill(status=200,content_type='application/json',body=json.dumps([{'user_id':x['user_id'],'name':x['name'],'role':x['role']} for x in DB['staff_members']]))
+    if '/rpc/list_staff_names' in u: return route.fulfill(status=200,content_type='application/json',body=json.dumps([{'user_id':x['user_id'],'name':x['name'],'role':x['role']} for x in DB['staff_members'] if x['role']!='vendor']))
+    if '/rpc/vendor_login_name' in u: return route.fulfill(status=200,content_type='application/json',body=json.dumps(next((x['name'] for x in DB['staff_members'] if x['user_id']==json.loads(req.post_data)['p_uid']),None)))
     if '/rpc/vendor_followup_done' in u:
         i=json.loads(req.post_data)['p_id'];[r.update(status='vendor_done') for r in DB['reminders'] if r['id']==i];return route.fulfill(status=204,body='')
     if '/rpc/vendor_production_done' in u:
@@ -39,7 +40,8 @@ with sync_playwright() as p:
         DB.clear();DB.update(seed())
         pg=b.new_page(viewport=vp);pg.on('pageerror',lambda e:errs.append(tag+' '+str(e)));pg.on('console',lambda m:m.type=='error' and errs.append(tag+' '+m.text))
         pg.route('**/*',lambda r,q: handle(r,q) if 'supabase.co' in q.url else r.continue_())
-        pg.goto(APP);pg.wait_for_timeout(400);pg.click('text='+USERS[ROLE][0])
+        pg.goto(APP+('?v=u3' if ROLE=='vendor' else ''));pg.wait_for_timeout(400)
+        if ROLE!='vendor':pg.click('text='+USERS[ROLE][0])
         for k in '1234':pg.keyboard.press(k)
         pg.keyboard.press('Enter');pg.wait_for_timeout(700);shot(pg,f'{tag}-1home')
         def nav(t):

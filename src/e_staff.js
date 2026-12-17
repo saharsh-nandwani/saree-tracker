@@ -39,7 +39,7 @@ const ACT={
   'auth-retry':()=>showAuth(),
   pick:el=>{AUTH.pick={id:el.dataset.id,name:el.dataset.name};AUTH.pin='';renderPin()},
   key:el=>pinKey(el.dataset.k),
-  'not-me':()=>{AUTH.pick=null;AUTH.pin='';renderNames()},
+  'not-me':()=>{AUTH.pick=null;AUTH.pin='';lsSet('uvs_vlink',null);if(location.search)history.replaceState(null,'',location.pathname);renderNames()},
   setup:async el=>{const n=$('su-name').value.trim(),p=$('su-pin').value.trim(),p2=$('su-pin2').value.trim();
     if(!n)return renderSetup('Type your name.');if(!/^\d{4,8}$/.test(p))return renderSetup('PIN must be 4 to 8 digits.');if(p!==p2)return renderSetup('The two PINs do not match.');
     el.disabled=true;el.textContent='Setting up…';try{const uid=await rpc('bootstrap_owner',{p_name:n,p_pin:p});await doLogin(uid,p);await start()}catch(e){renderSetup(e.message)}},
@@ -189,6 +189,8 @@ document.addEventListener('keydown',e=>{const t=e.target;
   if(e.key==='/'&&!t.matches('input,textarea,select')&&S.me&&S.mode==='owner'&&!$('modal')){e.preventDefault();openSearch()}
   if(e.key==='Escape'){if($('modal'))return closeModal();if(S.openId)return ACT.back()}});
 window.addEventListener('focus',()=>{if(S.me&&!$('modal')&&!REC&&document.activeElement===document.body)loadData().then(()=>{if(S.up&&!D(S.up.id))S.up=null;render()}).catch(()=>{})});
+let hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){hidAt=Date.now();return}
+  if(S.me&&Date.now()-hidAt>30000&&!$('modal')&&!REC&&!(document.activeElement&&document.activeElement.matches('input,textarea,select')))loadData().then(()=>{if(S.up&&!D(S.up.id))S.up=null;render()}).catch(()=>{})});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 (async()=>{S.session=lsGet('st_session',null);
   if(S.session){try{await start();return}catch(e){S.session=null;lsSet('st_session',null)}}

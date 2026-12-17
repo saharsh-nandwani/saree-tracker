@@ -12,9 +12,9 @@ with sync_playwright() as p:
             ROLE=role;DB.clear();DB.update(seed())
             pg=b.new_page(viewport=vp,has_touch=phone,is_mobile=phone);pg.on('pageerror',lambda e:errs.append(str(e)))
             pg.route('**/*',lambda r,q: handle(r,q) if 'supabase.co' in q.url else r.continue_())
-            pg.goto(APP);pg.wait_for_timeout(300)
+            pg.goto(APP+('?v=u3' if role=='vendor' else ''));pg.wait_for_timeout(300)
             if role=='owner':audit(pg,f'{tag}-names',phone)
-            pg.click('text='+USERS[role][0])
+            if role!='vendor':pg.click('text='+USERS[role][0])
             for k in '1234':pg.click(f'[data-k="{k}"]')
             if role=='owner':audit(pg,f'{tag}-pin',phone)
             pg.click('[data-k=ok]');pg.wait_for_timeout(500)
@@ -28,7 +28,7 @@ with sync_playwright() as p:
                 A('work');pg.click('nav [data-v=vdesigns]');A('designs');pg.click('#view .card >> nth=0');pg.wait_for_timeout(200);A('design')
                 pg.click('[data-act=back]');pg.click('nav [data-v=vprod]');A('prod');pg.click('[data-act=vp-open]');A('prodform');pg.keyboard.press('Escape')
             else:
-                for t in ['dash','designs','today','production','vendors','samples','colours','updates']+(['data'] if role=='owner' else []):
+                for t in ['dash','designs','today','production','vendors','updates']+(['data'] if role=='owner' else []):
                     nav(t);A(t)
                 if phone:pg.click('nav [data-act=more]');A('more');pg.keyboard.press('Escape')
                 pg.click('[data-act=menu]');A('menu');pg.keyboard.press('Escape')
