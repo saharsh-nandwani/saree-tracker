@@ -77,7 +77,7 @@ function vparts(d,id){const ps=compsFor(d).filter(c=>vendorIdOf(d,c.k)===id).map
 function cards(){const q=S.q.toLowerCase(),sel=S.sel,l=live().filter(d=>(S.fs==='All'||d.stages.includes(S.fs))&&(S.fp==='All'||d.product===S.fp)&&(!S.fw||S.fw==='All'||(d.sale_type||[]).includes(S.fw))&&(!S.dv||vparts(d,S.dv))&&
     `${d.name} ${d.code} ${d.fabric||''} ${d.colours||''} ${(d.method||[]).join(' ')} ${compsFor(d).map(c=>vendorOf(d,c.k)).join(' ')}`.toLowerCase().includes(q));
   return l.length?capped(l,'cards',d=>{const n=S.rems.filter(r=>r.saree_id===d.id&&r.status!=='done').length,sl=sampleLine(d),on=sel&&sel.has(d.id);
-    return `<div class="card click dcard ${on?'picked':''}" data-act="${sel?'sel-tog':'open'}" data-id="${d.id}" id="cd-${d.id}">${sel?`<span class="tick">${on?'✓':''}</span>`:''}${thumb(d,'dth')}<div class="dci"><h3>${esc(d.name)}</h3><div class="mut">${esc([d.code,d.product,d.fabric].filter(Boolean).join(' · '))}</div>
+    return `<div class="card click dcard ${on?'picked':''}" data-act="${sel?'sel-tog':'open'}" data-id="${d.id}" id="cd-${d.id}">${sel?`<span class="tick">${on?'✓':''}</span>`:(isOwner()?`<button class="cmore" data-act="card-more" data-id="${d.id}" aria-label="More options">⋯</button>`:'')}${thumb(d,'dth')}<div class="dci"><h3>${esc(d.name)}</h3><div class="mut">${esc([d.code,d.product,d.fabric].filter(Boolean).join(' · '))}</div>
     <p>${d.stages.map(stag).join(' ')} ${saleTags(d)}</p>${S.dv&&vparts(d,S.dv)?`<div class="vpl">${esc(vparts(d,S.dv).join(' · '))}</div>`:''}${sl?`<div class="mut">${sl}</div>`:''}${n?`<div class="mut">${plural(n,'follow-up')} open</div>`:''}</div></div>`}):`<div class="empty">${live().length?'No designs match.':'No designs yet. Tap “+ New design” to add the first one.'}</div>`}
 
 // New design per spec.
@@ -197,6 +197,9 @@ function vProdForm(){const ds=live();
 const SPEC_ACT={
   'rem-confirm':el=>{const r=S.rems.find(x=>x.id===el.dataset.id);if(!r)return;r.status='done';saving(patch('reminders','id=eq.'+r.id,{status:'done',completed_by:S.me.user_id,completed_at:new Date().toISOString()})).catch(()=>{});const d=D(r.saree_id);if(d)logEv(d,{event_type:'status',body:'Follow-up confirmed done ('+remWho(r)+'): '+(r.note||'')});toast('Confirmed');render()},
   'rem-reopen':el=>{const r=S.rems.find(x=>x.id===el.dataset.id);if(!r)return;r.status='open';saving(patch('reminders','id=eq.'+r.id,{status:'open'})).catch(()=>{});toast('Sent back as not done');render()},
+  'card-more':el=>{const d=D(el.dataset.id);if(!d)return;openModal(`<h2 style="margin-top:0">${esc(d.name)}</h2><div class="mlist"><button class="sec" data-act="open" data-id="${d.id}">Open design</button><button class="sec" data-act="sel-from" data-id="${d.id}">Select several…</button><button class="danger" data-act="trash-one" data-id="${d.id}">Move to Trash</button></div><div class="mfoot"><button class="sec" data-act="close-modal">Cancel</button></div>`)},
+  'sel-from':el=>{closeModal();S.sel=new Set([el.dataset.id]);render()},
+  'trash-one':el=>{closeModal();trashForm(D(el.dataset.id))},
   'sel-on':()=>{S.sel=new Set();render()},'sel-off':()=>{S.sel=null;render()},
   'sel-tog':el=>{const s=S.sel,id=el.dataset.id;s.has(id)?s.delete(id):s.add(id);render()},
   'sel-trash':()=>{const ids=[...S.sel];confirmBox(`Move ${plural(ids.length,'design')} to Trash?`,'You can restore them from Trash.','Move to Trash',async()=>{

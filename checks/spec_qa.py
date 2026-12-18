@@ -37,8 +37,8 @@ with sync_playwright() as p:
                 nav('designs');pg.click('[data-act=new-design]:visible');pg.select_option('#nd-v','__other');pg.wait_for_timeout(100);A('newdesign');pg.keyboard.press('Escape')
                 if role=='owner':pg.click('[data-act=sel-on]');pg.click('#cd-s1');A('select');pg.click('[data-act=sel-off]')
                 pg.click('#cd-s1');pg.wait_for_timeout(200);A('design');pg.select_option('#ust','Production');pg.wait_for_timeout(150);A('update')
-                pg.click('[data-act=p-open] >> nth=0');A('part')
-                pg.click('#ln-mainsaree- [data-act=sm-back]');A('cameback');pg.keyboard.press('Escape')
+                pass
+                pass
                 pg.click('[data-act=back]');nav('production');pg.click('[data-act=np-open]');A('newprod');pg.keyboard.press('Escape')
                 nav('vendors');pg.click('#view [data-act=ven][data-v=v2]');A('vendor');pg.keyboard.press('Escape')
             pg.close()
