@@ -103,6 +103,7 @@ const ACT={
   'cw-add':()=>addColourway(D(S.openId)),
   link:()=>linkForm(D(S.openId)),
   unlink:()=>{const d=D(S.openId);confirmBox('Unlink this design?','It will no longer share updates with its group.','Unlink',()=>{patchSaree(d,{link_group_id:null}).then(()=>{S.up=null;render()}).catch(()=>{})})},
+  tv:el=>{S.tv=el.dataset.v;render()},
   'show-all':()=>{S.showAll=S.showAll===false;render()},
   // samples
   'sm-send':el=>openSm(ds(el),el.dataset.k,el.dataset.cs,'send'),

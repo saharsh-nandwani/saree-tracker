@@ -105,20 +105,22 @@ function trowBase(x){const [dc,dl]=dueLabel(x.diff),d=x.d,key=x.kind==='rem'?'r'
   ${open&&edit?`<div class="tedit">${edit}</div>`:''}</div>`}
 function todayV(v){
   const q=S.q.toLowerCase(),items=todayItems().filter(x=>!q||[x.d.name,x.d.code,x.kind==='ws'?vendorOf(x.d,x.c.k)+' '+x.c.l:x.kind==='smp'?rv(x.r)+' '+lineLabel(x.k,x.cs):x.r.note].join(' ').toLowerCase().includes(q)),b=todayBuckets(items),tab=S.tt in b||S.tt==='all'?S.tt:'all';
-  const tabs=[['all','All',items.length],['overdue','Overdue',b.overdue.length],['onme','Needs me',b.onme.length],['onvendor','With vendors',b.onvendor.length]];
-  const shown=tab==='all'?items:b[tab],byDate=(p,q)=>(p.date||'9999')<(q.date||'9999')?-1:1,sec=(t,a)=>a.length?`<h2>${t} <span class="mut">(${a.length})</span></h2>`+capped(a,'t'+t,trow):'';
+  const vOf=x=>(x.kind==='smp'?rvId(x.r):x.kind==='ws'?vendorIdOf(x.d,x.c.k):x.r&&x.r.assigned_vendor)||'',vc={};items.forEach(x=>{const k=vOf(x);if(k)vc[k]=(vc[k]||0)+1});
+  const tv=S.tv&&vc[S.tv]?S.tv:'';
+  const tabs=[['','All',items.length],...Object.keys(vc).sort((a,c)=>vname(a).localeCompare(vname(c))).map(k=>[k,vname(k),vc[k]])];
+  const shown=tv?items.filter(x=>vOf(x)===tv):items,byDate=(p,q)=>(p.date||'9999')<(q.date||'9999')?-1:1,sec=(t,a)=>a.length?`<h2>${t} <span class="mut">(${a.length})</span></h2>`+capped(a,'t'+t,trow):'';
   let body;
   if(S.tg==='vendor'){const g={};shown.forEach(x=>{const k=(x.kind==='smp'?rvId(x.r):x.kind==='ws'?vendorIdOf(x.d,x.c.k):'')||'_';(g[k]=g[k]||[]).push(x)});
     const urg=a=>a.filter(x=>x.diff!==null&&x.diff<=0).length;
     body=Object.keys(g).sort((a,c)=>(a==='_')-(c==='_')||urg(g[c])-urg(g[a])||vname(a).localeCompare(vname(c))).map(k=>`<div class="vgrp"><h2>${k==='_'?'Follow-ups':esc(vname(k))} <span class="mut">(${g[k].length})</span></h2>
       ${k==='_'?'':`<button class="sm sec" data-act="visit" data-v="${k}">Samples in / out</button><button class="sm sec" data-act="copy-msg" data-v="${k}">Copy message</button>`}</div>`+capped(g[k].sort(byDate),'g'+k,trow,8)).join('')}
-  else body=tab==='all'?sec('Overdue',b.overdue)+sec('Due today',b.today)+sec('Needs me',b.onme)+sec('With vendors',b.onvendor)+sec('Coming follow-ups',b.later):capped(shown.sort(byDate),'tab'+tab,trow);
+  else body=tv?capped(shown.slice().sort(byDate),'tv'+tv,trow):sec('Overdue',b.overdue)+sec('Due today',b.today)+sec('Needs me',b.onme)+sec('With vendors',b.onvendor)+sec('Coming follow-ups',b.later);
   const old=isOwner()?legacyParts().length:0;
   morph(v,`<div class="row sp th-row"><h1>Follow ups</h1><div class="seg tg"><button class="${S.tg!=='vendor'?'on':''}" data-act="tg" data-v="date">By date</button><button class="${S.tg==='vendor'?'on':''}" data-act="tg" data-v="vendor">By vendor</button></div></div>
   ${old?`<div class="banner"><div><b>${plural(old,'old part')}</b> marked "With vendor" with no sample logged.</div><button class="sm" data-act="cleanup">Sort them out</button></div>`:''}
   <div class="bar"><input id="tq" placeholder="Search design, vendor, part" value="${esc(S.q)}" data-in="q"/>
     <select data-chg="rf"><option value="all" ${S.rf==='all'?'selected':''}>Everyone's follow-ups</option><option value="mine" ${S.rf==='mine'?'selected':''}>My follow-ups</option></select></div>
-  <div class="chips">${tabs.map(([k,l,n])=>`<button class="pick ${tab===k?'on':''}" data-act="tt" data-v="${k}">${l} <b>${n}</b></button>`).join('')}</div>
+  <div class="chips">${tabs.map(([k,l,n])=>`<button class="pick ${tv===k?'on':''}" data-act="tv" data-v="${k}">${esc(l)} <b>${n}</b></button>`).join('')}</div>
   <div id="tl-body">${body||'<div class="empty">Nothing here. Every follow-up is on track.</div>'}</div>`)}
 // ── ONE-TIME CLEANUP of parts marked "With vendor" before samples were tracked ──
 function legacyParts(){const out=[];live().forEach(d=>compsFor(d).forEach(c=>{const w=d.ws[c.k];if(w&&w.status==='onvendor'&&!roundsOf(d,c.k,'').length)out.push({d,c,w})}));return out}
