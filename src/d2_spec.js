@@ -49,7 +49,7 @@ function vendorActivity(days){const since=addDays(-days),c={};const add=(id)=>{i
   return Object.entries(c).filter(([id])=>V(id)).sort((a,b)=>b[1]-a[1])}
 function dashV(v){
   const ds=live(),tb=todayBuckets(),cnt=s=>ds.filter(d=>s==='Hold'?d.on_hold:d.stages[0]===s).length,tot=ds.length||1,att=[...tb.overdue,...tb.today].slice(0,12);
-  const va=vendorActivity(S.rg),mx=va[0]?va[0][1]:1,star=S.events.filter(e=>{const d=D(e.saree_id);return d&&!d.deleted_at}).sort((a,b)=>a.created_at<b.created_at?1:-1).slice(0,12);
+  const va=vendorActivity(S.rg),mx=va[0]?va[0][1]:1,star=S.events.filter(e=>{const d=D(e.saree_id);return e.is_important&&d&&!d.deleted_at}).sort((a,b)=>a.created_at<b.created_at?1:-1).slice(0,12);
   const attRow=x=>{const d=x.d,lbl=x.kind==='rem'?esc(x.r.note||'Follow up')+(x.r.assigned_vendor?' · '+esc(vname(x.r.assigned_vendor)):''):x.kind==='smp'?`${esc(smpName(x.k,x.cs))} round ${x.r.round_no} · ${x.r.status==='received'?'came back':'with '+esc(rv(x.r)||'vendor')}`:esc([x.c.l,vendorOf(d,x.c.k)].filter(Boolean).join(' · '));
     return `<button class="ar ${x.diff<0?'od':''}" data-act="open" data-id="${d.id}">${thumb(d,'ath')}<span class="an"><b>${esc(d.name)}</b><span class="mut">${lbl}</span></span><span class="ad ${x.diff<0?'late':''}">${x.diff<0?fmtD(x.date):'Today'}</span></button>`};
   const pipe=`<div class="panel"><h2 class="ph2">Design pipeline <span class="mut">tap a stage</span></h2>${FLOW.map(x=>`<button class="pr ${STC[x]||''}" data-act="jump" data-v="${esc(x)}"><span>${esc(x)}</span><span class="pb"><i style="width:${cnt(x)/tot*100}%"></i></span><b>${cnt(x)}</b></button>`).join('')}</div>`;
@@ -57,7 +57,7 @@ function dashV(v){
     ${va.length?va.map(([id,n])=>`<button class="pr" data-act="ven" data-v="${id}"><span>${esc(vname(id))}</span><span class="pb"><i style="width:${n/mx*100}%"></i></span><b>${n}</b></button>`).join(''):'<div class="empty">Nothing given to vendors in this period.</div>'}</div>`;
   const need=`<div class="panel"><h2 class="ph2">Needs attention <span class="mut">overdue and due today</span></h2>${att.length?att.map(attRow).join('')+(tb.overdue.length+tb.today.length>12?'<button class="sec sm" data-act="go" data-v="today">See all</button>':''):'<div class="empty">Nothing overdue or due today.</div>'}</div>`;
   morph(v,`<h1>Dashboard</h1><div class="dg3"><div class="dcol">${pipe}${ven}</div><div class="dcol">${need}</div></div>
-  <div class="panel" style="margin-top:14px"><h2 class="ph2">Latest updates <span class="mut">newest first</span></h2>${star.length?`<div class="tl">${star.map(e=>evHTML(e,true)).join('')}</div><button class="sec sm" data-act="go" data-v="updates">See all updates</button>`:'<div class="empty">No updates yet. Add one from any design.</div>'}</div>`)}
+  <div class="panel" style="margin-top:14px"><h2 class="ph2">Starred updates <span class="mut">tap ☆ on any update to pin it here</span></h2>${star.length?`<div class="tl">${star.map(e=>evHTML(e,true)).join('')}</div><button class="sec sm" data-act="go" data-v="updates">See all updates</button>`:'<div class="empty">Nothing starred yet. Open a design and tap ☆ on an update to show it here.</div>'}</div>`)}
 
 // Designs: filters by stage and product, select several to move to Trash.
 function listD(v){if(S.trash)return trashV(v);

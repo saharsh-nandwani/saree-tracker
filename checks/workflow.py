@@ -52,7 +52,7 @@ with sync_playwright() as p:
             pg.select_option('select[data-chg=dv]','')
         step('4 Designs vendor dropdown',s4)
         def s5():
-            nav(pg,'dash');assert pg.locator('text=Need rust colour sample').count(),'not in Latest updates'
+            nav(pg,'dash');assert not pg.locator('#view >> text=Need rust colour sample').count(),'unstarred update on dashboard'
         step('5 Dashboard latest updates',s5)
         def s6():
             nav(pg,'production');pg.click('[data-act=np-open]');pg.wait_for_timeout(200);pg.select_option('#np-v','v2')
