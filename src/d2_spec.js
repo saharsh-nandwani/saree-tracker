@@ -119,11 +119,11 @@ function prodV(v){
   ${sec('In production',run,l=>A(l.id,'Received','sec','Mark received'))}
   ${sec('Received',rec.slice(0,30),()=>'')}
   ${L.length?'':'<div class="empty">Nothing in production yet. Move a design to Production in Add update, or tap “+ New production”.</div>'}`)}
-function newProd(){S.np={sel:{}};const ds=live().filter(d=>d.stages[0]==='Production');
+function newProd(){S.np={sel:{}};const ds=live().slice().sort((a,b)=>(b.stages[0]==='Production')-(a.stages[0]==='Production')||a.name.localeCompare(b.name));
   openModal(`<h2>New production</h2><label for="np-v">Vendor</label><select id="np-v">${vendorOptions(null,'')}</select>
-  <label>Designs in Production <span class="mut">enter pieces for each one you're starting</span></label>
-  <div class="npgrid">${ds.map(d=>`<div class="npc">${d.image_url?`<img src="${esc(d.image_url)}" alt=""/>`:`<span class="th ph">${IMG_PH}</span>`}<b>${esc(d.name)}</b><span class="mut">${esc(d.code||'')}</span>
-    <input class="np-q" data-id="${d.id}" type="number" min="0" inputmode="numeric" placeholder="pcs"/><input class="np-c" data-id="${d.id}" placeholder="Colour (optional)"/></div>`).join('')||'<p class="mut">No designs are in Production yet. Change a design\'s stage to Production in Add update first.</p>'}</div>
+  <label>Designs <span class="mut">type pieces for each one you're starting</span></label>${ds.length>6?'<input id="np-q" placeholder="Find a design by name or code" data-in="npq"/>':''}
+  <div class="npgrid">${ds.map(d=>`<div class="npc" data-k="${esc((d.name+' '+(d.code||'')).toLowerCase())}">${d.image_url?`<img src="${esc(d.image_url)}" alt=""/>`:`<span class="th ph">${IMG_PH}</span>`}<b>${esc(d.name)}</b><span class="mut">${esc([d.code,d.stages[0]].filter(Boolean).join(' · '))}</span>
+    <input class="np-q" data-id="${d.id}" type="number" min="0" inputmode="numeric" placeholder="pcs"/><input class="np-c" data-id="${d.id}" placeholder="Colour (optional)"/></div>`).join('')||'<p class="mut">No designs yet. Add a design first.</p>'}</div>
   <label for="np-d">Due date</label><input id="np-d" type="date" value="${addDays(30)}"/><p class="err" id="np-err"></p>
   <div class="mfoot"><button class="sec" data-act="close-modal">Cancel</button><button id="np-save" data-act="np-save">Create run</button></div>`)}
 async function saveProd(){const vid=$('np-v').value,due=$('np-d').value,rows=[...document.querySelectorAll('.np-q')].map(q=>({id:q.dataset.id,n:+q.value,c:(document.querySelector(`.np-c[data-id="${q.dataset.id}"]`)||{}).value||''})).filter(x=>x.n>0);
@@ -131,6 +131,7 @@ async function saveProd(){const vid=$('np-v').value,due=$('np-d').value,rows=[..
   const b=$('np-save');b.disabled=true;
   try{const r=(await saving(ins('production_runs',{name:null})))[0];S.runs.unshift(r);
     const ls=await saving(ins('production_lines',rows.map(x=>({run_id:r.id,saree_id:x.id,vendor_id:vid,vendor:vname(vid),quantity_pcs:x.n,colour:x.c.trim()||null,due_date:due||null,status:'In production'}))));S.lines.push(...ls);
+    for(const x of rows){const d=D(x.id);if(d&&d.stages[0]!=='Production'){await patchSaree(d,{stage:'Production'});syncStages()}}
     rows.forEach(x=>logEv(D(x.id),{event_type:'status',body:`Production: ${x.n} pcs${x.c?' in '+x.c:''} with ${vname(vid)}`}));closeModal();toast('Production started');render()}
   catch(e){$('np-err').textContent='Could not save: '+e.message;b.disabled=false}}
 

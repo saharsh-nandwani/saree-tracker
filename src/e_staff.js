@@ -181,6 +181,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if
 document.addEventListener('change',e=>{const el=e.target.closest('[data-chg]');if(el&&CHG2[el.dataset.chg])CHG2[el.dataset.chg](el,e)});
 let qT;document.addEventListener('input',e=>{const el=e.target;
   if(el.dataset.up&&S.up){const was=!!S.up[el.dataset.up];S.up[el.dataset.up]=el.value;if(el.dataset.up==='rd'&&was!==!!el.value)render();return}
+  if(el.dataset.in==='npq'){const q=el.value.toLowerCase();document.querySelectorAll('.npc').forEach(c=>c.style.display=!q||c.dataset.k.includes(q)?'':'none');return}
   if(el.dataset.in==='gs'){drawSearch(el.value);return}
   if(el.dataset.in==='q'){clearTimeout(qT);qT=setTimeout(()=>{S.q=el.value;render()},150)}});
 document.addEventListener('keydown',e=>{const t=e.target;
