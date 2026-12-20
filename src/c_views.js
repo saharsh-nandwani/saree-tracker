@@ -1,12 +1,12 @@
 
 // ── AUTH SCREENS ─────────────────────────────────────────────────────────────
 const AUTH={staff:[],pick:null,pin:'',busy:false};
-const BRAND0='<div class="brand big"><span class="mark">UVS</span><span class="bt">Design Desk</span></div>';let BRAND=BRAND0;
+const BRAND0='<div class="brand big">UVS DESIGN DESK</div>';let BRAND=BRAND0;
 async function showAuth(msg){
   $('app').classList.add('hidden');$('auth').classList.remove('hidden');const c=$('auth');c.innerHTML=BRAND+'<p class="mut">Loading…</p>';
   try{if(!(await rpc('owner_exists')))return renderSetup();AUTH.staff=((await rpc('list_staff_names'))||[]).filter(s=>s.role!=='vendor');
     const vl=new URLSearchParams(location.search).get('v')||lsGet('uvs_vlink',null);
-    if(vl){const n=await rpc('vendor_login_name',{p_uid:vl}).catch(()=>null);if(n){lsSet('uvs_vlink',vl);BRAND='<div class="brand big"><span class="mark">UVS</span><span class="bt">Design</span></div>';AUTH.pick={id:vl,name:n};AUTH.pin='';return renderPin(msg)}lsSet('uvs_vlink',null)}
+    if(vl){const n=await rpc('vendor_login_name',{p_uid:vl}).catch(()=>null);if(n){lsSet('uvs_vlink',vl);BRAND='<div class="brand big">UVS DESIGN</div>';AUTH.pick={id:vl,name:n};AUTH.pin='';return renderPin(msg)}lsSet('uvs_vlink',null)}
     renderNames(msg)}
   catch(e){c.innerHTML=BRAND+`<h1>Can't reach the database</h1><p class="mut">${esc(e.message)}</p><button data-act="auth-retry">Try again</button>`}}
 function renderSetup(err){$('auth').innerHTML=BRAND+`<h1>Set up your owner login</h1><p class="mut">First time only. Afterwards everyone signs in by tapping their name and typing a PIN.</p>
