@@ -924,8 +924,8 @@ function vendorMessage(id){const L=vendorLoad(id),items=[...L.sp.filter(x=>x.r.s
 
 const saidLine=x=>x.transcript&&x.transcript_lang==='translated'?`<div class="said"><b>In English:</b> ${esc(x.transcript)}</div>`:'';
 // ── UPDATES FEED ─────────────────────────────────────────────────────────────
-function evHTML(e,showD){const d=D(e.saree_id),t=e.event_type,lk=e.batch_id?S.events.filter(x=>x.batch_id===e.batch_id&&x.id!==e.id).map(x=>(D(x.saree_id)||{}).code).filter(Boolean):[];
-  return `<div class="ev ${t==='status'||t==='sample'?'st':''} ${e.is_important?'imp':''}"><time>${when(e.created_at)} · <b>${esc(nm(e.created_by))}</b>${e.voice_url?' · voice note':''}${isOwner()&&!String(e.id).startsWith('tmp')?`<button class="xdel" data-act="ev-del" data-id="${e.id}" aria-label="Delete update">✕</button>`:''}<button class="star" data-act="star" data-id="${e.id}" aria-label="Mark important">${e.is_important?'★':'☆'}</button></time>
+function evHTML(e,showD,noStar){const d=D(e.saree_id),t=e.event_type,lk=e.batch_id?S.events.filter(x=>x.batch_id===e.batch_id&&x.id!==e.id).map(x=>(D(x.saree_id)||{}).code).filter(Boolean):[];
+  return `<div class="ev ${t==='status'||t==='sample'?'st':''} ${e.is_important?'imp':''}"><time>${when(e.created_at)} · <b>${esc(nm(e.created_by))}</b>${e.voice_url?' · voice note':''}${isOwner()&&!String(e.id).startsWith('tmp')?`<button class="xdel" data-act="ev-del" data-id="${e.id}" aria-label="Delete update">✕</button>`:''}${noStar?'':`<button class="star" data-act="star" data-id="${e.id}" aria-label="Mark important">${e.is_important?'★':'☆'}</button>`}</time>
   <div>${showD&&d?`<a href="#" data-act="open" data-id="${d.id}"><b>${esc(d.name)}</b></a> · `:''}${esc(e.body||'')}</div>
   ${(e.update_types||[]).length?`<div>${e.update_types.map(c=>`<span class="tag r">${esc(c)}</span>`).join(' ')}</div>`:''}${e.detail?`<div class="mut">${esc(e.detail)}</div>`:''}
   ${e.voice_url?`<audio controls preload="none" src="${esc(e.voice_url)}"></audio>`:''}${saidLine(e)}${e.photo_url?`<a href="${esc(e.photo_url)}" target="_blank" rel="noopener"><img src="${esc(e.photo_url)}" alt="" loading="lazy"/></a>`:''}${lk.length?`<div class="mut">Same update also on ${esc(lk.join(', '))}</div>`:''}</div>`}
@@ -1171,7 +1171,7 @@ function dashV(v){
     ${va.length?va.map(([id,n])=>`<button class="pr" data-act="ven" data-v="${id}"><span>${esc(vname(id))}</span><span class="pb"><i style="width:${n/mx*100}%"></i></span><b>${n}</b></button>`).join(''):'<div class="empty">Nothing given to vendors in this period.</div>'}</div>`;
   const need=`<div class="panel"><h2 class="ph2">Needs attention <span class="mut">overdue and due today</span></h2>${att.length?att.map(attRow).join('')+(tb.overdue.length+tb.today.length>12?'<button class="sec sm" data-act="go" data-v="today">See all</button>':''):'<div class="empty">Nothing overdue or due today.</div>'}</div>`;
   morph(v,`<h1>Dashboard</h1><div class="dg3"><div class="dcol">${pipe}${ven}</div><div class="dcol">${need}</div></div>
-  <div class="panel" style="margin-top:14px"><h2 class="ph2">Starred updates <span class="mut">tap ☆ on any update to pin it here</span></h2>${star.length?`<div class="tl">${star.map(e=>evHTML(e,true)).join('')}</div><button class="sec sm" data-act="go" data-v="updates">See all updates</button>`:'<div class="empty">Nothing starred yet. Open a design and tap ☆ on an update to show it here.</div>'}</div>`)}
+  <div class="panel" style="margin-top:14px"><h2 class="ph2">Starred updates <span class="mut">star updates on a design to pin them here</span></h2>${star.length?`<div class="tl">${star.map(e=>evHTML(e,true,true)).join('')}</div>`:'<div class="empty">Nothing starred yet. Open a design and tap ☆ on an update to show it here.</div>'}</div>`)}
 
 // Designs: filters by stage and product, select several to move to Trash.
 function listD(v){if(S.trash)return trashV(v);

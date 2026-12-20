@@ -57,7 +57,7 @@ function dashV(v){
     ${va.length?va.map(([id,n])=>`<button class="pr" data-act="ven" data-v="${id}"><span>${esc(vname(id))}</span><span class="pb"><i style="width:${n/mx*100}%"></i></span><b>${n}</b></button>`).join(''):'<div class="empty">Nothing given to vendors in this period.</div>'}</div>`;
   const need=`<div class="panel"><h2 class="ph2">Needs attention <span class="mut">overdue and due today</span></h2>${att.length?att.map(attRow).join('')+(tb.overdue.length+tb.today.length>12?'<button class="sec sm" data-act="go" data-v="today">See all</button>':''):'<div class="empty">Nothing overdue or due today.</div>'}</div>`;
   morph(v,`<h1>Dashboard</h1><div class="dg3"><div class="dcol">${pipe}${ven}</div><div class="dcol">${need}</div></div>
-  <div class="panel" style="margin-top:14px"><h2 class="ph2">Starred updates <span class="mut">tap ☆ on any update to pin it here</span></h2>${star.length?`<div class="tl">${star.map(e=>evHTML(e,true)).join('')}</div><button class="sec sm" data-act="go" data-v="updates">See all updates</button>`:'<div class="empty">Nothing starred yet. Open a design and tap ☆ on an update to show it here.</div>'}</div>`)}
+  <div class="panel" style="margin-top:14px"><h2 class="ph2">Starred updates <span class="mut">star updates on a design to pin them here</span></h2>${star.length?`<div class="tl">${star.map(e=>evHTML(e,true,true)).join('')}</div>`:'<div class="empty">Nothing starred yet. Open a design and tap ☆ on an update to show it here.</div>'}</div>`)}
 
 // Designs: filters by stage and product, select several to move to Trash.
 function listD(v){if(S.trash)return trashV(v);
