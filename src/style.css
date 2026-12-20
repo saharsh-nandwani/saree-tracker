@@ -286,3 +286,7 @@ nav button[data-v=vprod]::before{-webkit-mask-image:url("data:image/svg+xml,%3Cs
 .dcard .dth svg{width:30px;height:30px}
 .cards{grid-template-columns:repeat(auto-fill,minmax(360px,1fr))}
 @media(max-width:799px){.cards{grid-template-columns:1fr}.dcard .dth{width:128px;height:152px}}
+/* design page: show the whole photo at full width, natural shape, no tap needed */
+.dtop .bigph{width:100%!important;align-self:stretch!important}
+.dtop .bigph .cover{width:100%!important;height:auto!important;max-height:none!important;background:none!important;display:block!important;padding:0!important}
+.dtop .bigph .cover img{width:100%!important;height:auto!important;max-height:85vh;object-fit:contain;display:block;border-radius:12px}
