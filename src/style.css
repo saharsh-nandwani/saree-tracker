@@ -288,3 +288,7 @@ nav button[data-v=vprod]::before{-webkit-mask-image:url("data:image/svg+xml,%3Cs
 .cmore{top:8px!important;right:8px!important;background:rgba(255,253,249,.9)!important;border:1px solid rgba(0,0,0,.06)!important;backdrop-filter:blur(4px)}
 .dcard .tick{top:8px;left:8px!important;right:auto;z-index:2}
 @media(max-width:799px){.cards{grid-template-columns:1fr 1fr;gap:10px}.dcard h3{font-size:15.5px}.dcard .dci{padding:10px 11px 12px!important}.dcard .mut{font-size:12.5px}.dcard .vpl{font-size:12px}}
+/* design page photo: 2.5x the old 120x150 box */
+.dtop .bigph{align-self:flex-start;width:max-content}
+.dtop .bigph .cover{width:300px;height:375px}
+@media(max-width:799px){.dtop .bigph .cover{width:240px;height:300px}}
