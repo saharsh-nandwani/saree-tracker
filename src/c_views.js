@@ -115,7 +115,7 @@ function todayV(v){
     body=Object.keys(g).sort((a,c)=>(a==='_')-(c==='_')||urg(g[c])-urg(g[a])||vname(a).localeCompare(vname(c))).map(k=>`<div class="vgrp"><h2>${k==='_'?'Follow-ups':esc(vname(k))} <span class="mut">(${g[k].length})</span></h2>
       ${k==='_'?'':`<button class="sm sec" data-act="visit" data-v="${k}">Samples in / out</button><button class="sm sec" data-act="copy-msg" data-v="${k}">Copy message</button>`}</div>`+capped(g[k].sort(byDate),'g'+k,trow,8)).join('')}
   else body=tv?capped(shown.slice().sort(byDate),'tv'+tv,trow):sec('Overdue',b.overdue)+sec('Due today',b.today)+sec('Needs me',b.onme)+sec('With vendors',b.onvendor)+sec('Coming follow-ups',b.later);
-  const old=isOwner()?legacyParts().length:0;
+  const old=0;
   morph(v,`<div class="row sp th-row"><h1>Follow ups</h1><div class="seg tg"><button class="${S.tg!=='vendor'?'on':''}" data-act="tg" data-v="date">By date</button><button class="${S.tg==='vendor'?'on':''}" data-act="tg" data-v="vendor">By vendor</button></div></div>
   ${old?`<div class="banner"><div><b>${plural(old,'old part')}</b> marked "With vendor" with no sample logged.</div><button class="sm" data-act="cleanup">Sort them out</button></div>`:''}
   <div class="bar"><input id="tq" placeholder="Search design, vendor, part" value="${esc(S.q)}" data-in="q"/>

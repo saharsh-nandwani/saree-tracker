@@ -291,6 +291,19 @@ nav button[data-v=vwork]::before{-webkit-mask-image:url("data:image/svg+xml,%3Cs
 nav button[data-v=vdesigns]::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%224%22%20y%3D%224%22%20width%3D%2216%22%20height%3D%2216%22%20rx%3D%222%22/%3E%3Cpath%20d%3D%22M4%209h16M9%209v11%22/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%224%22%20y%3D%224%22%20width%3D%2216%22%20height%3D%2216%22%20rx%3D%222%22/%3E%3Cpath%20d%3D%22M4%209h16M9%209v11%22/%3E%3C/svg%3E")}
 nav button[data-v=vprod]::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%2020V10l5%203V10l5%203V7l8%204v9z%22/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%2020V10l5%203V10l5%203V7l8%204v9z%22/%3E%3C/svg%3E")}@media(max-width:799px){h1{font-size:26px}.dhead h1{font-size:23px;line-height:1.2}}
 
+/* lookbook design cards: photo on top, details under */
+.cards{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+.dcard{flex-direction:column;gap:0;padding:0!important;overflow:hidden}
+.dcard .dth{width:100%;height:auto;aspect-ratio:4/5;border-radius:0;display:flex}
+.dcard img.dth{object-fit:cover}
+.dcard .dth svg{width:34px;height:34px}
+.dcard .dci{padding:12px 14px 14px!important}
+.dcard h3{margin:0 0 2px;font-size:18px;line-height:1.25}
+.dcard p{margin:8px 0 2px}
+.cmore{top:8px!important;right:8px!important;background:rgba(255,253,249,.9)!important;border:1px solid rgba(0,0,0,.06)!important;backdrop-filter:blur(4px)}
+.dcard .tick{top:8px;left:8px!important;right:auto;z-index:2}
+@media(max-width:799px){.cards{grid-template-columns:1fr 1fr;gap:10px}.dcard h3{font-size:15.5px}.dcard .dci{padding:10px 11px 12px!important}.dcard .mut{font-size:12.5px}.dcard .vpl{font-size:12px}}
+
 </style></head><body>
 <div id="auth" class="hidden"></div>
 <div id="app" class="hidden"><header><div><div class="brand"><span class="mark">UVS</span><span class="bt">Design Desk</span></div><div class="who" id="who"></div></div><div class="hbtns" id="hbtns"></div></header>
@@ -821,7 +834,7 @@ function todayV(v){
     body=Object.keys(g).sort((a,c)=>(a==='_')-(c==='_')||urg(g[c])-urg(g[a])||vname(a).localeCompare(vname(c))).map(k=>`<div class="vgrp"><h2>${k==='_'?'Follow-ups':esc(vname(k))} <span class="mut">(${g[k].length})</span></h2>
       ${k==='_'?'':`<button class="sm sec" data-act="visit" data-v="${k}">Samples in / out</button><button class="sm sec" data-act="copy-msg" data-v="${k}">Copy message</button>`}</div>`+capped(g[k].sort(byDate),'g'+k,trow,8)).join('')}
   else body=tv?capped(shown.slice().sort(byDate),'tv'+tv,trow):sec('Overdue',b.overdue)+sec('Due today',b.today)+sec('Needs me',b.onme)+sec('With vendors',b.onvendor)+sec('Coming follow-ups',b.later);
-  const old=isOwner()?legacyParts().length:0;
+  const old=0;
   morph(v,`<div class="row sp th-row"><h1>Follow ups</h1><div class="seg tg"><button class="${S.tg!=='vendor'?'on':''}" data-act="tg" data-v="date">By date</button><button class="${S.tg==='vendor'?'on':''}" data-act="tg" data-v="vendor">By vendor</button></div></div>
   ${old?`<div class="banner"><div><b>${plural(old,'old part')}</b> marked "With vendor" with no sample logged.</div><button class="sm" data-act="cleanup">Sort them out</button></div>`:''}
   <div class="bar"><input id="tq" placeholder="Search design, vendor, part" value="${esc(S.q)}" data-in="q"/>
