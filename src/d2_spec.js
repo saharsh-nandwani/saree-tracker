@@ -13,7 +13,7 @@ const SPEC_ORDER=['dash','designs','data','vendors','today','updates','productio
 function tabsFor(){const o=innerWidth<800?PHONE_ORDER:SPEC_ORDER;return TABS.filter(([k])=>k!=='data'||isOwner()).sort((a,b)=>o.indexOf(a[0])-o.indexOf(b[0]))}
 function render(){
   syncStages();
-  $('who').textContent=S.me.name;{const b=document.querySelector('header .brand');if(b)b.textContent=isVendor()?'UVS DESIGN':'UVS DESIGN DESK'}
+  $('who').textContent=S.me.name;{const b=document.querySelector('header .brand');if(b)b.innerHTML='<span class="mark">UVS</span><span class="bt">'+(isVendor()?'Design':'Design Desk')+'</span>'}
   $('hbtns').innerHTML=(isVendor()?'':'<button class="hb" data-act="gsearch">Search</button>')+`<button class="hb" data-act="menu">Menu</button>`;
   if(isVendor())return renderVendor();
   const T=tabsFor(),badge={today:todayItems().filter(x=>x.diff!==null&&x.diff<=0).length},xtra=T.slice(4).some(([k])=>k===S.tab);

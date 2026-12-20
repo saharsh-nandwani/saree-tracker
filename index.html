@@ -225,9 +225,75 @@ header .brand{color:#7a5a22}.brand.big{color:var(--gold)!important}
 .dcard{position:relative}.cmore{position:absolute;top:6px;right:6px;width:34px;height:34px;min-height:0;padding:0;border-radius:10px;background:#fff;border:1px solid var(--line);color:var(--ink);font-size:20px;line-height:1;font-weight:800}
 .dcard .dci{padding-right:30px}.mlist{display:flex;flex-direction:column;gap:8px}.mlist button{width:100%;text-align:left}
 
+/* ===== Visual polish (looks only) ===== */
+:root{--bg:#f7f3ec;--line:#ece3d2;--card:#fffdf9;--serif:ui-serif,"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Noto Serif",serif;
+  --sh:0 1px 2px rgba(70,50,15,.05),0 10px 28px -18px rgba(70,50,15,.28)}
+body{background:var(--bg) radial-gradient(1200px 420px at 50% -120px,#fbf3e1 0,transparent 70%) no-repeat;letter-spacing:.005em}
+h1{font-family:var(--serif);font-weight:600;letter-spacing:-.01em;font-size:30px}
+h2,.ph2{font-family:var(--serif);font-weight:600;letter-spacing:0}
+.ph2 .mut,h2 .mut{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:12px;letter-spacing:.06em;text-transform:uppercase;font-weight:600;color:#9a8b70}
+
+/* header: cream bar with the logo's gold block */
+header{background:rgba(251,248,242,.92);backdrop-filter:saturate(1.2) blur(8px);-webkit-backdrop-filter:saturate(1.2) blur(8px);color:var(--ink);border-bottom:1px solid #eadfca;position:sticky;top:0;z-index:30}
+header .brand{display:flex;align-items:center;gap:9px;color:var(--gd)!important;letter-spacing:0;font-size:17px}
+.mark{display:inline-flex;align-items:center;justify-content:center;background:var(--logo);color:var(--gold);font:900 15px/1 "Arial Black","Helvetica Neue",Arial,sans-serif;letter-spacing:.02em;padding:7px 9px 6px;border-radius:4px}
+.bt{font-family:var(--serif);font-weight:600;font-size:18px;color:var(--gd);letter-spacing:.01em}
+header .who{color:#8a7a5c;font-size:12.5px;margin-top:3px;margin-left:1px}
+.hb{background:#fff!important;border:1px solid #eadfca!important;color:var(--gd)!important;border-radius:999px!important;padding:7px 14px!important}
+.brand.big{justify-content:center;gap:12px}.brand.big .mark{font-size:22px;padding:10px 13px 9px}.brand.big .bt{font-size:26px}
+
+/* cards and panels */
+.panel,.card,.item,.empty{background:var(--card);border-color:var(--line);box-shadow:var(--sh)}
+.panel,.card{border-radius:16px}.item{border-radius:14px}
+.card.click:hover,.item.click:hover{transform:translateY(-1px);box-shadow:0 2px 4px rgba(70,50,15,.06),0 16px 30px -18px rgba(70,50,15,.35)}
+.card,.item{transition:transform .15s ease,box-shadow .15s ease}
+.empty{border-style:dashed;box-shadow:none;background:#fffdf9a0;color:#8a7a5c}
+.dth,.ath,.th.ph,.npc .th{background:#f3ead6 repeating-linear-gradient(45deg,#efe3c8 0 2px,transparent 2px 9px)!important;color:#b8a074!important}
+.dth{border-radius:12px}img.dth{box-shadow:inset 0 0 0 1px rgba(0,0,0,.04)}
+.dcard h3{font-family:var(--serif);font-weight:600;font-size:17.5px}
+.cmore{background:transparent!important;border-color:transparent!important;color:#9a8b70!important}.cmore:hover{background:#f3ead6!important}
+
+/* buttons and inputs */
+button,.btnl{border-radius:12px}button.sm{border-radius:10px}
+button.danger{background:#fff!important;color:#a3321f!important;border:1px solid #efc7bf!important;box-shadow:none!important}
+input,select,textarea{border-color:#e6dbc6;border-radius:12px;background:#fffefb}
+input:focus,select:focus,textarea:focus{outline:none;border-color:#c9a865;box-shadow:0 0 0 3px rgba(201,168,101,.22)}
+.pick{border-radius:999px}.pick.on{box-shadow:0 2px 6px -2px rgba(90,60,10,.4)}
+.seg{background:#efe7d8;border-radius:12px;padding:3px}.seg button{border-radius:9px}
+
+/* tags */
+.tag{border-radius:6px;font-size:12px;letter-spacing:.02em;padding:3px 8px}
+
+/* desktop tabs: quieter, underline for current */
+@media(min-width:800px){
+  nav{gap:4px!important;border-bottom:1px solid var(--line);padding-bottom:0!important}
+  nav button{background:transparent!important;border:0!important;box-shadow:none!important;color:#7a6a4f!important;border-radius:0!important;padding:12px 14px!important;position:relative}
+  nav button.on{color:var(--gd)!important}
+  nav button.on::after{content:"";position:absolute;left:12px;right:12px;bottom:-1px;height:2.5px;border-radius:2px;background:var(--gold)}
+  nav button::before{display:none}
+}
+/* phone bottom bar: icons over labels */
+@media(max-width:799px){
+  nav{background:rgba(251,248,242,.96)!important;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid #eadfca!important;box-shadow:0 -6px 20px -14px rgba(70,50,15,.35)}
+  nav button{flex-direction:column;gap:3px!important;font-size:11px!important;padding-top:8px!important}
+  nav button::before{content:"";width:22px;height:22px;background:currentColor;-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+  nav button.on{color:var(--gd)!important}
+}
+nav button[data-v=dash]::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%2013h6V4H4zM14%2020h6v-9h-6zM4%2020h6v-3H4zM14%207h6V4h-6z%22/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%2013h6V4H4zM14%2020h6v-9h-6zM4%2020h6v-3H4zM14%207h6V4h-6z%22/%3E%3C/svg%3E")}
+nav button[data-v=designs]::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%224%22%20y%3D%224%22%20width%3D%2216%22%20height%3D%2216%22%20rx%3D%222%22/%3E%3Cpath%20d%3D%22M4%209h16M9%209v11%22/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%224%22%20y%3D%224%22%20width%3D%2216%22%20height%3D%2216%22%20rx%3D%222%22/%3E%3Cpath%20d%3D%22M4%209h16M9%209v11%22/%3E%3C/svg%3E")}
+nav button[data-v=today]::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%228%22/%3E%3Cpath%20d%3D%22M12%208v4l3%202%22/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%228%22/%3E%3Cpath%20d%3D%22M12%208v4l3%202%22/%3E%3C/svg%3E")}
+nav button[data-v=vendors]::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%228%22%20r%3D%223%22/%3E%3Cpath%20d%3D%22M3%2020c0-3.3%202.7-6%206-6s6%202.7%206%206%22/%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%229%22%20r%3D%222.4%22/%3E%3Cpath%20d%3D%22M15.5%2014.2c3%200%205.5%202.4%205.5%205.8%22/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%228%22%20r%3D%223%22/%3E%3Cpath%20d%3D%22M3%2020c0-3.3%202.7-6%206-6s6%202.7%206%206%22/%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%229%22%20r%3D%222.4%22/%3E%3Cpath%20d%3D%22M15.5%2014.2c3%200%205.5%202.4%205.5%205.8%22/%3E%3C/svg%3E")}
+nav button.more-btn::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%225%22%20cy%3D%2212%22%20r%3D%221.6%22/%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%221.6%22/%3E%3Ccircle%20cx%3D%2219%22%20cy%3D%2212%22%20r%3D%221.6%22/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%225%22%20cy%3D%2212%22%20r%3D%221.6%22/%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%221.6%22/%3E%3Ccircle%20cx%3D%2219%22%20cy%3D%2212%22%20r%3D%221.6%22/%3E%3C/svg%3E")}
+nav button[data-v=production]::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%2020V10l5%203V10l5%203V7l8%204v9z%22/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%2020V10l5%203V10l5%203V7l8%204v9z%22/%3E%3C/svg%3E")}
+nav button[data-v=data]::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%224%22%20y%3D%224%22%20width%3D%2216%22%20height%3D%2216%22%20rx%3D%222%22/%3E%3Cpath%20d%3D%22M4%2010h16M4%2015h16M10%204v16%22/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%224%22%20y%3D%224%22%20width%3D%2216%22%20height%3D%2216%22%20rx%3D%222%22/%3E%3Cpath%20d%3D%22M4%2010h16M4%2015h16M10%204v16%22/%3E%3C/svg%3E")}
+nav button[data-v=updates]::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%205h14v10H9l-4%204z%22/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%205h14v10H9l-4%204z%22/%3E%3C/svg%3E")}
+nav button[data-v=vwork]::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%2012l4%204%2010-10%22/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%2012l4%204%2010-10%22/%3E%3C/svg%3E")}
+nav button[data-v=vdesigns]::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%224%22%20y%3D%224%22%20width%3D%2216%22%20height%3D%2216%22%20rx%3D%222%22/%3E%3Cpath%20d%3D%22M4%209h16M9%209v11%22/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%224%22%20y%3D%224%22%20width%3D%2216%22%20height%3D%2216%22%20rx%3D%222%22/%3E%3Cpath%20d%3D%22M4%209h16M9%209v11%22/%3E%3C/svg%3E")}
+nav button[data-v=vprod]::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%2020V10l5%203V10l5%203V7l8%204v9z%22/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%2020V10l5%203V10l5%203V7l8%204v9z%22/%3E%3C/svg%3E")}@media(max-width:799px){h1{font-size:26px}.dhead h1{font-size:23px;line-height:1.2}}
+
 </style></head><body>
 <div id="auth" class="hidden"></div>
-<div id="app" class="hidden"><header><div><div class="brand">UVS DESIGN DESK</div><div class="who" id="who"></div></div><div class="hbtns" id="hbtns"></div></header>
+<div id="app" class="hidden"><header><div><div class="brand"><span class="mark">UVS</span><span class="bt">Design Desk</span></div><div class="who" id="who"></div></div><div class="hbtns" id="hbtns"></div></header>
 <nav id="nav"></nav><main id="view"></main></div>
 <div id="toast" class="hidden"></div>
 <script>
@@ -641,12 +707,12 @@ async function saveStep(){grabSt();const m=S.st,d=D(m.id),err=$('st-err'),btn=$(
 
 // ── AUTH SCREENS ─────────────────────────────────────────────────────────────
 const AUTH={staff:[],pick:null,pin:'',busy:false};
-const BRAND0='<div class="brand big">UVS DESIGN DESK</div>';let BRAND=BRAND0;
+const BRAND0='<div class="brand big"><span class="mark">UVS</span><span class="bt">Design Desk</span></div>';let BRAND=BRAND0;
 async function showAuth(msg){
   $('app').classList.add('hidden');$('auth').classList.remove('hidden');const c=$('auth');c.innerHTML=BRAND+'<p class="mut">Loading…</p>';
   try{if(!(await rpc('owner_exists')))return renderSetup();AUTH.staff=((await rpc('list_staff_names'))||[]).filter(s=>s.role!=='vendor');
     const vl=new URLSearchParams(location.search).get('v')||lsGet('uvs_vlink',null);
-    if(vl){const n=await rpc('vendor_login_name',{p_uid:vl}).catch(()=>null);if(n){lsSet('uvs_vlink',vl);BRAND='<div class="brand big">UVS DESIGN</div>';AUTH.pick={id:vl,name:n};AUTH.pin='';return renderPin(msg)}lsSet('uvs_vlink',null)}
+    if(vl){const n=await rpc('vendor_login_name',{p_uid:vl}).catch(()=>null);if(n){lsSet('uvs_vlink',vl);BRAND='<div class="brand big"><span class="mark">UVS</span><span class="bt">Design</span></div>';AUTH.pick={id:vl,name:n};AUTH.pin='';return renderPin(msg)}lsSet('uvs_vlink',null)}
     renderNames(msg)}
   catch(e){c.innerHTML=BRAND+`<h1>Can't reach the database</h1><p class="mut">${esc(e.message)}</p><button data-act="auth-retry">Try again</button>`}}
 function renderSetup(err){$('auth').innerHTML=BRAND+`<h1>Set up your owner login</h1><p class="mut">First time only. Afterwards everyone signs in by tapping their name and typing a PIN.</p>
@@ -1127,7 +1193,7 @@ const SPEC_ORDER=['dash','designs','data','vendors','today','updates','productio
 function tabsFor(){const o=innerWidth<800?PHONE_ORDER:SPEC_ORDER;return TABS.filter(([k])=>k!=='data'||isOwner()).sort((a,b)=>o.indexOf(a[0])-o.indexOf(b[0]))}
 function render(){
   syncStages();
-  $('who').textContent=S.me.name;{const b=document.querySelector('header .brand');if(b)b.textContent=isVendor()?'UVS DESIGN':'UVS DESIGN DESK'}
+  $('who').textContent=S.me.name;{const b=document.querySelector('header .brand');if(b)b.innerHTML='<span class="mark">UVS</span><span class="bt">'+(isVendor()?'Design':'Design Desk')+'</span>'}
   $('hbtns').innerHTML=(isVendor()?'':'<button class="hb" data-act="gsearch">Search</button>')+`<button class="hb" data-act="menu">Menu</button>`;
   if(isVendor())return renderVendor();
   const T=tabsFor(),badge={today:todayItems().filter(x=>x.diff!==null&&x.diff<=0).length},xtra=T.slice(4).some(([k])=>k===S.tab);
