@@ -54,9 +54,21 @@ with sync_playwright() as p:
         def s5():
             nav(pg,'dash');assert not pg.locator('#view >> text=Need rust colour sample').count(),'unstarred update on dashboard'
         step('5 Dashboard latest updates',s5)
+        def s5b():
+            nav(pg,'updates');pg.select_option('select[data-chg=uf]','v:v2');pg.wait_for_timeout(200)
+            assert pg.locator('text=Need rust colour sample').count(),'vendor filter on Updates misses assigned update'
+            pg.select_option('select[data-chg=uf]','v:v1');pg.wait_for_timeout(200)
+            assert not pg.locator('text=Need rust colour sample').count(),'update shows under wrong vendor'
+            pg.select_option('select[data-chg=uf]','all')
+        step('5b Updates filtered by vendor',s5b)
         def s6():
-            nav(pg,'production');pg.click('[data-act=np-open]');pg.wait_for_timeout(200);pg.select_option('#np-v','v2')
-            c=pg.locator(f'.np-q[data-id="{X["d"]["id"]}"]');assert c.count(),'new design not pickable in New production'
+            nav(pg,'production');pg.click('[data-act=np-open]');pg.wait_for_timeout(200)
+            assert not pg.locator('#np-pick').is_visible(),'designs shown before vendor'
+            pg.select_option('#np-v','v2');pg.wait_for_timeout(150)
+            c=pg.locator(f'.np-q[data-id="{X["d"]["id"]}"]');assert c.is_visible(),'vendor design not shown'
+            others=[x for x in DB['sarees'] if x['id']!=X['d']['id'] and not x.get('deleted_at')]
+            hid=sum(1 for x in others if not pg.locator(f'.np-q[data-id="{x["id"]}"]').is_visible());assert hid>0,'other vendors designs not hidden'
+            pg.click('[data-act=np-all]');pg.wait_for_timeout(100);assert all(pg.locator(f'.np-q[data-id="{x["id"]}"]').is_visible() for x in others[:3]),'Show all broken'
             c.fill('120');pg.locator(f'.np-c[data-id="{X["d"]["id"]}"]').fill('Rust');pg.click('#np-save');pg.wait_for_timeout(700)
             l=[l for l in DB['production_lines'] if l['saree_id']==X['d']['id']];assert l and l[0]['quantity_pcs']==120,'production not saved'
             s=[s for s in DB['sarees'] if s['id']==X['d']['id']][0];assert s.get('stage')=='Production','stage not moved to Production: '+str(s.get('stage'))

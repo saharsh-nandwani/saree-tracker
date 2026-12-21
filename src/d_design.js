@@ -8,7 +8,7 @@ function stageBox(d){const {stage,why,auto}=stageOf(d),i=FLOW.indexOf(stage),ear
     ${d.manual_stage&&!early&&d.manual_stage!=='Done'&&(!auto||FLOW.indexOf(auto)<FLOW.indexOf(d.manual_stage))?`<button class="sm sec" data-act="mstage" data-v="">Use automatic stage</button>`:''}</div>`}
 // ── DESIGN PAGE ──────────────────────────────────────────────────────────────
 function freshUp(d){const lk=d.link_group_id?live().filter(x=>x.link_group_id===d.link_group_id&&x.id!==d.id).map(x=>x.id):[];
-  return {id:d.id,types:[],detail:'',note:'',photo:null,photoPrev:'',voice:null,voiceUrl:'',voiceType:'',secs:0,rd:'',ra:'',rn:'',also:lk,stage:'',pcs:''}}
+  return {id:d.id,types:[],detail:'',note:'',photo:null,photoPrev:'',voice:null,voiceUrl:'',voiceType:'',secs:0,rd:'',ra:'',rn:'',also:[],stage:'',pcs:''}}
 function designPage(){
   const d=D(S.openId);if(!d){S.openId=null;return render()}
   if(!S.up||S.up.id!==d.id){S.up=freshUp(d);S.upOpen=false}const u=S.up,people=Object.values(S.people).filter(p=>p.is_active!==false);
@@ -40,7 +40,7 @@ function designPage(){
     <label for="ut">Note (optional)</label><textarea id="ut" data-up="note" placeholder="Type, or record a voice note in Hindi, Hinglish or English">${esc(u.note)}</textarea>
     <div class="media" style="margin-top:10px">${voiceBtns(u,'up-voice-x','up-rec')}
     ${u.photoPrev?`<img class="prev" src="${u.photoPrev}" alt=""/><button class="sec sm" data-act="up-photo-x">Remove photo</button>`:`<button class="sec" data-act="pick-file" data-for="up-file">+ Add photo</button>`}</div><input type="file" id="up-file" accept="image/*" data-chg="up-file" hidden/>
-    ${lk.length?`<div class="chk" style="margin-top:10px">${lk.map(x=>`<button class="pick ${u.also.includes(x.id)?'on':''}" data-act="up-also" data-v="${x.id}">Also on ${esc(x.code||x.name)}</button>`).join('')}</div>`:''}
+
     <div class="two"><div><label for="ust">Stage</label><select id="ust" data-up="stage" data-chg="up-stage">${FLOW.map(s=>`<option ${(u.stage||d.stages[0])===s?'selected':''}>${s}</option>`).join('')}</select></div>
     ${(u.stage||d.stages[0])==='Production'?`<div><label for="upc">Pieces for production</label><input id="upc" type="number" min="1" inputmode="numeric" data-up="pcs" value="${esc(u.pcs||d.production_pcs||'')}"/></div>`:'<div></div>'}</div>
     <div class="two"><div><label for="rd">Follow-up date</label><input id="rd" type="date" data-up="rd" value="${esc(u.rd)}"/></div>
@@ -100,7 +100,7 @@ function addColourway(d){const v=$('cw-pick').value;
     const w=(await saving(ins('colourways',{saree_id:d.id,colour_scheme_id:s.id})))[0];S.cways.push(w);logEv(d,{event_type:'status',body:'Colour scheme added: '+n})})}
 function linkForm(d){const g=d.link_group_id,room=3-(g?live().filter(x=>x.link_group_id===g).length:1),av=live().filter(x=>x.id!==d.id&&!x.link_group_id);
   if(room<=0)return toast('A group can have at most 3 designs');
-  dlg('Link designs',`<p class="mut">Pick up to ${room} related design${room>1?'s':''}. An update on one can be saved on all of them.</p><div class="chk">${av.map(x=>`<label class="pick"><input type="checkbox" class="lkc" value="${x.id}"/>${esc(x.code||'')} ${esc(x.name)}</label>`).join('')||'<span class="mut">No other designs available</span>'}</div>`,'Link',async()=>{
+  dlg('Link designs',`<p class="mut">Pick up to ${room} related design${room>1?'s':''}. Tap a linked design to open it. Each design keeps its own updates.</p><div class="chk">${av.map(x=>`<label class="pick"><input type="checkbox" class="lkc" value="${x.id}"/>${esc(x.code||'')} ${esc(x.name)}</label>`).join('')||'<span class="mut">No other designs available</span>'}</div>`,'Link',async()=>{
     const ids=[...document.querySelectorAll('.lkc:checked')].map(i=>i.value);if(!ids.length)throw new Error('Choose at least one design');if(ids.length>room)throw new Error('Choose up to '+room);
     const gid=g||crypto.randomUUID();for(const id of [d.id,...ids]){const x=D(id);if(x.link_group_id!==gid)await patchSaree(x,{link_group_id:gid})}S.up=null})}
 function trashForm(d){dlg('Move to Trash?',`<p>${esc(d.name)} (${esc(d.code||'')}) will be hidden from every list and its open follow-ups closed. You can restore it from Trash.</p><label for="dl-r">Reason (optional)</label><input id="dl-r"/>`,'Move to Trash',async()=>{

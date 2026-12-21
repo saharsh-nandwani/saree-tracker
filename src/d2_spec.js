@@ -120,10 +120,10 @@ function prodV(v){
   ${sec('Received',rec.slice(0,30),()=>'')}
   ${L.length?'':'<div class="empty">Nothing in production yet. Move a design to Production in Add update, or tap “+ New production”.</div>'}`)}
 function newProd(){S.np={sel:{}};const ds=live().slice().sort((a,b)=>(b.stages[0]==='Production')-(a.stages[0]==='Production')||a.name.localeCompare(b.name));
-  openModal(`<h2>New production</h2><label for="np-v">Vendor</label><select id="np-v">${vendorOptions(null,'')}</select>
-  <label>Designs <span class="mut">type pieces for each one you're starting</span></label>${ds.length>6?'<input id="np-q" placeholder="Find a design by name or code" data-in="npq"/>':''}
-  <div class="npgrid">${ds.map(d=>`<div class="npc" data-k="${esc((d.name+' '+(d.code||'')).toLowerCase())}">${d.image_url?`<img src="${esc(d.image_url)}" alt=""/>`:`<span class="th ph">${IMG_PH}</span>`}<b>${esc(d.name)}</b><span class="mut">${esc([d.code,d.stages[0]].filter(Boolean).join(' · '))}</span>
-    <input class="np-q" data-id="${d.id}" type="number" min="0" inputmode="numeric" placeholder="pcs"/><input class="np-c" data-id="${d.id}" placeholder="Colour (optional)"/></div>`).join('')||'<p class="mut">No designs yet. Add a design first.</p>'}</div>
+  openModal(`<h2>New production</h2><label for="np-v">Vendor</label><select id="np-v" data-chg="np-v">${vendorOptions(null,'')}</select>
+  <div id="np-pick" class="hidden"><label>Designs <span class="mut" id="np-lbl">type pieces for each one you're starting</span></label>${ds.length>6?'<input id="np-q" placeholder="Find a design by name or code" data-in="npq"/>':''}
+  <p class="mut" id="np-none"></p><div class="npgrid">${ds.map(d=>`<div class="npc" data-k="${esc((d.name+' '+(d.code||'')).toLowerCase())}" data-vs="${S.vendors.filter(x=>vparts(d,x.id)||S.lines.some(l=>l.saree_id===d.id&&l.vendor_id===x.id)).map(x=>x.id).join(' ')}">${d.image_url?`<img src="${esc(d.image_url)}" alt=""/>`:`<span class="th ph">${IMG_PH}</span>`}<b>${esc(d.name)}</b><span class="mut">${esc([d.code,d.stages[0]].filter(Boolean).join(' · '))}</span>
+    <input class="np-q" data-id="${d.id}" type="number" min="0" inputmode="numeric" placeholder="pcs"/><input class="np-c" data-id="${d.id}" placeholder="Colour (optional)"/></div>`).join('')||'<p class="mut">No designs yet. Add a design first.</p>'}</div></div>
   <label for="np-d">Due date</label><input id="np-d" type="date" value="${addDays(30)}"/><p class="err" id="np-err"></p>
   <div class="mfoot"><button class="sec" data-act="close-modal">Cancel</button><button id="np-save" data-act="np-save">Create run</button></div>`)}
 async function saveProd(){const vid=$('np-v').value,due=$('np-d').value,rows=[...document.querySelectorAll('.np-q')].map(q=>({id:q.dataset.id,n:+q.value,c:(document.querySelector(`.np-c[data-id="${q.dataset.id}"]`)||{}).value||''})).filter(x=>x.n>0);
@@ -213,6 +213,7 @@ const SPEC_ACT={
   'dv-pick':el=>{S.dv=S.dv===el.dataset.v?'':el.dataset.v;lsSet('uvs_dv',S.dv);render()},
   fw:el=>{S.fw=el.dataset.v;render()},
   'ph-view':el=>{openModal(`<div class="phfull"><img src="${esc(el.dataset.v)}" alt=""/></div><div class="mfoot"><a class="btn sm" href="${esc(el.dataset.v)}" target="_blank" rel="noopener">Open original</a><button class="sec" data-act="close-modal">Close</button></div>`)},
+  'np-all':()=>npFilter(true),
   'dv-clear':()=>{S.dv='';lsSet('uvs_dv','');render()},
   'vl-copy':el=>{navigator.clipboard&&navigator.clipboard.writeText(el.dataset.v).then(()=>toast('Link copied'),()=>toast('Copy failed, select the link and copy it'))},
   'vl-add':async el=>{const p=$('vl-pin').value.trim();if(!/^\d{4,8}$/.test(p))return toast('PIN must be 4 to 8 digits');try{await rpc('add_vendor_login',{p_vendor_id:el.dataset.v,p_pin:p});toast(vname(el.dataset.v)+' can now sign in with that PIN');vlLink(el.dataset.v)}catch(e){toast(e.message)}},
@@ -220,7 +221,12 @@ const SPEC_ACT={
   'vp-done':async el=>{try{await rpc('vendor_production_done',{p_id:el.dataset.id});const l=S.lines.find(x=>x.id===el.dataset.id);if(l)l.status='Done';toast('Marked done. UVS will confirm received.');render()}catch(e){toast(e.message)}},
   'vp-open':()=>vProdForm(),
 };
+function npFilter(all){const v=$('np-v').value,p=$('np-pick');if(!p)return;p.classList.toggle('hidden',!v||v==='__other');if(!v)return;S.npAll=!!all;let n=0;
+  document.querySelectorAll('.npc').forEach(c=>{const ok=all||(c.dataset.vs||'').split(' ').includes(v);c.dataset.vok=ok?'1':'';c.style.display=ok?'':'none';if(ok)n++});
+  $('np-lbl').textContent=all?'all designs · type pieces for each one you\'re starting':vname(v)+'\'s designs · type pieces for each one you\'re starting';
+  $('np-none').innerHTML=all?'':(n?`<button class="sm sec" data-act="np-all">Show all designs</button>`:`No designs with ${esc(vname(v))} yet. <button class="sm sec" data-act="np-all">Show all designs</button>`)}
 const SPEC_CHG={
+  'np-v':()=>npFilter(false),
   dv:el=>{S.dv=el.value;lsSet('uvs_dv',S.dv);render()},
   'up-stage':el=>{S.up.stage=el.value;render()},
   'up-ra':el=>{if(el.value==='__new'){el.value='';S.up.ra='';const d=D(S.openId);dlg('New vendor','<label for="nv2">Name *</label><input id="nv2"/><label for="nv2p">Phone</label><input id="nv2p" type="tel"/>','Add',async()=>{const n=$('nv2').value.trim();if(!n)throw new Error('Enter a name');let x=V(vidByName(n));if(!x){x=(await saving(ins('vendors',{name:n,phone:$('nv2p').value.trim()||null})))[0];S.vendors.push(x)}S.up.ra='v:'+x.id})}},
