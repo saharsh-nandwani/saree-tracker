@@ -1,5 +1,5 @@
 // App shell: answer from the cache at once, fetch the new copy in the background (used on the next open). Never touches Supabase calls.
-const C='st-shell-v43';
+const C='st-shell-v44';
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(['./','./index.html','./manifest.webmanifest','./icon-192.png'])))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{

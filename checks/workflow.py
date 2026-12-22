@@ -44,8 +44,8 @@ with sync_playwright() as p:
         step('2 Add update + follow-up for vendor',s2)
         def s3():
             pg.click('[data-act=back]');nav(pg,'today');assert pg.locator('text=WF Rust checks').count(),'not on Follow ups'
-            pg.click('[data-act=tv][data-v=v2]');pg.wait_for_timeout(200);assert pg.locator('text=WF Rust checks').count(),'vendor chip hides it'
-            pg.click('[data-act=tv][data-v=""]')
+            pg.select_option('select[data-chg=tvs]','v2');pg.wait_for_timeout(200);assert pg.locator('text=WF Rust checks').count(),'vendor dropdown hides it';pg.select_option('select[data-chg=tvs]','v1');pg.wait_for_timeout(200);assert not pg.locator('#view >> text=WF Rust checks').count(),'shows under wrong vendor'
+            pg.select_option('select[data-chg=tvs]','')
         step('3 Follow ups + vendor chip',s3)
         def s4():
             nav(pg,'designs');pg.select_option('select[data-chg=dv]','v2');pg.wait_for_timeout(200);assert pg.locator('.dcard:has-text("WF Rust checks")').count(),'vendor filter hides it'

@@ -157,7 +157,7 @@ const readImg=(f,cb)=>{const r=new FileReader();r.onload=()=>cb(r.result);r.read
 const CHG2={
   tdate:el=>setPartDate(ds(el),el.dataset.k,el.value||null).then(render).catch(()=>{}),
   sdate:el=>setSampleDate(ds(el),el.dataset.k,el.dataset.cs,el.value||null).then(render).catch(()=>{}),
-  rf:el=>{S.rf=el.value;render()},fs:el=>{S.fs=el.value;render()},fp:el=>{S.fp=el.value;render()},sf:el=>{S.sf=el.value;render()},vf:el=>{S.vf=el.value;render()},uf:el=>{S.uf=el.value;render()},
+  rf:el=>{S.rf=el.value;render()},tvs:el=>{S.tv=el.value;render()},fs:el=>{S.fs=el.value;render()},fp:el=>{S.fp=el.value;render()},sf:el=>{S.sf=el.value;render()},vf:el=>{S.vf=el.value;render()},uf:el=>{S.uf=el.value;render()},
   'r-vendor':el=>{const d=D(S.openId),k=el.dataset.k;if(el.value==='__new'){el.value=vendorIdOf(d,k);return addVendorInline(d,k)}
     upsertWs(d,k,{vendor_id:el.value||null,manufacturer:vname(el.value)||null}).then(render).catch(()=>{});logEv(d,{event_type:'status',body:`${CL[k]} vendor: ${vname(el.value)||'none'}`})},
   'r-date':el=>setPartDate(D(S.openId),el.dataset.k,el.value||null).then(render).catch(()=>{}),
