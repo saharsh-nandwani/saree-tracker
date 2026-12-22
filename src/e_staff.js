@@ -194,7 +194,20 @@ window.addEventListener('focus',()=>{if(S.me&&!$('modal')&&!REC&&document.active
 let wasPh=innerWidth<800;addEventListener('resize',()=>{const p=innerWidth<800;if(p!==wasPh){wasPh=p;if(S.me&&!isVendor())render()}});
 let hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){hidAt=Date.now();return}
   if(S.me&&Date.now()-hidAt>30000&&!$('modal')&&!REC&&!(document.activeElement&&document.activeElement.matches('input,textarea,select')))loadData().then(()=>{if(S.up&&!D(S.up.id))S.up=null;render()}).catch(()=>{})});
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+// New version: check on open, on return and every 15 min; reload by itself, but never over something being typed, recorded or saved.
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
+  const had=!!navigator.serviceWorker.controller;let want=false,quietAt=Date.now();
+  ['input','pointerdown','keydown'].forEach(t=>addEventListener(t,()=>{quietAt=Date.now()},true));
+  const busy=()=>{const u=S.up,m=$('modal'),a=document.activeElement;
+    return REC||(m&&!m.classList.contains('hidden')&&m.innerHTML.trim())||(a&&a.matches('input,textarea,select'))||(AUTH&&AUTH.pin)
+      ||(u&&(u.types.length||u.note||u.detail||u.photo||u.voice||u.rd||u.pcs||(u.stage&&D(u.id)&&u.stage!==D(u.id).stages[0])))||pending||(S.openId&&!document.hidden)||(!document.hidden&&Date.now()-quietAt<4000&&S.me&&want!=='open')};
+  const go=()=>{if(want&&!busy()){want=false;location.reload()}};
+  const t0=Date.now();
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had)return;want=Date.now()-t0<8000?'open':true;go()});
+  setInterval(go,2000);
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{const chk=()=>r.update().catch(()=>{});
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk();else go()});setInterval(chk,900000)}).catch(()=>{});
+}
 (async()=>{S.session=lsGet('st_session',null);
   if(S.session){try{await start();return}catch(e){S.session=null;lsSet('st_session',null)}}
   showAuth()})();
