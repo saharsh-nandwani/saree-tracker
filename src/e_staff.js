@@ -209,6 +209,6 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk();else go()});setInterval(chk,900000)}).catch(()=>{});
 }
 (async()=>{S.session=lsGet('st_session',null);
-  if(S.session){try{await start();return}catch(e){S.session=null;lsSet('st_session',null)}}
+  if(S.session){try{await start();const lv=new URLSearchParams(location.search).get('v');if(lv&&S.me&&S.me.user_id!==lv)toast('You are signed in as '+S.me.name+'. To see the vendor\'s view, open this link in a private window.');return}catch(e){S.session=null;lsSet('st_session',null)}}
   showAuth()})();
 }

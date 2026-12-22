@@ -68,7 +68,7 @@ with sync_playwright() as p:
             nav('dash');pg.click('[data-act=rg][data-v="30"]');shot(pg,f'{tag}-6dash')
             nav('production');pg.click('[data-act=np-open]');pg.select_option('#np-v','v2');pg.fill('.np-q >> nth=0','40');pg.fill('.np-c >> nth=0','Red');shot(pg,f'{tag}-7newprod',False);pg.click('#np-save');pg.wait_for_timeout(600)
             nav('data');pg.click('[data-act=dt][data-v=samples]');shot(pg,f'{tag}-8data')
-            nav('vendors');pg.click('#view [data-act=ven][data-v=v2]');pg.wait_for_timeout(200);shot(pg,f'{tag}-9vendor',False);pg.fill('#vl-pin','4321');pg.click('[data-act=vl-add]');pg.wait_for_timeout(300)
+            nav('vendors');pg.click('#view [data-act=ven][data-v=v2]');pg.wait_for_timeout(200);shot(pg,f'{tag}-9vendor',False);pg.wait_for_timeout(300);pg.wait_for_timeout(300)
         elif ROLE=='staff':
             assert pg.locator('nav [data-v=data]').count()==0,'staff sees UVS Data'
             nav('today');shot(pg,f'{tag}-2followups');nav('designs');pg.click('#cd-s1');pg.wait_for_timeout(300)

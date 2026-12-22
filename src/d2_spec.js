@@ -157,10 +157,21 @@ function downloadCsv(){const k=S.dt||'designs',[h,rows]=dataRows(k),c=x=>'"'+Str
 function venD(id){venDBase(id);const m=$('modal');if(!m)return;const rems=S.rems.filter(r=>r.assigned_vendor===id&&r.status!=='done'),pl=S.lines.filter(l=>l.vendor_id===id&&!['Received','Delivered','Rejected'].includes(l.status));
   const extra=`<h2>Follow ups (${rems.length})</h2>${rems.map(r=>`<div class="item"><div><a href="#" data-act="open" data-id="${r.saree_id}"><b>${esc((D(r.saree_id)||{}).name||'Design')}</b></a><div class="mut">${esc(r.note||'')} · ${fmtD(r.due_date)}${r.status==='vendor_done'?' · vendor says done':''}</div></div></div>`).join('')||'<p class="mut">None.</p>'}
   <h2>Production (${pl.length})</h2>${pl.map(l=>`<div class="item"><div><b>${esc((D(l.saree_id)||{}).name||'Design')}</b><div class="mut">${l.quantity_pcs} pcs · ${PST[l.status]||l.status}</div></div></div>`).join('')||'<p class="mut">None.</p>'}
-  ${isOwner()?`<h2>Login</h2><p class="mut">Give ${esc(vname(id))} a name + PIN login. They only see their own designs, follow-ups and production.</p><div class="row"><input id="vl-pin" type="password" inputmode="numeric" maxlength="8" placeholder="PIN, 4–8 digits" style="max-width:200px"/><button class="sm" data-act="vl-add" data-v="${id}">Create login</button></div><div id="vl-link"></div>`:''}`;
+  ${isOwner()?`<h2>Vendor login</h2><div id="vl-link"></div>`:''}`;
   const f=m.querySelector('.mfoot');f.insertAdjacentHTML('beforebegin',extra);if(isOwner())vlLink(id)}
-async function vlLink(id){let r=[];try{r=await rest('staff_members','select=user_id,is_active&role=eq.vendor&vendor_id=eq.'+id)||[]}catch(e){}const u=r.find(x=>x.is_active),el=$('vl-link');if(!u||!el)return;
-  const link=location.origin+location.pathname+'?v='+u.user_id;el.innerHTML=`<p class="mut">${esc(vname(id))} has a login. Send them this link. It opens straight to their PIN, and their name isn't on the main sign-in screen.</p><div class="row"><input readonly value="${esc(link)}" style="flex:1"/><button class="sm sec" data-act="vl-copy" data-v="${esc(link)}">Copy</button><a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('UVS Design Desk login: '+link)}">WhatsApp</a></div>`}
+// Vendor login card: no login / login on (send, new PIN, switch off) / switched off. `pin` is only known right after it is set.
+const rndPin=()=>{let p;do{p=String(1000+crypto.getRandomValues(new Uint32Array(1))[0]%9000)}while(/^(\d)\1+$/.test(p)||'0123456789 9876543210'.includes(p));return p};
+async function vlLink(id,pin,edit){const el0=$('vl-link');if(!el0)return;if(!el0.innerHTML)el0.innerHTML='<p class="mut">Loading…</p>';let r;
+  try{r=await rest('staff_members','select=user_id,is_active&role=eq.vendor&vendor_id=eq.'+id)||[]}catch(e){el0.innerHTML='<p class="mut">Could not load the login. Close this and open it again.</p>';return}
+  const el=$('vl-link');if(!el)return;const u=r[0],n=vname(id),ph=(V(id)||{}).phone;
+  const pinBox=(act,label,uid)=>`<label for="vl-pin">PIN</label><div class="row"><input id="vl-pin" inputmode="numeric" maxlength="8" autocomplete="off" value="${rndPin()}" style="max-width:130px"/><button class="sm" data-act="${act}" data-v="${id}" data-id="${uid||''}">${label}</button>${uid?`<button class="sm sec" data-act="vl-cancel" data-v="${id}">Cancel</button>`:''}</div><p class="mut">Use this one or type your own, 4 to 8 digits.</p>`;
+  if(!u){el.innerHTML=`<div class="vlc"><b>No login yet</b><p class="mut">${esc(n)} will only see their own designs, follow-ups and production.</p>${pinBox('vl-add','Create login')}</div>`;return}
+  if(!u.is_active){el.innerHTML=`<div class="vlc"><b>Login is off</b> <p class="mut">${esc(n)} can't sign in.</p><button class="sm" data-act="vl-active" data-v="${id}" data-id="${u.user_id}" data-on="1">Switch on</button></div>`;return}
+  const link=location.origin+location.pathname+'?v='+u.user_id,msg=`Hello ${n}, this is your UVS Design page. You can see your designs and follow-ups here:\n${link}${pin?`\n\nYour PIN: ${pin}`:'\n\nSign in with your PIN.'}`;
+  el.innerHTML=`<div class="vlc"><b class="vlon">Login is on</b>${pin?`<p class="vlpin">PIN: <b>${esc(pin)}</b></p><p class="mut">Send it now. You won't be able to see this PIN again, only set a new one.</p>`:''}
+    ${edit?pinBox('vl-newpin','Save PIN',u.user_id):`<div class="row"><a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/${ph?waNum(ph):''}?text=${encodeURIComponent(msg)}">${pin?'Send link and PIN':'Send link'} on WhatsApp</a><button class="sm sec" data-act="vl-copy" data-v="${esc(msg)}">Copy</button></div>
+    ${ph?'':'<p class="mut">No phone number saved, so WhatsApp will ask who to send it to.</p>'}
+    <div class="row vlmore"><button class="sm sec" data-act="vl-edit" data-v="${id}">Set new PIN</button><button class="sm sec" data-act="vl-active" data-v="${id}" data-id="${u.user_id}" data-on="">Switch off</button></div>`}</div>`}
 async function drawLogins(){let list=[];try{list=await rpc('list_all_staff')||[]}catch(e){$('sl-body').innerHTML=`<p>${esc(e.message)}</p>`;return}
   const R={owner:'Admin',staff:'Staff',vendor:'Vendor'};
   $('sl-body').innerHTML=`<p class="mut">Admin: everything. Staff: add updates, assign vendors and follow-ups, but can't edit or delete. Vendor: only their own work. Vendor logins are made from the vendor's page.</p>
@@ -216,8 +227,11 @@ const SPEC_ACT={
   'np-all':()=>npFilter(true),
   'menu-trash':()=>{closeModal();S.openId=null;S.tab='designs';S.trash=true;$('view').innerHTML='';render()},
   'dv-clear':()=>{S.dv='';lsSet('uvs_dv','');render()},
-  'vl-copy':el=>{navigator.clipboard&&navigator.clipboard.writeText(el.dataset.v).then(()=>toast('Link copied'),()=>toast('Copy failed, select the link and copy it'))},
-  'vl-add':async el=>{const p=$('vl-pin').value.trim();if(!/^\d{4,8}$/.test(p))return toast('PIN must be 4 to 8 digits');try{await rpc('add_vendor_login',{p_vendor_id:el.dataset.v,p_pin:p});toast(vname(el.dataset.v)+' can now sign in with that PIN');vlLink(el.dataset.v)}catch(e){toast(e.message)}},
+  'vl-copy':el=>{navigator.clipboard&&navigator.clipboard.writeText(el.dataset.v).then(()=>toast('Copied'),()=>toast('Copy failed, select the link and copy it'))},
+  'vl-add':async el=>{const p=$('vl-pin').value.trim();if(!/^\d{4,8}$/.test(p))return toast('PIN must be 4 to 8 digits');el.disabled=true;try{await rpc('add_vendor_login',{p_vendor_id:el.dataset.v,p_pin:p});toast('Login created');vlLink(el.dataset.v,p)}catch(e){el.disabled=false;toast(e.message)}},
+  'vl-newpin':async el=>{const p=$('vl-pin').value.trim();if(!/^\d{4,8}$/.test(p))return toast('PIN must be 4 to 8 digits');el.disabled=true;try{await rpc('set_staff_pin',{p_user_id:el.dataset.id,p_pin:p});toast('New PIN saved');vlLink(el.dataset.v,p)}catch(e){el.disabled=false;toast(e.message)}},
+  'vl-active':async el=>{const on=!!el.dataset.on;el.disabled=true;try{await rpc('set_staff_active',{p_user_id:el.dataset.id,p_active:on});toast(on?'Login switched on':'Login switched off');vlLink(el.dataset.v)}catch(e){el.disabled=false;toast(e.message)}},
+  'vl-edit':el=>vlLink(el.dataset.v,'',true),'vl-cancel':el=>vlLink(el.dataset.v),
   'vf-done':async el=>{try{await rpc('vendor_followup_done',{p_id:el.dataset.id});const r=S.rems.find(x=>x.id===el.dataset.id);if(r)r.status='vendor_done';toast('Marked done. UVS will confirm.');render()}catch(e){toast(e.message)}},
   'vp-done':async el=>{try{await rpc('vendor_production_done',{p_id:el.dataset.id});const l=S.lines.find(x=>x.id===el.dataset.id);if(l)l.status='Done';toast('Marked done. UVS will confirm received.');render()}catch(e){toast(e.message)}},
   'vp-open':()=>vProdForm(),

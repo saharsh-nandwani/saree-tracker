@@ -1,5 +1,5 @@
 // App shell: answer from the cache at once, so it opens fast. A new version installs in the background and the page reloads itself. Never touches Supabase calls.
-const C='st-shell-v46';
+const C='st-shell-v47';
 const fresh=u=>new Request(u,{cache:'reload'}); // skip the browser's own 10-minute copy, or an old page could be saved as the new version
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(['./','./index.html','./manifest.webmanifest','./icon-192.png'].map(fresh))))});
 self.addEventListener('activate',e=>e.waitUntil((async()=>{

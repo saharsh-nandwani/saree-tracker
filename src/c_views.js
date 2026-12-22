@@ -6,7 +6,7 @@ async function showAuth(msg){
   $('app').classList.add('hidden');$('auth').classList.remove('hidden');const c=$('auth');c.innerHTML=BRAND+'<p class="mut">Loading…</p>';
   try{if(!(await rpc('owner_exists')))return renderSetup();AUTH.staff=((await rpc('list_staff_names'))||[]).filter(s=>s.role!=='vendor');
     const vl=new URLSearchParams(location.search).get('v')||lsGet('uvs_vlink',null);
-    if(vl){const n=await rpc('vendor_login_name',{p_uid:vl}).catch(()=>null);if(n){lsSet('uvs_vlink',vl);BRAND='<div class="brand big">UVS DESIGN</div>';AUTH.pick={id:vl,name:n};AUTH.pin='';return renderPin(msg)}lsSet('uvs_vlink',null)}
+    if(vl){const n=await rpc('vendor_login_name',{p_uid:vl}).catch(()=>null);if(n){lsSet('uvs_vlink',vl);BRAND='<div class="brand big">UVS DESIGN</div>';AUTH.pick={id:vl,name:n,vendor:true};AUTH.pin='';return renderPin(msg)}lsSet('uvs_vlink',null)}
     renderNames(msg)}
   catch(e){c.innerHTML=BRAND+`<h1>Can't reach the database</h1><p class="mut">${esc(e.message)}</p><button data-act="auth-retry">Try again</button>`}}
 function renderSetup(err){$('auth').innerHTML=BRAND+`<h1>Set up your owner login</h1><p class="mut">First time only. Afterwards everyone signs in by tapping their name and typing a PIN.</p>
@@ -16,12 +16,12 @@ function renderSetup(err){$('auth').innerHTML=BRAND+`<h1>Set up your owner login
 function renderNames(msg){$('auth').innerHTML=BRAND+`<h1>Who's working?</h1><p class="mut">Tap your name.</p><div class="names">${AUTH.staff.map(s=>
   `<button class="name-btn" data-act="pick" data-id="${esc(s.user_id)}" data-name="${esc(s.name)}"><span class="av">${esc(initials(s.name))}</span>${esc(s.name)}</button>`).join('')}</div><p class="err">${esc(msg||'')}</p>`}
 function renderPin(err){const n=Math.max(4,AUTH.pin.length);
-  $('auth').innerHTML=BRAND+`<h1>${esc(AUTH.pick.name)}</h1><p class="mut">Enter your PIN.</p>
+  $('auth').innerHTML=BRAND+`<h1>${AUTH.pick.vendor?'Hello ':''}${esc(AUTH.pick.name)}</h1><p class="mut">${AUTH.pick.vendor?'Type your PIN to see your work.':'Enter your PIN.'}</p>
   <div class="dots">${Array.from({length:n},(_,i)=>`<span class="${i<AUTH.pin.length?'on':''}"></span>`).join('')}</div>
   <div class="keypad">${[1,2,3,4,5,6,7,8,9].map(k=>`<button class="key" data-act="key" data-k="${k}">${k}</button>`).join('')}
   <button class="key" data-act="key" data-k="back" aria-label="Delete">⌫</button><button class="key" data-act="key" data-k="0">0</button>
   <button class="key ok" data-act="key" data-k="ok" ${AUTH.pin.length<4||AUTH.busy?'disabled':''}>${AUTH.busy?'…':'Sign in'}</button></div>
-  <p class="err">${esc(err||'')}</p><p style="text-align:center"><button class="sec sm" data-act="not-me">Not you?</button></p>`}
+  <p class="err">${esc(err||'')}</p>${AUTH.pick.vendor?`<p class="mut" style="text-align:center">Forgot your PIN? Ask UVS for a new one.</p><p style="text-align:center;margin-top:36px"><button class="tlink" data-act="not-me">UVS team sign in</button></p>`:`<p style="text-align:center"><button class="sec sm" data-act="not-me">Not you?</button></p>`}`}
 async function pinKey(k){if(AUTH.busy)return;
   if(k==='back')AUTH.pin=AUTH.pin.slice(0,-1);
   else if(k==='ok'){if(AUTH.pin.length<4)return renderPin('PIN is at least 4 digits');AUTH.busy=true;renderPin();
