@@ -23,7 +23,7 @@ with sync_playwright() as p:
         pg.click('[data-act=back]');pg.click('nav [data-v=today]');pg.click('#view [data-act=rem-del] >> nth=0');pg.click('#cf-ok');pg.wait_for_timeout(300)
         (pg.click('nav [data-act=more]'),pg.click('#modal [data-act=go][data-v=production]')) if vp['width']<800 else pg.click('nav [data-v=production]');pg.click('[data-act=pl-del] >> nth=0');pg.click('#cf-ok');pg.wait_for_timeout(300);assert not DB['production_lines'],'production not deleted'
         pass #pg.click('nav [data-v=designs]');pg.click('#cd-s2');pg.wait_for_timeout(200);pg.click('[data-act=p-open][data-v="s2:design:c1"]');pg.click('[data-act=cs-edit] >> nth=0');pg.click('[data-act=cs-del]');pg.click('#cf-ok');pg.wait_for_timeout(500);assert not DB['colour_schemes'],'scheme not deleted'
-        pg.click('nav [data-v=designs]');pg.click('[data-act=trash]');pg.click('[data-act=d-forever] >> nth=0');pg.click('#cf-ok');pg.wait_for_timeout(400)
+        pg.click('nav [data-v=designs]');(pg.click('[data-act=menu]'),pg.click('#modal [data-act=menu-trash]'));pg.click('[data-act=d-forever] >> nth=0');pg.click('#cf-ok');pg.wait_for_timeout(400)
         assert not [x for x in DB['sarees'] if x['id']=='s5'],'design not deleted forever'
         pg.close()
     b.close()

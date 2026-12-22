@@ -23,7 +23,7 @@ function render(){
   const v=$('view');({dash:dashV,today:todayV,designs:listD,samples:samV,colours:colV,production:prodV,vendors:venV,updates:feedV,data:dataV}[S.tab]||dashV)(v);
 }
 function openMore(){openModal(`<h2>More</h2><div class="menu">${tabsFor().slice(4).map(([k,l])=>`<button class="sec wide" data-act="go" data-v="${k}">${l}</button>`).join('')}</div><div class="mfoot"><button class="sec" data-act="close-modal">Close</button></div>`)}
-function openMenu(){openModal(`<h2>${esc(S.me.name)}</h2><div class="menu">${isOwner()?'<button class="sec wide" data-act="logins">Logins</button>':''}<button class="sec wide" data-act="signout">Sign out</button></div><div class="mfoot"><button class="sec" data-act="close-modal">Close</button></div>`)}
+function openMenu(){openModal(`<h2>${esc(S.me.name)}</h2><div class="menu">${isOwner()?'<button class="sec wide" data-act="menu-trash">Trash ('+S.designs.filter(d=>d.deleted_at).length+')</button><button class="sec wide" data-act="logins">Logins</button>':''}<button class="sec wide" data-act="signout">Sign out</button></div><div class="mfoot"><button class="sec" data-act="close-modal">Close</button></div>`)}
 
 // Follow ups: reminders go to vendors or team; vendor marks done, you confirm.
 function todayItems(){
@@ -70,7 +70,7 @@ function listD(v){if(S.trash)return trashV(v);
   <select data-chg="dv"><option value="">All vendors</option>${S.vendors.filter(x=>x.active!==false).slice().sort((x,y)=>x.name.localeCompare(y.name)).map(x=>`<option value="${x.id}" ${x.id===S.dv?'selected':''}>${esc(x.name)}</option>`).join('')}</select>
   <button class="dt-only" data-act="new-design">+ New design</button></div>
   ${S.dv&&V(S.dv)?(()=>{const vv=V(S.dv),n=live().filter(d=>vparts(d,S.dv)).length;return `<div class="vstrip"><div><b>${esc(vv.name)}</b> <span class="mut">${esc([vv.phone,vv.city].filter(Boolean).join(' · '))}</span><div class="mut">${plural(n,'design')} with this vendor</div></div><div class="row"><button class="sm" data-act="ven" data-v="${vv.id}">Vendor page</button><button class="sm sec" data-act="dv-clear">Show all</button></div></div>`})():''}
-  ${isOwner()?`<div class="row" style="margin-bottom:10px">${sel?`<b>${sel.size} selected</b><button class="sm" data-act="sel-trash" ${sel.size?'':'disabled'}>Move to Trash</button><button class="sm sec" data-act="sel-off">Cancel</button>`:`<button class="sm sec" data-act="sel-on">Select designs</button>`}${tr?`<button class="sm sec" data-act="trash">Trash (${tr}) · restore</button>`:''}</div>`:''}
+  ${isOwner()?`<div class="row" style="margin-bottom:10px">${sel?`<b>${sel.size} selected</b><button class="sm" data-act="sel-trash" ${sel.size?'':'disabled'}>Move to Trash</button><button class="sm sec" data-act="sel-off">Cancel</button>`:`<button class="sm sec" data-act="sel-on">Select designs</button>`}</div>`:''}
   <div class="cards">${cards()}</div>`)}
 function vparts(d,id){const ps=compsFor(d).filter(c=>vendorIdOf(d,c.k)===id).map(c=>c.l);if(d.rounds.some(r=>rvId(r)===id&&!r.componenttype))ps.push('Full sample');
   if(S.rems.some(r=>r.saree_id===d.id&&r.assigned_vendor===id&&r.status!=='done'))ps.push('Follow-up');return ps.length?[...new Set(ps)]:null}
@@ -214,6 +214,7 @@ const SPEC_ACT={
   fw:el=>{S.fw=el.dataset.v;render()},
   'ph-view':el=>{openModal(`<div class="phfull"><img src="${esc(el.dataset.v)}" alt=""/></div><div class="mfoot"><a class="btn sm" href="${esc(el.dataset.v)}" target="_blank" rel="noopener">Open original</a><button class="sec" data-act="close-modal">Close</button></div>`)},
   'np-all':()=>npFilter(true),
+  'menu-trash':()=>{closeModal();S.openId=null;S.tab='designs';S.trash=true;$('view').innerHTML='';render()},
   'dv-clear':()=>{S.dv='';lsSet('uvs_dv','');render()},
   'vl-copy':el=>{navigator.clipboard&&navigator.clipboard.writeText(el.dataset.v).then(()=>toast('Link copied'),()=>toast('Copy failed, select the link and copy it'))},
   'vl-add':async el=>{const p=$('vl-pin').value.trim();if(!/^\d{4,8}$/.test(p))return toast('PIN must be 4 to 8 digits');try{await rpc('add_vendor_login',{p_vendor_id:el.dataset.v,p_pin:p});toast(vname(el.dataset.v)+' can now sign in with that PIN');vlLink(el.dataset.v)}catch(e){toast(e.message)}},

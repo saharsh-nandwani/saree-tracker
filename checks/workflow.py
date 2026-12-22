@@ -102,7 +102,7 @@ with sync_playwright() as p:
             nav(pg,'production');assert not pg.locator('#view >> text=WF Rust checks').count(),'trashed design still in Production'
         step('10 ⋯ menu → Move to Trash',s10)
         def s11():
-            nav(pg,'designs');pg.click('[data-act=trash]');pg.wait_for_timeout(200);pg.click(f'[data-act=restore][data-id="{X["d"]["id"]}"]');pg.wait_for_timeout(500)
+            nav(pg,'designs');(pg.click('[data-act=menu]'),pg.click('#modal [data-act=menu-trash]'));pg.wait_for_timeout(200);pg.click(f'[data-act=restore][data-id="{X["d"]["id"]}"]');pg.wait_for_timeout(500)
             assert not [s for s in DB['sarees'] if s['id']==X['d']['id']][0].get('deleted_at'),'not restored'
             nav(pg,'production');assert pg.locator('#view >> text=WF Rust checks').count(),'restored design missing from Production'
         step('11 Restore from Trash brings production back',s11)
