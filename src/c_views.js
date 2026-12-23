@@ -81,10 +81,10 @@ function todayItems(){
     compsFor(d).forEach(c=>{if(open[c.k])return;const w=d.ws[c.k];if(!w||w.status==='done'||w.status==='hold')return;const date=w.next_action_date;
       if(!(w.status==='onme'||w.status==='onvendor'||date))return;out.push({kind:'ws',d,c,w,date,diff:date?dayDiff(date,t):null})})});
   S.rems.filter(r=>r.status==='open').forEach(r=>{const d=D(r.saree_id);if(!d||d.deleted_at)return;if(S.rf==='mine'&&r.assigned_to&&r.assigned_to!==S.me.user_id)return;
-    out.push({kind:'rem',d,r,date:r.due_date,diff:dayDiff(r.due_date,t)})});
+    out.push({kind:'rem',d,r,date:r.due_date,diff:r.due_date?dayDiff(r.due_date,t):null})});
   return out}
 function todayBuckets(items){items=items||todayItems();const b={overdue:[],today:[],onme:[],onvendor:[],later:[],nodate:[]};
-  items.forEach(x=>{if(x.diff!==null&&x.diff<0)b.overdue.push(x);else if(x.diff===0)b.today.push(x);else if(x.kind==='rem')b.later.push(x);
+  items.forEach(x=>{if(x.diff!==null&&x.diff<0)b.overdue.push(x);else if(x.diff===0)b.today.push(x);else if(x.kind==='rem')(x.diff!==null?b.later:x.r.assigned_vendor?b.onvendor:b.onme).push(x);
     else if(x.kind==='smp')(x.r.status==='withvendor'?b.onvendor:b.onme).push(x);else if(x.w.status==='onme')b.onme.push(x);else if(x.w.status==='onvendor')b.onvendor.push(x);if(x.diff===null)b.nodate.push(x)});
   Object.values(b).forEach(a=>a.sort((p,q)=>(p.date||'9999')<(q.date||'9999')?-1:1));return b}
 function dueLabel(diff){if(diff===null)return['none','No date'];if(diff<0)return['od',plural(-diff,'day')+' overdue'];if(diff===0)return['td','Today'];return['','In '+plural(diff,'day')]}
@@ -110,7 +110,7 @@ function todayV(v){
   const tabs=[['','All',items.length],...Object.keys(vc).sort((a,c)=>vname(a).localeCompare(vname(c))).map(k=>[k,vname(k),vc[k]])];
   const shown=tv?items.filter(x=>vOf(x)===tv):items,byDate=(p,q)=>(p.date||'9999')<(q.date||'9999')?-1:1,sec=(t,a)=>a.length?`<h2>${t} <span class="mut">(${a.length})</span></h2>`+capped(a,'t'+t,trow):'';
   let body;
-  if(S.tg==='vendor'){const g={};shown.forEach(x=>{const k=(x.kind==='smp'?rvId(x.r):x.kind==='ws'?vendorIdOf(x.d,x.c.k):'')||'_';(g[k]=g[k]||[]).push(x)});
+  if(S.tg==='vendor'){const g={};shown.forEach(x=>{const k=vOf(x)||'_';(g[k]=g[k]||[]).push(x)});
     const urg=a=>a.filter(x=>x.diff!==null&&x.diff<=0).length;
     body=Object.keys(g).sort((a,c)=>(a==='_')-(c==='_')||urg(g[c])-urg(g[a])||vname(a).localeCompare(vname(c))).map(k=>`<div class="vgrp"><h2>${k==='_'?'Follow-ups':esc(vname(k))} <span class="mut">(${g[k].length})</span></h2>
       ${k==='_'?'':`<button class="sm sec" data-act="visit" data-v="${k}">Samples in / out</button><button class="sm sec" data-act="copy-msg" data-v="${k}">Copy message</button>`}</div>`+capped(g[k].sort(byDate),'g'+k,trow,8)).join('')}

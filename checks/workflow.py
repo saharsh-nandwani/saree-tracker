@@ -83,7 +83,7 @@ with sync_playwright() as p:
         step('7 Design page hides production entries',s7)
         def s8():
             global ROLE;ROLE='vendor'
-            vc=b.new_context(viewport=vp,has_touch=ph,is_mobile=ph);vp2=vc.new_page();vp2.on('pageerror',lambda e:errs.append(tag+' v '+str(e)));vp2.route('**/*',lambda r,q: handle(r,q) if 'supabase.co' in q.url else r.continue_());vp2.goto(APP+'?v=u3');vp2.wait_for_timeout(400);login(vp2);X['vshot']=vp2.screenshot(path=f'/home/claude/shots/wf-vendor-{tag}.png');assert vp2.locator('text=Need rust colour sample').count(),'vendor does not see the task'
+            vc=b.new_context(viewport=vp,has_touch=ph,is_mobile=ph);vp2=vc.new_page();vp2.on('pageerror',lambda e:errs.append(tag+' v '+str(e)));vp2.route('**/*',lambda r,q: handle(r,q) if 'supabase.co' in q.url else r.continue_());vp2.goto(APP+'?v=u3');vp2.wait_for_timeout(400);login(vp2);X['vshot']=vp2.screenshot(path=f'/home/claude/shots/wf-vendor-{tag}.png');vp2.click('nav [data-v=vfup]');vp2.wait_for_timeout(250);assert vp2.locator('text=Need rust colour sample').count(),'vendor does not see the task'
             assert vp2.locator('header .brand').inner_text().strip()=='UVS DESIGN','vendor title'
             vp2.click(f'[data-act=vf-done][data-id="{X["r"]["id"]}"]');vp2.wait_for_timeout(400)
             assert [r for r in DB['reminders'] if r['id']==X['r']['id']][0].get('status')=='vendor_done','vendor done not saved'

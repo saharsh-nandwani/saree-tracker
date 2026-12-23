@@ -26,7 +26,7 @@ with sync_playwright() as p:
             A=lambda n:audit(pg,f'{tag}-{role}-{n}',phone)
             if role=='vendor':
                 A('work');pg.click('nav [data-v=vdesigns]');A('designs');pg.click('#view .card >> nth=0');pg.wait_for_timeout(200);A('design')
-                pg.click('[data-act=back]');pg.click('nav [data-v=vprod]');A('prod');pg.click('[data-act=vp-open]');A('prodform');pg.keyboard.press('Escape')
+                pg.click('[data-act=back]');pg.click('nav [data-v=vprod]');A('prod');pg.click('nav [data-v=vfup]');A('fups');pg.click('nav [data-v=vprod]');pg.click('[data-act=vp-open]');A('prodform');pg.keyboard.press('Escape')
             else:
                 for t in ['dash','designs','today','production','vendors','updates']+(['data'] if role=='owner' else []):
                     nav(t);A(t)

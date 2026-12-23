@@ -25,7 +25,7 @@ function designPage(){
   const cw=S.cways.filter(w=>w.saree_id===d.id),freeCs=S.schemes.filter(s=>!cw.some(w=>w.colour_scheme_id===s.id));
   const ev=S.events.filter(e=>e.saree_id===d.id&&!(e.event_type==='status'&&/^Production:/.test(e.body||''))),shown=S.showAll!==false?ev:ev.filter(e=>e.is_important),days={};
   shown.forEach(e=>{const k=ymd(new Date(e.created_at));(days[k]=days[k]||[]).push(e)});const keys=Object.keys(days).sort().reverse(),t=todayStr();
-  const up=S.rems.filter(r=>r.saree_id===d.id&&r.status!=='done').sort((a,b)=>a.due_date<b.due_date?-1:1);
+  const up=S.rems.filter(r=>r.saree_id===d.id&&r.status!=='done').sort((a,b)=>(a.due_date||'9999')<(b.due_date||'9999')?-1:1);
   const upHas=u.types.length||u.note||u.detail||u.photo||u.voice||u.rd||(u.stage&&u.stage!==d.stages[0])||(REC&&REC.target===u),upOpen=true;
   morph($('view'),`<p><button class="sec sm" data-act="back">← Back</button></p><div class="detail"><div class="dl">
   <div class="panel" id="dp-left"><div class="dtop">
@@ -43,13 +43,13 @@ function designPage(){
 
     <div class="two"><div><label for="ust">Stage</label><select id="ust" data-up="stage" data-chg="up-stage">${FLOW.map(s=>`<option ${(u.stage||d.stages[0])===s?'selected':''}>${s}</option>`).join('')}</select></div>
     ${(u.stage||d.stages[0])==='Production'?`<div><label for="upc">Pieces for production</label><input id="upc" type="number" min="1" inputmode="numeric" data-up="pcs" value="${esc(u.pcs||d.production_pcs||'')}"/></div>`:'<div></div>'}</div>
-    <div class="two"><div><label for="rd">Follow-up date</label><input id="rd" type="date" data-up="rd" value="${esc(u.rd)}"/></div>
+    <div class="two"><div><label for="rd">Follow-up date (optional)</label><input id="rd" type="date" data-up="rd" value="${esc(u.rd)}"/></div>
     <div><label for="ra">Assign to</label><select id="ra" data-up="ra" data-chg="up-ra"><option value="">Nobody</option><optgroup label="Vendors">${S.vendors.filter(v=>v.active!==false).map(v=>`<option value="v:${v.id}" ${u.ra==='v:'+v.id?'selected':''}>${esc(v.name)}</option>`).join('')}</optgroup><optgroup label="Team">${people.filter(p=>p.role!=='vendor').map(p=>`<option value="${p.user_id}" ${u.ra===p.user_id?'selected':''}>${esc(p.name)}</option>`).join('')}</optgroup>${isOwner()?'<option value="__new">+ Other: add a vendor…</option>':''}</select></div></div>
     ${u.rd?`<label for="rn">Follow-up note</label><input id="rn" data-up="rn" value="${esc(u.rn)}" placeholder="e.g. call Guddu about pallu"/>`:''}
     <p class="row"><button id="sv" data-act="save-up">Save update</button></p>`:`<button class="wide sec" data-act="up-open">+ Add update, photo or voice note</button>`}</div></div>
   <div class="dr">
     <div id="dp-h"><div class="row sp"><h2>History</h2><button class="sm sec" data-act="show-all">${S.showAll!==false?'Important only':'Show everything'}</button></div>
-    <div id="dp-hist">${up.length?`<div class="tl">`+up.map(r=>`<div class="ev up"><time>Coming up · ${fmtD(r.due_date)}${r.due_date<t?' · <b class="redt">overdue</b>':''} · for ${esc(remWho(r))}</time><div>${esc(r.note||'Follow up')} <button class="sm sec" data-act="rem-done" data-id="${r.id}">Done</button>${isOwner()?` <button class="sm danger" data-act="rem-del" data-id="${r.id}">Delete</button>`:''}</div></div>`).join('')+'</div>':''}
+    <div id="dp-hist">${up.length?`<div class="tl">`+up.map(r=>`<div class="ev up"><time>${r.due_date?'Coming up · '+fmtD(r.due_date):'To do · no date'}${r.due_date&&r.due_date<t?' · <b class="redt">overdue</b>':''} · for ${esc(remWho(r))}</time><div>${esc(r.note||'Follow up')} <button class="sm sec" data-act="rem-done" data-id="${r.id}">Done</button>${isOwner()?` <button class="sm danger" data-act="rem-del" data-id="${r.id}">Delete</button>`:''}</div></div>`).join('')+'</div>':''}
     ${keys.map((k,i)=>{const l=days[k];return `<details class="dy" ${i<2?'open':''}><summary><b>${new Date(k+'T00:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})}${k===t?' (today)':''}</b> · ${plural(l.length,'update')}</summary><div class="tl">${l.map(e=>evHTML(e,false)).join('')}</div></details>`}).join('')}
     ${ev.length?'':'<div class="empty">No history yet. Updates, sample rounds and status changes show up here.</div>'}</div>
     </div>
@@ -57,7 +57,7 @@ function designPage(){
 async function saveUpdate(){
   const u=S.up,d=D(u.id),btn=$('sv');if(REC&&REC.target===u)return toast('Stop the recording first');
   const note=u.note.trim(),det=u.detail.trim(),newSt=u.stage&&u.stage!==d.stages[0]?u.stage:'',pcs=+u.pcs||0,ra=u.ra||'',vid=ra.startsWith('v:')?ra.slice(2):'';
-  if(!u.types.length&&!note&&!u.photo&&!u.voice&&!u.rd&&!newSt&&!det)return toast('Tick what changed, add a note, photo or voice note, change the stage, or set a follow-up');
+  if(!u.types.length&&!note&&!u.photo&&!u.voice&&!u.rd&&!newSt&&!det)return toast(ra?'Write or tick what they should do':'Tick what changed, add a note, photo or voice note, change the stage, or set a follow-up');
   if(u.types.includes('Other')&&!note&&!det&&!u.voice)return toast('For Other, write what changed in Detail or Note');
   if((newSt||u.stage)==='Production'&&!pcs&&!d.production_pcs)return toast('Enter the number of pieces for production');
   btn.disabled=true;btn.textContent='Saving…';
@@ -71,8 +71,8 @@ async function saveUpdate(){
       logEv(d,{event_type:'status',body:`Stage: ${old} → ${newSt}${newSt==='Production'&&pcs?` · ${pcs} pcs`:''}`});
       if(newSt==='Production'&&pcs){const l=(await saving(ins('production_lines',{saree_id:d.id,vendor_id:vid||vendorIdOf(d,mainK(d))||null,vendor:vname(vid||vendorIdOf(d,mainK(d)))||null,quantity_pcs:pcs,status:'In production',due_date:u.rd||null})))[0];S.lines.push(l)}}
     else if(u.stage==='Production'&&pcs&&pcs!==d.production_pcs)await patchSaree(d,{production_pcs:pcs});
-    if(u.rd){const r=await saving(ins('reminders',{saree_id:d.id,due_date:u.rd,note:(note||u.types.join(', ')||det||'Follow up').slice(0,240),assigned_to:vid?null:(ra||null),assigned_vendor:vid||null}));S.rems.push({status:'open',...r[0]})}
-    if(u.voiceUrl)URL.revokeObjectURL(u.voiceUrl);S.up=freshUp(d);S.upOpen=false;toast('Saved');render();
+    if(u.rd||(ra&&(u.types.length||note||det||u.photo||u.voice))){const r=await saving(ins('reminders',{saree_id:d.id,due_date:u.rd||null,note:((u.rn||'').trim()||[u.types.join(', '),det,note].filter(Boolean).join(' — ')||'See the design').slice(0,240),assigned_to:vid?null:(ra||null),assigned_vendor:vid||null}));S.rems.push({status:'open',...r[0]})}
+    if(u.voiceUrl)URL.revokeObjectURL(u.voiceUrl);S.up=freshUp(d);S.upOpen=false;toast(vid?'Saved. '+vname(vid)+' will see it in To do':'Saved');render();
   }catch(e){toast('Not saved: '+e.message);btn.disabled=false;btn.textContent='Save update'}}
 function editDetails(){const d=D(S.openId),sel=(id,opts,cur)=>`<select id="${id}"><option value="">—</option>${opts.map(o=>`<option ${cur===o?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
   dlg('Edit details',`<label for="ed-n">Design name *</label><input id="ed-n" value="${esc(d.name)}"/>

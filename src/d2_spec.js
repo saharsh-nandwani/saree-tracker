@@ -34,12 +34,12 @@ function todayItems(){
     compsFor(d).forEach(c=>{if(open[c.k])return;const w=d.ws[c.k];if(!w||w.status==='done'||w.status==='hold')return;const date=w.next_action_date;
       if(!(w.status==='onme'||w.status==='onvendor'||date))return;out.push({kind:'ws',d,c,w,date,diff:date?dayDiff(date,t):null})})});
   S.rems.filter(r=>r.status!=='done').forEach(r=>{const d=D(r.saree_id);if(!d||d.deleted_at)return;if(S.rf==='mine'&&r.assigned_to&&r.assigned_to!==S.me.user_id)return;
-    out.push({kind:'rem',d,r,date:r.due_date,diff:r.status==='vendor_done'?0:dayDiff(r.due_date,t)})});
+    out.push({kind:'rem',d,r,date:r.due_date,diff:r.status==='vendor_done'?0:r.due_date?dayDiff(r.due_date,t):null})});
   return out}
 function trow(x){if(x.kind!=='rem')return trowBase(x);const d=x.d,r=x.r,[dc,dl]=r.status==='vendor_done'?['td','Marked done']:dueLabel(x.diff);
   return `<div class="item trow ${dc==='od'?'od':r.status==='vendor_done'?'bk':''}" id="tr-r${r.id}">${thumb(d)}<div class="tmain"><a href="#" data-act="open" data-id="${d.id}"><b>${esc(d.name)}</b></a> <span class="mut">${esc(d.code||'')}</span>
   <div><span class="tag">Follow-up</span> ${r.assigned_vendor?vtag(vname(r.assigned_vendor)):''}</div><div class="mut">${esc(r.note||'Follow up')}${r.assigned_vendor?'':' · for '+esc(remWho(r))}${r.status==='vendor_done'?' · <b>vendor says done</b>':''}</div></div>
-  <div class="tright"><span class="due ${dc}">${dl}${r.status==='vendor_done'?'':' · '+fmtD(r.due_date)}</span><div class="sb">${r.status==='vendor_done'?`<button class="sm ok" data-act="rem-confirm" data-id="${r.id}">✓ Got it</button><button class="sm sec" data-act="rem-reopen" data-id="${r.id}">Not done</button>`:`<button class="sm" data-act="rem-done" data-id="${r.id}">Done</button>`}${isOwner()?`<button class="sm danger" data-act="rem-del" data-id="${r.id}">Delete</button>`:''}</div></div></div>`}
+  <div class="tright"><span class="due ${dc}">${dl}${r.status==='vendor_done'||!r.due_date?'':' · '+fmtD(r.due_date)}</span><div class="sb">${r.status==='vendor_done'?`<button class="sm ok" data-act="rem-confirm" data-id="${r.id}">✓ Got it</button><button class="sm sec" data-act="rem-reopen" data-id="${r.id}">Not done</button>`:`<button class="sm" data-act="rem-done" data-id="${r.id}">Done</button>`}${isOwner()?`<button class="sm danger" data-act="rem-del" data-id="${r.id}">Delete</button>`:''}</div></div></div>`}
 
 // Dashboard per spec: pipeline, needs attention, vendor activity (7/30 days, tap to open), starred updates.
 function vendorActivity(days){const since=addDays(-days),c={};const add=(id)=>{if(id)c[id]=(c[id]||0)+1};
@@ -155,7 +155,7 @@ function downloadCsv(){const k=S.dt||'designs',[h,rows]=dataRows(k),c=x=>'"'+Str
 
 // Vendor page: their tasks; owner can give them a login.
 function venD(id){venDBase(id);const m=$('modal');if(!m)return;const rems=S.rems.filter(r=>r.assigned_vendor===id&&r.status!=='done'),pl=S.lines.filter(l=>l.vendor_id===id&&!['Received','Delivered','Rejected'].includes(l.status));
-  const extra=`<h2>Follow ups (${rems.length})</h2>${rems.map(r=>`<div class="item"><div><a href="#" data-act="open" data-id="${r.saree_id}"><b>${esc((D(r.saree_id)||{}).name||'Design')}</b></a><div class="mut">${esc(r.note||'')} · ${fmtD(r.due_date)}${r.status==='vendor_done'?' · vendor says done':''}</div></div></div>`).join('')||'<p class="mut">None.</p>'}
+  const extra=`<h2>Follow ups (${rems.length})</h2>${rems.map(r=>`<div class="item"><div><a href="#" data-act="open" data-id="${r.saree_id}"><b>${esc((D(r.saree_id)||{}).name||'Design')}</b></a><div class="mut">${esc(r.note||'')} · ${fmtD(r.due_date)||'no date'}${r.status==='vendor_done'?' · vendor says done':''}</div></div></div>`).join('')||'<p class="mut">None.</p>'}
   <h2>Production (${pl.length})</h2>${pl.map(l=>`<div class="item"><div><b>${esc((D(l.saree_id)||{}).name||'Design')}</b><div class="mut">${l.quantity_pcs} pcs · ${PST[l.status]||l.status}</div></div></div>`).join('')||'<p class="mut">None.</p>'}
   ${isOwner()?`<h2>Vendor login</h2><div id="vl-link"></div>`:''}`;
   const f=m.querySelector('.mfoot');f.insertAdjacentHTML('beforebegin',extra);if(isOwner())vlLink(id)}
@@ -182,17 +182,20 @@ async function drawLogins(){let list=[];try{list=await rpc('list_all_staff')||[]
   <div class="row" style="margin-top:10px"><select id="sl-role"><option value="staff">Staff</option><option value="owner">Admin</option></select><button data-act="staff-add">Add login</button></div>`}
 
 // ── VENDOR VIEW: only their designs, history, follow ups and production ──
-function renderVendor(){$('nav').classList.remove('hidden');const T=[['vwork','To do'],['vdesigns','My designs'],['vprod','Production']];if(!T.some(([k])=>k===S.tab))S.tab='vwork';
+function renderVendor(){$('nav').classList.remove('hidden');const T=[['vwork','To do'],['vdesigns','Designs'],['vprod','Production'],['vfup','Follow ups']];if(!T.some(([k])=>k===S.tab))S.tab='vwork';
   morph($('nav'),T.map(([k,l])=>`<button class="${S.tab===k&&!S.openId?'on':''}" data-act="go" data-v="${k}">${l}</button>`).join(''));
-  const v=$('view');if(S.openId)return vDesign(v);({vwork:vWork,vdesigns:vDesigns,vprod:vProd}[S.tab])(v)}
-function vWork(v){const t=todayStr(),rems=S.rems.filter(r=>r.status!=='done').sort((a,b)=>a.due_date<b.due_date?-1:1),smp=samplePool().filter(x=>x.r.status==='withvendor').sort((a,b)=>(a.r.due_date||'9')<(b.r.due_date||'9')?-1:1);
-  const late=(d)=>{const x=d?dayDiff(d,t):0;return x<0?` · <b class="redt">${plural(-x,'day')} late</b>`:x===0?' · <b>today</b>':''};
-  const todo=rems.map(r=>{const d=D(r.saree_id),diff=dayDiff(r.due_date,t);return `<div class="item ${diff<0&&r.status==='open'?'od':''}">${thumb(d)}<div class="tmain"><a href="#" data-act="open" data-id="${r.saree_id}"><b>${esc(d?d.name:'Design')}</b></a><div>${esc(r.note||'Follow up')}</div><div class="mut">By ${fmtD(r.due_date)}${late(r.due_date)}</div></div>
-    <div class="tact">${r.status==='vendor_done'?'<span class="tag g">Done ✓ UVS will confirm</span>':`<button class="sm ok" data-act="vf-done" data-id="${r.id}">✓ Done</button>`}</div></div>`}).join('');
+  const v=$('view');if(S.openId)return vDesign(v);({vwork:vWork,vdesigns:vDesigns,vprod:vProd,vfup:vFups}[S.tab])(v)}
+const vLate=d=>{const x=d?dayDiff(d,todayStr()):1;return x<0?` · <b class="redt">${plural(-x,'day')} late</b>`:x===0?' · <b>today</b>':''};
+const vTask=r=>{const d=D(r.saree_id),od=r.due_date&&r.due_date<todayStr()&&r.status==='open';return `<div class="item ${od?'od':''}">${thumb(d)}<div class="tmain"><a href="#" data-act="open" data-id="${r.saree_id}"><b>${esc(d?d.name:'Design')}</b></a><div>${esc(r.note||'Follow up')}</div>${r.due_date?`<div class="mut">By ${fmtD(r.due_date)}${vLate(r.due_date)}</div>`:''}</div>
+    <div class="tact">${r.status==='vendor_done'?'<span class="tag g">Done ✓ UVS will confirm</span>':`<button class="sm ok" data-act="vf-done" data-id="${r.id}">✓ Done</button>`}</div></div>`};
+function vFups(v){const l=S.rems.filter(r=>r.status!=='done'&&r.due_date).sort((a,b)=>a.due_date<b.due_date?-1:1);
+  morph(v,`<h1>Follow ups</h1><p class="mut">Work with a date. Each one also shows in To do when its day comes.</p>${l.map(vTask).join('')||'<div class="empty">No follow ups with a date.</div>'}`)}
+function vWork(v){const t=todayStr(),rems=S.rems.filter(r=>r.status!=='done'&&(!r.due_date||r.due_date<=t)).sort((a,b)=>(a.due_date||'9999')<(b.due_date||'9999')?-1:1),next=S.rems.filter(r=>r.status==='open'&&r.due_date>t).length,smp=samplePool().filter(x=>x.r.status==='withvendor').sort((a,b)=>(a.r.due_date||'9')<(b.r.due_date||'9')?-1:1);
+  const late=vLate,todo=rems.map(vTask).join('');
   const sm=smp.map(x=>`<div class="item ${isLate(x)?'od':''}">${thumb(x.d)}<div class="tmain"><a href="#" data-act="open" data-id="${x.d.id}"><b>${esc(x.d.name)}</b></a><div>${esc(lineLabel(x.k,x.cs))} sample${x.r.round_no>1?` · try ${x.r.round_no}`:''}</div>${(x.r.changes||[]).length||x.r.note?`<div class="vchg">Change: ${esc([...(x.r.changes||[]),x.r.note].filter(Boolean).join(', '))}</div>`:''}<div class="mut">Send back by ${fmtD(x.r.due_date)||'—'}${late(x.r.due_date)}</div></div></div>`).join('');
-  morph(v,`<h1>Hello ${esc(S.me.name)}</h1><p class="mut">${rems.length||smp.length?'This is what UVS needs from you. Tap a design to see its photo and notes.':'Nothing pending right now. New work from UVS will show up here.'}</p>
-  ${smp.length?`<h2>Samples to make (${smp.length})</h2>${sm}`:''}${rems.length?`<h2>Tasks (${rems.length})</h2>${todo}`:''}`)}
-function vDesigns(v){morph(v,`<h1>My designs</h1><div class="cards">${live().map(d=>`<div class="card click dcard" data-act="open" data-id="${d.id}">${thumb(d,'dth')}<div class="dci"><h3>${esc(d.name)}</h3><div class="mut">${esc([d.code,d.product,d.fabric].filter(Boolean).join(' · '))}</div><p>${stag(d.stages[0])}</p></div></div>`).join('')||'<div class="empty">No designs yet.</div>'}</div>`)}
+  morph(v,`<h1>Hello ${esc(S.me.name)}</h1><p class="mut">${rems.length||smp.length?'This is what UVS needs from you. Tap a design to see its photo and notes.':'Nothing to do right now. New work from UVS will show up here.'}</p>
+  ${smp.length?`<h2>Samples to make (${smp.length})</h2>${sm}`:''}${rems.length?`<h2>Tasks (${rems.length})</h2>${todo}`:''}${next?`<p><button class="sec" data-act="go" data-v="vfup">${plural(next,'follow-up')} coming later</button></p>`:''}`)}
+function vDesigns(v){morph(v,`<h1>Designs</h1><div class="cards">${live().map(d=>`<div class="card click dcard" data-act="open" data-id="${d.id}">${thumb(d,'dth')}<div class="dci"><h3>${esc(d.name)}</h3><div class="mut">${esc([d.code,d.product,d.fabric].filter(Boolean).join(' · '))}</div><p>${stag(d.stages[0])}</p></div></div>`).join('')||'<div class="empty">No designs yet.</div>'}</div>`)}
 function vDesign(v){const d=D(S.openId);if(!d){S.openId=null;return render()}const ev=S.events.filter(e=>e.saree_id===d.id);
   morph(v,`<p><button class="sec sm" data-act="back">← Back</button></p><div class="panel"><div class="dtop">${d.image_url?`<a class="cover" href="${esc(d.image_url)}" target="_blank" rel="noopener"><img src="${esc(d.image_url)}" alt=""/></a>`:''}<div class="dhead"><h1>${esc(d.name)}</h1><div class="mut">${esc([d.code,d.product,d.fabric].filter(Boolean).join(' · '))}</div><p style="margin:8px 0">${stag(d.stages[0])}</p></div></div></div>
   <div class="panel" style="margin-top:16px"><h2 class="ph2">Your samples</h2>${allLines(d).map(([k,cs])=>`<div class="line"><b>${esc(lineLabel(k,cs))}</b><div class="tl">${roundsOf(d,k,cs).slice().reverse().map(histRow).join('')}</div></div>`).join('')||'<p class="mut">No samples.</p>'}</div>
